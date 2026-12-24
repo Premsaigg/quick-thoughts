@@ -299,11 +299,14 @@ class FeedSettings extends PluginSettingTab {
     new Setting(el).setName('Routes').setHeading().setDesc('Each route takes the notes of one button in the Quick thoughts app. Use the same name here as there. Another vault can have its own routes.')
       .addButton(b => b.setButtonText('Add a route').onClick(async () => { s.routes.push({ name: '', drive: '', noteFolder: '' }); await save(); this.display(); }));
     for (const r of s.routes) {
-      new Setting(el).setName(r.name || 'New route').setDesc('Button name, Drive subfolder (optional), and note folder in this vault. Without a note folder, notes are lines in the daily note.')
-        .addText(t => t.setPlaceholder('Button name').setValue(r.name).onChange(async v => { r.name = v.trim(); await save(); }))
-        .addText(t => t.setPlaceholder('Drive subfolder').setValue(r.drive).onChange(async v => { r.drive = clean(v); await save(); }))
-        .addText(t => t.setPlaceholder('Daily note').setValue(r.noteFolder).onChange(async v => { r.noteFolder = clean(v); await save(); }))
-        .addExtraButton(b => b.setIcon('trash').setTooltip('Remove').onClick(async () => { s.routes.splice(s.routes.indexOf(r), 1); await save(); this.display(); }));
+      const title = new Setting(el).setName(r.name || 'New route').setHeading()
+        .addExtraButton(b => b.setIcon('trash').setTooltip('Remove this route').onClick(async () => { s.routes.splice(s.routes.indexOf(r), 1); await save(); this.display(); }));
+      new Setting(el).setName('Button name').setDesc('As in the app.')
+        .addText(t => t.setPlaceholder('Journal').setValue(r.name).onChange(async v => { r.name = v.trim(); title.setName(r.name || 'New route'); await save(); }));
+      new Setting(el).setName('Note folder').setDesc('A folder in this vault, where each note gets its own file. Leave empty to add notes to the daily note.')
+        .addText(t => t.setPlaceholder('Daily note').setValue(r.noteFolder).onChange(async v => { r.noteFolder = clean(v); await save(); }));
+      new Setting(el).setName('Drive subfolder').setDesc('Optional. Markdown files in this subfolder of the captures folder are brought in too.')
+        .addText(t => t.setPlaceholder('None').setValue(r.drive).onChange(async v => { r.drive = clean(v); await save(); }));
     }
     const more = el.createDiv();
     p.others().then(names => { for (const n of names) new Setting(more).setName('"' + n + '" is on your phone, but this vault does not take it')

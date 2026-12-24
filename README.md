@@ -96,7 +96,7 @@ If one database is plainly for tasks and one for projects, the app picks them. O
 
 1. **Add-on:** do this in each vault, on your computer.
    - Download [main.js](https://github.com/Premsaigg/quick-thoughts/blob/main/obsidian-plugin/main.js) and [manifest.json](https://github.com/Premsaigg/quick-thoughts/blob/main/obsidian-plugin/manifest.json), with the download button at the top right of each file.
-   - In Obsidian, open **Settings → Community plugins**. If you see **Turn on community plugins**, click it.
+   - In Obsidian, open **Settings → Community plugins**. If you see **Exit Restricted mode**, click it.
    - Next to **Installed plugins**, click the folder icon. This opens the vault's `plugins` folder, which is hidden otherwise.
    - Make a folder there called `quick-thoughts-feed`, and put the two files in it.
    - Back in Obsidian, click the reload icon beside the folder icon, and switch on **Quick thoughts feed**.

@@ -27,6 +27,6 @@ assert.deepEqual(await q.others(),['recipe']);const b=JSON.stringify(files);awai
 q.settings.routes[0].drive='../out';await assert.rejects(q.makeDrive(),/not in the captures folder/);
 // the settings page
 let tab;const q3=new Q();q3.app=app;q3._d=null;q3.addSettingTab=t=>{tab=t};await q3.onload();q3.settings.folder='Notes in';
-const at=n=>ui.find(s=>s.name===n);tab.display();await at('Routes').c[0].on();await at('New route').c[0].on(' Dream ');await at('New route').c[1].on('/Dreams/');assert.deepEqual(q3._d.routes,[{name:'Dream',drive:'Dreams',noteFolder:''}]);
-tab.display();await new Promise(r=>setTimeout(r,100));await ui.find(s=>/recipe/.test(s.name)).c[0].on();assert.equal(q3._d.routes[1].name,'recipe');await at('Captures folder').c[1].on();assert(fs.existsSync(base+'/Dreams'));await at('Dream').c[3].on();assert.equal(q3._d.routes.length,1);
+const at=n=>ui.find(s=>s.name===n);tab.display();await at('Routes').c[0].on();await at('Button name').c[0].on(' Dream ');await at('Drive subfolder').c[0].on('/Dreams/');assert.deepEqual(q3._d.routes,[{name:'Dream',drive:'Dreams',noteFolder:''}]);
+tab.display();await new Promise(r=>setTimeout(r,100));await ui.find(s=>/recipe/.test(s.name)).c[0].on();assert.equal(q3._d.routes[1].name,'recipe');await at('Captures folder').c[1].on();assert(fs.existsSync(base+'/Dreams'));await at('Dream').c[0].on();assert.equal(q3._d.routes.length,1);
 console.log('ok3')})().catch(e=>{console.error(e);process.exit(1)});
