@@ -41,6 +41,14 @@ Where a note goes depends on the button you tapped. In the add-on, each vault ha
 
 For example, one vault can take `Journal` into its daily notes while another takes `Thought` and `Recipe` into two folders. If no vault has a route for a button, its notes wait in the file, and the add-on's settings offer to take them.
 
+### What the add-on can reach
+
+- **Files outside your vault:** it reads the captures folder in Google Drive on your computer, because that is where the phone's notes arrive. It makes that folder and its subfolders only when you click **Make the folders**. It never changes or deletes a captured file.
+- **Your vault:** it makes new notes, adds lines to daily notes, and changes only the entries it wrote itself.
+- **Network:** none. Google Drive's own app does the syncing. There are no ads and no tracking.
+
+It needs Obsidian on a computer. The app and Google Drive are free to use, and Google Drive needs a Google account.
+
 ## How to set up Notion
 
 The app works with two databases, one for tasks and one for projects. You can use both, or only one. This is a good structure if you're starting fresh:

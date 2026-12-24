@@ -9,3 +9,4 @@ node page.js
 node ../../obsidian-plugin/tests/daily-note.js 2>/dev/null | tail -1
 node ../../obsidian-plugin/tests/own-notes.js 2>/dev/null | tail -1
 node ../../obsidian-plugin/tests/routes.js 2>/dev/null | tail -1
+cmp ../../manifest.json ../../obsidian-plugin/manifest.json # Obsidian's plugin directory reads the one in the root

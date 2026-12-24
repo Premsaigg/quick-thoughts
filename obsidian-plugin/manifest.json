@@ -3,7 +3,7 @@
   "name": "Quick thoughts feed",
   "version": "2.0.0",
   "minAppVersion": "1.5.0",
-  "description": "Brings notes captured on the phone into the vault and its daily notes.",
+  "description": "Import notes captured on your phone into your vault and its daily notes.",
   "author": "Premsaigg",
   "isDesktopOnly": true
 }
