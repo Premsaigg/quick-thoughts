@@ -1,0 +1,119 @@
+package app.quickthoughts;
+
+import android.app.PendingIntent;
+import android.appwidget.*;
+import android.content.*;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.RemoteViews;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import org.json.JSONObject;
+
+/** The two widgets. A tall one can also show the other view, by a tap on its name at the top. A short one only captures. */
+final class Widgets {
+  public static final class Capture extends Provider { }
+  public static final class Today extends Provider { }
+
+  abstract static class Provider extends AppWidgetProvider {
+    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) draw(c, m, id, getClass()); SyncJob.often(c); }
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { draw(c, m, id, getClass()); }
+    @Override public void onDeleted(Context c, int[] ids) { SharedPreferences.Editor e = views(c).edit(); for (int id : ids) e.remove("" + id); e.apply(); }
+  }
+
+  public static final class Taps extends BroadcastReceiver {
+    @Override public void onReceive(Context c, Intent i) {
+      Uri u = i.getData();
+      if (u == null) return;
+      List<String> p = u.getPathSegments();
+      if ("view".equals(u.getHost())) { views(c).edit().putBoolean(p.get(0), p.get(1).equals("today")).apply(); update(c); }
+      if ("task".equals(u.getHost())) Core.get(c).finish(p.get(0), p.get(1).equals("done"));
+    }
+  }
+
+  private static SharedPreferences views(Context c) { return c.getSharedPreferences("widgets", Context.MODE_PRIVATE); }
+
+  static void update(Context c) {
+    AppWidgetManager m = AppWidgetManager.getInstance(c);
+    if (m == null) return;
+    for (Class<?> k : new Class<?>[]{Capture.class, Today.class}) for (int id : m.getAppWidgetIds(new ComponentName(c, k))) draw(c, m, id, k);
+  }
+  // Heights in dp below which a layout does not fit. TALL is 48 (names), 54 (date), 108 (Journal, Thought) and room for a 100 dp microphone.
+  private static final int SHORT = 200, TALL = 330;
+  private static void draw(Context c, AppWidgetManager m, int id, Class<?> k) {
+    boolean today = views(c).getBoolean("" + id, k == Today.class);
+    int h = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 480);
+    m.updateAppWidget(id, h < SHORT ? capture(c, id, h) : today ? today(c, id, h) : capture(c, id, h));
+  }
+
+  private static PendingIntent open(Context c, String go) {
+    return PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class).setData(Uri.parse("qt://open/" + go)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+  }
+  private static PendingIntent tap(Context c, String what) {
+    return PendingIntent.getBroadcast(c, 0, new Intent(c, Taps.class).setData(Uri.parse("qt://" + what)), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+  }
+  private static void top(Context c, RemoteViews v, int id) {
+    v.setTextViewText(R.id.date, LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)));
+    v.setOnClickPendingIntent(R.id.to_capture, tap(c, "view/" + id + "/capture"));
+    v.setOnClickPendingIntent(R.id.to_today, tap(c, "view/" + id + "/today"));
+  }
+
+  static RemoteViews capture(Context c, int id, int height) {
+    RemoteViews v = new RemoteViews(c.getPackageName(), height < SHORT ? R.layout.widget_capture_short : height < TALL ? R.layout.widget_capture_mid : R.layout.widget_capture);
+    top(c, v, id);
+    if (height < 110) v.setViewVisibility(R.id.date, View.GONE);
+    v.setOnClickPendingIntent(R.id.page, open(c, "write"));
+    v.setOnClickPendingIntent(R.id.mic, open(c, "speak"));
+    v.setOnClickPendingIntent(R.id.journal, open(c, "journal"));
+    v.setOnClickPendingIntent(R.id.thought, open(c, "thought"));
+    return v;
+  }
+
+  static RemoteViews today(Context c, int id, int height) {
+    Core core = Core.get(c);
+    RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_today);
+    top(c, v, id);
+    v.setOnClickPendingIntent(R.id.page, open(c, "today"));
+    v.setOnClickPendingIntent(R.id.tasks, open(c, "tasks"));
+    v.setOnClickPendingIntent(R.id.projects, open(c, "projects"));
+    // Rows of 50 dp between the top (102) and the two dividers (108).
+    // Without room for one row, the date gives way.
+    boolean date = height >= 260;
+    v.setViewVisibility(R.id.date, date ? View.VISIBLE : View.GONE);
+    int room = Math.max(1, Math.min(6, (height - (date ? 210 : 156)) / 50));
+    JSONObject ev = core.event();
+    int late = core.overdue(), extra = (ev != null ? 1 : 0) + (late > 0 ? 1 : 0);
+    v.removeAllViews(R.id.rows);
+    int used = 0;
+    if (!core.connected()) { line(c, v, "Connect Notion", "", R.color.lab, open(c, "today")); used++; }
+    else {
+      List<JSONObject> tasks = core.today(Math.max(1, Math.min(3, room - extra)));
+      if (tasks.isEmpty() && late == 0) { line(c, v, "Nothing due today", "", R.color.soft, open(c, "tasks")); used++; }
+      for (JSONObject t : tasks) {
+        boolean done = !t.optString("doneOn").isEmpty();
+        RemoteViews r = new RemoteViews(c.getPackageName(), done ? R.layout.widget_done : R.layout.widget_task);
+        r.setTextViewText(R.id.name, t.optString("name"));
+        if (done) r.setInt(R.id.name, "setPaintFlags", android.graphics.Paint.STRIKE_THRU_TEXT_FLAG | android.graphics.Paint.ANTI_ALIAS_FLAG);
+        r.setContentDescription(R.id.tick, (done ? "Not done, " : "Done, ") + t.optString("name"));
+        r.setOnClickPendingIntent(R.id.tick, tap(c, "task/" + Uri.encode(t.optString("id")) + "/" + (done ? "open" : "done")));
+        r.setOnClickPendingIntent(R.id.name, open(c, "tasks"));
+        v.addView(R.id.rows, r); used++;
+      }
+    }
+    if (ev != null && used < room) { line(c, v, ev.optString("name"), ev.optString("time"), R.color.ink, open(c, "today")); used++; }
+    if (late > 0 && used < room) { line(c, v, late + " overdue", "", R.color.hot, open(c, "overdue")); used++; }
+    for (; used < room; used++) line(c, v, "", "", R.color.ink, null);
+    return v;
+  }
+  private static void line(Context c, RemoteViews v, String text, String side, int color, PendingIntent p) {
+    RemoteViews r = new RemoteViews(c.getPackageName(), R.layout.widget_line);
+    r.setTextViewText(R.id.name, text);
+    r.setTextViewText(R.id.side, side);
+    r.setTextColor(R.id.name, c.getColor(color));
+    r.setViewVisibility(R.id.side, side.isEmpty() ? View.GONE : View.VISIBLE);
+    if (p != null) r.setOnClickPendingIntent(R.id.line, p);
+    v.addView(R.id.rows, r);
+  }
+}

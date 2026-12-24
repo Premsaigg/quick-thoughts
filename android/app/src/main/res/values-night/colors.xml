@@ -1,0 +1,16 @@
+<resources>
+<color name="cover">#0a0e1e</color>
+<color name="paper">#141a30</color>
+<color name="rule">#28325a</color>
+<color name="ink">#e6ebff</color>
+<color name="lab">#9db5ff</color>
+<color name="soft">#97a2c8</color>
+<color name="hot">#ff8d75</color>
+<color name="dim">#8e9bc9</color>
+<color name="micbg">#9db5ff</color>
+<color name="micfg">#141a30</color>
+<color name="j">#d9a21f</color>
+<color name="t">#d9674a</color>
+<color name="p">#74b593</color>
+<color name="k">#8aa2e0</color>
+</resources>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Quick thoughts</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Newsreader;src:url(newsreader-latin-400-normal.woff2)}
+@font-face{font-family:Figtree;font-weight:400;src:url(figtree-latin-400-normal.woff2)}
+@font-face{font-family:Figtree;font-weight:600;src:url(figtree-latin-600-normal.woff2)}
+:root{color-scheme:light dark;--sb:0px;--nb:0px;--cover:#1f4fd8;--paper:#fff;--rule:#d3ddf7;--ink:#101b3c;--lab:#1f4fd8;--soft:#56618a;--hot:#b3200c;--dim:#b9caff;--j:#ffc83d;--t:#ff7a59;--p:#a9e2c4;--k:#b9ccff}
+@media(prefers-color-scheme:dark){:root{--cover:#0a0e1e;--paper:#141a30;--rule:#28325a;--ink:#e6ebff;--lab:#9db5ff;--soft:#97a2c8;--hot:#ff8d75;--dim:#8e9bc9;--j:#d9a21f;--t:#d9674a;--p:#74b593;--k:#8aa2e0}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--cover);color:var(--ink);font:17px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;user-select:none}
+main{height:100%;display:flex;flex-direction:column;padding-top:var(--sb)}
+button{font:600 17px Figtree,system-ui,sans-serif;border:0;background:none;color:inherit;padding:0;text-align:left}
+nav{flex:none;display:flex;justify-content:flex-end;gap:20px;height:48px;padding:0 26px}
+nav #set{width:48px;margin:0 auto 0 -13px;display:grid;place-items:center}nav button{color:var(--dim);font-size:16px;height:48px}nav span{padding-bottom:3px;border-bottom:2px solid #0000}
+nav [aria-selected=true]{color:#fff}nav [aria-selected=true] span{border-color:#fff}
+#track{flex:1;min-height:0;display:flex;overflow:hidden;touch-action:pan-y}
+#track>div{flex:0 0 100%;display:flex;transition:transform .25s}
+@media(prefers-reduced-motion:reduce){#track>div{transition:none}}
+section{flex:0 0 100%;min-height:0;display:flex;flex-direction:column;background:var(--paper);border-radius:22px 22px 0 0;overflow:hidden}
+.top{flex:none;display:flex;align-items:center;height:60px;padding:0 14px 0 26px;color:var(--lab);font-weight:600}
+.top h2{flex:1;margin:0;font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top button{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+.sub .top{padding-left:12px;gap:4px}
+svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+p{margin:0;overflow-wrap:anywhere}
+textarea,.lines{flex:1;width:100%;min-height:0;font:23px/34px Newsreader,Georgia,serif;background:repeating-linear-gradient(#0000 0 33px,var(--rule) 33px 34px) local}
+textarea{min-height:68px;border:0;border-radius:0;resize:none;color:inherit;padding:4px 26px 0;user-select:text}
+textarea:focus,input:focus{outline:0}::placeholder{color:var(--soft);opacity:1}
+section>p{padding:6px 26px}section>p:empty,#list:empty{display:none}
+#heard,#hint{color:var(--soft)}.msg{color:var(--hot);font-weight:600}
+#list{list-style:none;margin:0;padding:0 26px;max-height:34%;overflow-y:auto;flex:none}
+#list li{border-top:1px solid var(--rule);padding:6px 0;display:flex;flex-wrap:wrap;gap:0 18px;align-items:center}
+#list .t{flex:1 1 55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list .s{color:var(--soft);font-size:15px}#list .bad{color:var(--hot)}#list button{min-height:44px;color:var(--lab)}
+footer{flex:none;display:flex;flex-direction:column}
+.go{--x:#3a2a00;color:var(--x);background:var(--c);height:84px;margin-bottom:-22px;border-radius:22px 22px 0 0;padding:0 26px 22px;font-size:19px}
+.go:last-child{height:calc(62px + var(--nb));margin:0;padding-bottom:var(--nb)}
+.j{--c:var(--j)}.t1{--c:var(--t);--x:#3d0f02}.p{--c:var(--p);--x:#06351f}.k{--c:var(--k);--x:#0f2560}
+.go:disabled{color:color-mix(in srgb,var(--x) 72%,var(--c))}
+.keys nav,.keys #bar2{display:none}.keys section{border-radius:0}
+.keys #bar{flex-direction:row}.keys .go{flex:1;height:52px;margin:0;padding:0 26px;border-radius:18px 18px 0 0;font-size:17px}
+.lines{overflow-y:auto;padding-bottom:calc(20px + var(--nb))}
+.row{display:flex;align-items:flex-end;min-height:68px;padding:0 26px;gap:13px}
+.row .n{flex:1;font:inherit;padding-top:34px;height:68px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{font:15px/34px Figtree;color:var(--soft);white-space:nowrap}
+.tick{flex:none;width:48px;height:48px;margin:0 -13px -7px -13px;display:grid;place-items:center}
+.tick i{width:22px;height:22px;border:2px solid var(--lab);border-radius:50%;color:var(--paper);display:grid;place-items:center}.tick svg{width:14px;height:14px;stroke-width:4;opacity:0}
+.tick[aria-checked=true] i{background:var(--lab)}.tick[aria-checked=true] svg{opacity:1}.tick[aria-checked=true]+.n{text-decoration:line-through;color:var(--soft)}
+.lk .n{color:var(--lab)}.hot .n{color:var(--hot)}.soft .n{color:var(--soft)}
+.wrap .n{white-space:normal;height:auto}
+.note{padding:34px 26px 0;user-select:text}.note small{display:block;font:15px/34px Figtree;color:var(--soft)}
+.days{display:flex;justify-content:space-between;padding:0 26px;height:34px;align-items:center;white-space:nowrap}.days button,.days label{font:600 16px/34px Figtree;color:var(--lab);position:relative}
+.days input{position:absolute;inset:0;opacity:0;width:100%}
+.new{display:flex;gap:16px;height:68px;padding:30px 26px 0}.new input{flex:1;height:36px;border:0;padding:0;background:none;color:inherit;font:inherit}.new input::placeholder{color:var(--lab)}
+.new button{color:var(--lab);height:44px;margin-top:-5px}.new:not(:has(input:not(:placeholder-shown))) button{visibility:hidden}
+#mic[aria-pressed=true]{background:var(--hot);color:var(--paper)}
+button:focus-visible{outline:3px solid var(--lab);outline-offset:-4px}
+[hidden]{display:none!important}
+@media(max-height:420px){nav{height:40px}.go,.go:last-child{height:calc(48px + var(--nb));margin:0;border-radius:0;padding:0 26px var(--nb);flex:1}footer{flex-direction:row}}
+</style></head><body><main>
+<nav role="tablist"><button id="set" aria-label="Connections" hidden><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 8h9M18 8h3M3 16h3M12 16h9"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/></svg></button><button role="tab" id="tabC" aria-selected="true"><span>Capture</span></button><button role="tab" id="tabT" aria-selected="false"><span>Today</span></button></nav>
+<div id="track"><div id="slide">
+<section id="cap" aria-label="Capture">
+<div class="top"><button id="capback" aria-label="Back" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><h2 id="date"></h2><button id="past" aria-label="Saved notes" hidden><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button id="mic" aria-label="Speak" aria-pressed="false" hidden><svg width="24" height="24" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+<textarea id="note" aria-label="Your thought" placeholder="Write or speak"></textarea>
+<div class="lines" id="saved" hidden></div>
+<p id="heard"></p><p class="msg" id="msg" role="alert"></p><p id="hint" role="status"></p><ul id="list" aria-label="Not saved yet"></ul>
+<footer id="bar"></footer>
+</section>
+<section id="day" aria-label="Today">
+<div class="top"><button id="back" aria-label="Back" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><h2 id="title"></h2></div>
+<p class="msg" id="msg2" role="status"></p>
+<div class="lines" id="body"></div>
+<footer id="bar2"></footer>
+</section>
+</div></div></main>
+<script>
+const $=i=>document.getElementById(i), note=$('note'), post=(what,more)=>Native.post(JSON.stringify({do:what,...more}));
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const pad=x=>String(x).padStart(2,'0'), iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()), plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+let S={queue:[],tasks:[],projects:[],today:[],overdue:0}, view='capture', stack=['today'], only=null, target=null, listening=false, canSpeak=false, saved=false, edit=null, notes={}, openTask=null, more={}, wasSaved='';
+
+// ---- Capture ----
+const full=()=>new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).replace(/^(\w+) /,'$1, ');
+function bar(){
+  const all=saved?[]:edit?[[edit.type==='journal'?'j':'t1','Save changes','edit']]:target?[['p','Add to '+target.name,'note']]:[['j','Journal','journal'],['t1','Thought','thought']].filter(b=>!only||b[2]===only);
+  $('bar').replaceChildren(...all.map(([c,t,k])=>{const b=el('button','go '+c,t);b.id=k;b.onclick=()=>save(k);return b}));
+  $('capback').hidden=!only&&!target&&!saved&&!edit;$('cap').classList.toggle('sub',!$('capback').hidden);
+  note.hidden=saved;$('saved').hidden=!saved;$('mic').hidden=!canSpeak||saved;$('past').hidden=!(S.recent||[]).length||!!(only||target||saved||edit);
+  $('date').textContent=saved?'Saved notes':edit?(edit.type==='journal'?'Journal, ':'Thought, ')+when(edit):target?'Note for '+target.name:full();ready();
+}
+const ready=()=>{for(const b of $('bar').children)b.disabled=!note.value.trim()&&!$('heard').textContent};
+note.value=localStorage.draft||'';
+note.oninput=()=>{if(!edit)localStorage.draft=note.value;ready()};
+const add=t=>{t=t.trim();if(t){note.value+=(note.value&&!/\s$/.test(note.value)?' ':'')+t;note.oninput();note.scrollTop=note.scrollHeight}};
+function save(kind){
+  if(listening){add($('heard').textContent);$('heard').textContent='';skip=true;post('stop')}
+  const text=note.value.trim();if(!text)return;
+  if(edit){if(text!==edit.text)post('edit',{id:edit.id,text});note.blur();leave();return}
+  post('add',{item:{kind,text,...(kind==='note'?{project:target.id||'',projectName:target.name}:{})}});
+  note.value='';note.oninput();note.blur();$('msg').textContent='';
+  if(target){target=null;bar();go('today')}else if(only){only=null;bar()}
+}
+// ---- Saved notes, and changing one ----
+const when=e=>{const d=new Date(e.created);return e.created.slice(0,10)===iso(new Date())?d.toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true}):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+function past(){$('saved').replaceChildren(...(S.recent||[]).map(e=>link(e.text.split('\n')[0],()=>{saved=false;edit=e;note.value=e.text;bar();note.focus();post('keyboard')},'',(e.type==='journal'?'Journal, ':'Thought, ')+when(e))))}
+// Back to a new note, with the words that were there before.
+function leave(){if(edit)note.value=localStorage.draft||'';edit=null;saved=false;bar()}
+$('past').onclick=()=>{if(listening)post('stop');note.blur();saved=true;past();bar();$('saved').scrollTop=0};
+const label={waiting:'Waiting to save',failed:'Not saved'};
+const called=i=>({journal:'Journal',thought:'Thought',note:i.projectName,task:'Task',project:'Project',status:'Task',due:'Task'})[i.kind];
+function list(){
+  $('list').replaceChildren(...S.queue.filter(i=>i.text||i.state==='failed').slice().reverse().map(i=>{
+    const li=el('li');li.append(el('span','t',i.text||'Change to a task'),el('span','s'+(i.state==='failed'?' bad':''),called(i)+' · '+(i.why||label[i.state])));
+    if(i.state==='failed'){const a=el('button','','Save again'),b=el('button','','Remove');a.onclick=()=>post('retry',{id:i.id});b.onclick=()=>post('remove',{id:i.id});li.append(a,b)}
+    return li}));
+  // The first note needs a place to go.
+  if(!S.inbox&&S.queue.some(i=>/journal|thought/.test(i.kind))){const li=el('li'),b=el('button','','Choose where notes go');b.onclick=()=>{go('today');stack=['today','connect'];draw()};li.append(b);$('list').prepend(li)}
+}
+let fade,skip=false;const hint=t=>{$('hint').textContent=t;clearTimeout(fade);if(t)fade=setTimeout(()=>hint(''),6000)};
+$('mic').onclick=()=>post(listening?'stop':'speak');
+$('capback').onclick=()=>{if(edit){note.blur();leave();saved=true;past();bar();return}if(saved){leave();return}const t=target;target=only=null;bar();if(t)go('today')};
+
+// ---- Today ----
+const link=(text,fn,cls='lk',side)=>{const r=el('div','row '+cls),b=el('button','n',text);b.onclick=fn;r.append(b);if(side)r.append(el('small','',side));return r};
+const plain=(text,side,cls='')=>{const r=el('div','row '+cls);r.append(el('span','n',text));if(side)r.append(el('small','',side));return r};
+const dayOf=t=>!t.due?'':t.due.length>10?iso(new Date(t.due)):t.due;
+const say=d=>{const t=iso(new Date()),n=Math.round((new Date(d)-new Date(t))/864e5),x=new Date(d+'T12:00');return n===0?'Today':n===1?'Tomorrow':n>1&&n<7?x.toLocaleDateString('en-GB',{weekday:'short'}):x.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+const isDone=t=>!!t.doneOn, late=t=>dayOf(t)&&dayOf(t)<iso(new Date())&&!isDone(t);
+function task(t,side=true){
+  const r=el('div','row'),b=el('button','tick'),n=el('button','n',t.name);
+  b.setAttribute('role','checkbox');b.setAttribute('aria-checked',isDone(t));b.setAttribute('aria-label',t.name);
+  b.innerHTML='<i><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg></i>';
+  b.onclick=()=>post('finish',{task:t.id,done:!isDone(t)});
+  n.onclick=()=>{openTask=openTask===t.id?null:t.id;draw()};
+  r.append(b,n);if(side&&dayOf(t))r.append(el('small','',say(dayOf(t))));
+  if(openTask!==t.id||isDone(t))return[r];
+  const d=el('div','days'),set=day=>{openTask=null;post('add',{item:{kind:'due',task:t.id,day}})};
+  const mon=plus((8-new Date().getDay())%7||7);
+  for(const[x,v]of[['Today',plus(0)],['Tomorrow',plus(1)],['Monday',mon],['No day','']]){const q=el('button','',x);q.onclick=()=>set(v);d.append(q)}
+  const l=el('label','','Pick'),i=el('input');i.type='date';i.value=dayOf(t);i.setAttribute('aria-label','Pick a day');i.onchange=()=>i.value&&set(i.value);l.append(i);d.append(l);
+  return[r,d];
+}
+const form=(ph,btn,fn)=>{const f=el('form','new'),i=el('input');i.placeholder=ph;i.maxLength=200;i.autocomplete='off';i.id='new';i.setAttribute('aria-label',ph);f.append(i,el('button','',btn));f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v){i.value='';i.blur();fn(v)}};return f};
+const order={Active:0,Planned:1,Paused:2,Completed:3,Archived:4}, old=p=>order[p.status]===undefined||order[p.status]>1;
+const byDay=(a,b)=>(dayOf(a)||'9')<(dayOf(b)||'9')?-1:1;
+const open=()=>S.tasks.filter(t=>!isDone(t)||t.doneOn===iso(new Date()));
+const at=()=>stack[stack.length-1];
+const push=v=>{stack.push(v);openTask=null;draw();$('body').scrollTop=0};
+const pages={
+  today(){
+    if(!S.notion)return[link('Connect Notion',()=>push('connect'))].concat(S.event?[plain(S.event.name,S.event.time)]:[]);
+    const t=S.today.map(id=>S.tasks.find(x=>x.id===id)).filter(Boolean), out=t.flatMap(x=>task(x,false));
+    if(!t.length)out.push(plain('Nothing due today','','soft'));
+    const gap=()=>{const g=el('div');g.style.height='34px';return g};
+    if(S.event)out.push(gap(),plain(S.event.name,S.event.time));
+    if(S.overdue)out.push(gap(),link(S.overdue+' overdue',()=>{more.late=true;push('tasks')},'hot'));
+    if(!S.calendar||!S.inbox)out.push(gap(),link('Finish setting up',()=>push('connect')));
+    return out},
+  tasks(){
+    const all=open(), dated=all.filter(t=>dayOf(t)&&!late(t)).sort(byDay), over=all.filter(late).sort(byDay), none=all.filter(t=>!dayOf(t));
+    return[form('New task','Add',text=>post('add',{item:{kind:'task',text,day:''}})),
+      ...(over.length?[link(over.length+' overdue',()=>{more.late=!more.late;draw()},'hot'),...(more.late?over.flatMap(t=>task(t)):[])]:[]),
+      ...dated.flatMap(t=>task(t)),
+      ...(none.length?more.none?none.flatMap(t=>task(t)):[link(none.length+' with no day',()=>{more.none=true;draw()})]:[])]},
+  projects(){
+    const l=S.projects.slice().sort((a,b)=>(order[a.status]??9)-(order[b.status]??9)||a.name.localeCompare(b.name)), one=p=>{const n=open().filter(t=>!isDone(t)&&t.projects.includes(p.id)).length;return link(p.name,()=>{delete notes[p.id];push({project:p.id});post('notes',{project:p.id})},'',n?n+(n>1?' tasks':' task'):'')};
+    const o=l.filter(old);
+    return[form('New project','Create',text=>post('add',{item:{kind:'project',text}})),...S.queue.filter(i=>i.kind==='project').map(i=>plain(i.text,label[i.state],'soft')),...l.filter(p=>!old(p)).map(one),...(!o.length?[]:more.old?o.map(one):[link('Show paused and finished',()=>{more.old=true;draw()})])]},
+  project(id){
+    const n=notes[id], t=open().filter(t=>t.projects.includes(id)).sort(byDay), waiting=S.queue.filter(i=>i.kind==='note'&&i.project===id);
+    return[...(more.task?[form('New task','Add',text=>{more.task=false;post('add',{item:{kind:'task',text,day:'',project:id}})})]:[]),...t.flatMap(x=>task(x)),
+      ...waiting.slice().reverse().map(i=>{const d=el('div','note',i.text);d.append(el('small','',label[i.state]));return d}),
+      ...(!n?[plain('Loading notes…','','soft')]:n.error?[plain(n.error,'','soft wrap')]:(n.list||[]).map(x=>{const d=el('div','note',x.text);d.append(el('small','',x.when));return d})),
+      ...(n&&!n.error&&!(n.list||[]).length&&!waiting.length&&!t.length?[plain('No notes yet','','soft')]:[])]},
+  connect(){
+    const f=el('form','new'),i=el('input');i.type='password';i.placeholder='Paste your Notion key';i.id='new';i.autocomplete='off';i.setAttribute('aria-label','Notion key');f.append(i,el('button','','Connect'));
+    f.onsubmit=e=>{e.preventDefault();if(!i.value.trim())return;$('msg2').textContent='Checking the key…';post('key',{key:i.value});i.value='';i.blur()};
+    return[S.inbox?link('Obsidian notes',()=>post('file'),'','Connected'):link('Choose where notes go',()=>post('file')),
+      ...(S.inbox?[]:[plain('Pick Google Drive, then the folder Obsidian captures, and tap Save.','','soft wrap')]),
+      ...(S.notion?[link('Notion',()=>{more.key=!more.key;draw()},'','Connected'),...(more.key?[link('Disconnect Notion',()=>{more.key=false;post('forget')},'hot')]:[])]:[f]),
+      S.calendar?plain('Calendar','Connected'):link('Show my next event',()=>post('calendar'))]},
+};
+const names={today:()=>full(),tasks:'Tasks',projects:'Projects',connect:'Connections'};
+function draw(){
+  const v=at(), key=v.project?'project':v, name=v.project?(S.projects.find(p=>p.id===v.project)||{}).name||'Project':v==='today'?full():names[v];
+  const f=document.activeElement?.id==='new'?$('new'):null, typed=f?.value, typedAt=f?.placeholder; // a refresh never takes away what is being typed
+  $('body').replaceChildren(...(v.project?pages.project(v.project):pages[v]()));
+  if(typed!=null&&$('new')?.placeholder===typedAt){$('new').value=typed;$('new').focus()}
+  $('title').textContent=name;$('back').hidden=stack.length<2;$('day').classList.toggle('sub',stack.length>1);
+  const b=key==='today'?[['k','Tasks',()=>push('tasks')],['p','Projects',()=>push('projects')]]:key==='project'?[['p','Add a note',()=>{target={id:v.project,name};bar();go('capture');note.focus();post('keyboard')}],['k','New task',()=>{more.task=true;draw();$('body').scrollTop=0;$('new').focus();post('keyboard')}]]:[];
+  $('bar2').replaceChildren(...b.map(([c,t,fn])=>{const x=el('button','go '+c,t);x.onclick=fn;return x}));
+}
+const pop=()=>{if(stack.length<2)return false;stack.pop();openTask=null;more={};$('msg2').textContent='';draw();return true};
+$('back').onclick=pop;
+
+// ---- The two views ----
+function go(v){
+  view=v;const t=v==='today';if(document.activeElement!==document.body)document.activeElement.blur();
+  $('slide').style.transform=t?'translateX(-100%)':'';
+  $('tabC').setAttribute('aria-selected',!t);$('tabT').setAttribute('aria-selected',t);$('set').hidden=!t;$('cap').inert=t;$('day').inert=!t;$('track').scrollLeft=0;
+}
+$('set').onclick=()=>{while(pop());push('connect')};
+$('tabC').onclick=()=>go('capture');$('tabT').onclick=()=>{if(view==='today')while(pop());go('today')};
+let from=null;
+const track=$('track');
+track.addEventListener('touchstart',e=>{from=e.touches.length===1&&!document.body.classList.contains('keys')?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});
+track.addEventListener('touchmove',e=>{
+  if(!from)return;const dx=e.touches[0].clientX-from.x,dy=e.touches[0].clientY-from.y;
+  if(!from.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){from=null;return}if(Math.abs(dx)<12)return;from.on=true;$('slide').style.transition='none'}
+  const w=track.clientWidth,base=view==='today'?-w:0;from.dx=dx;$('slide').style.transform=`translateX(${Math.max(-w,Math.min(0,base+dx))}px)`;
+},{passive:true});
+const end=()=>{if(!from)return;const f=from;from=null;$('slide').style.transition='';if(f.on)go(f.dx<-60?'today':f.dx>60?'capture':view)};
+track.addEventListener('touchend',end);track.addEventListener('touchcancel',end);
+
+// ---- What the app tells the page ----
+const qt={
+  show(s){
+    S=s;list();draw();if(saved)past();
+    $('past').hidden=!(s.recent||[]).length||!!(only||target||saved||edit);
+    if(s.saved&&s.saved!==wasSaved)hint(s.saved);wasSaved=s.saved;
+    $('msg').textContent=view==='capture'&&s.queue.length?s.message:'';
+    $('msg2').textContent=s.message;
+    if(!note.value&&!target&&!only&&!saved&&!edit)$('date').textContent=full();
+  },
+  open(w){
+    leave();target=null;only=/^(journal|thought)$/.test(w)?w:null;bar();
+    if(/^(tasks|projects|overdue|today)$/.test(w)){stack=w==='today'?['today']:['today',w==='overdue'?'tasks':w];more=w==='overdue'?{late:true}:{};draw();go('today')}
+    else{go('capture');if(w!=='speak'){note.focus();post('keyboard')}}
+  },
+  insets(t,b,keys){const r=document.documentElement.style;r.setProperty('--sb',t+'px');r.setProperty('--nb',b+'px');document.body.classList.toggle('keys',keys)},
+  mic(on){canSpeak=on;$('mic').hidden=!on||saved;if(!on)note.placeholder="Write, or use your keyboard's microphone"},
+  listening(on){listening=on;if(on){skip=false;go('capture');$('msg').textContent=''}$('mic').setAttribute('aria-pressed',on);$('mic').setAttribute('aria-label',on?'Stop':'Speak');note.placeholder=on?'Listening…':'Write or speak'},
+  // An empty final result keeps the words that were already heard. What was saved already is not added again.
+  heard(t,final){if(skip)return;if(final){add(t||$('heard').textContent);$('heard').textContent=''}else if(t)$('heard').textContent=t;ready()},
+  notes(r){notes[r.project]=r;draw()},
+  keyed(e){$('msg2').textContent=e||'Notion is connected.'},
+  say(t){$('msg').textContent=t},
+  resize(){go(view)},
+  back(){if(view==='today'){if(!pop())go('capture');return true}if(target||only||saved||edit){$('capback').click();return true}return false},
+};
+bar();draw();go('capture');note.focus();post('ready');
+</script></body></html>

@@ -1,0 +1,21 @@
+<resources>
+<color name="cover">#1f4fd8</color>
+<color name="paper">#ffffff</color>
+<color name="rule">#d3ddf7</color>
+<color name="ink">#101b3c</color>
+<color name="lab">#1f4fd8</color>
+<color name="soft">#56618a</color>
+<color name="hot">#b3200c</color>
+<color name="dim">#b9caff</color>
+<color name="white">#ffffff</color>
+<color name="micbg">#1f4fd8</color>
+<color name="micfg">#ffffff</color>
+<color name="j">#ffc83d</color>
+<color name="t">#ff7a59</color>
+<color name="p">#a9e2c4</color>
+<color name="k">#b9ccff</color>
+<color name="jx">#3a2a00</color>
+<color name="tx">#3d0f02</color>
+<color name="px">#06351f</color>
+<color name="kx">#0f2560</color>
+<color name="icon_bg">#1f4fd8</color></resources>

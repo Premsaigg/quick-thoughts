@@ -1,0 +1,5 @@
+# Copy to signing.properties. Make the key once and keep it, as updates must be signed with the same one:
+# keytool -genkeypair -keystore quick-thoughts.jks -alias app -keyalg RSA -keysize 3072 -validity 10000
+store=/full/path/to/quick-thoughts.jks
+alias=app
+password=

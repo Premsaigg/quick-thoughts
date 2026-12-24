@@ -1,0 +1,9 @@
+notion.properties
+signing.properties
+*.jks
+*.keystore
+*.apk
+*.idsig
+node_modules/
+package*.json
+data.json
