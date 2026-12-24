@@ -6,9 +6,10 @@ For example, you're walking home and think, "That book was really about patience
 
 If it's about your day, tap **Journal** and it joins today's daily note. If it's something to do, add it under **Today** and it goes to your task list in Notion.
 
-![Writing a thought, the same with the keyboard open, today's tasks, and the home screen widgets](docs/app.png)
+![Writing a thought, the same with the keyboard open, the Journal folder with its old entries, today's tasks, and the home screen widgets](docs/folders.png)
 
 - **Capture:** speak or type, then tap where it goes. You can correct a note later.
+- **Folders:** swipe up to open the first folder and read what you saved from this phone. Swipe up again for the next one, and down to go back.
 - **Today:** see today's tasks and your next calendar event, and tick tasks off.
 - **Widgets:** do both from your home screen.
 - **Offline:** notes are kept on your phone until they can be sent.
@@ -29,15 +30,15 @@ The first version knew only my own vaults, folders and databases. That wouldn't 
 
 The app writes one file, `Phone captures.txt`, to a Google Drive folder you pick. An Obsidian add-on on your computer reads that file and brings each note into your vault. If you edit a note on the phone, the add-on changes its own copy, unless you have changed that copy in Obsidian.
 
-Where a note goes depends on the button you tapped. In the add-on, each vault has its own **routes**. A route has:
+Where a note goes depends on the folder you tapped in the app. In the add-on, each vault has its own **routes**. A route has:
 
 | Part | What it is | Example |
 | --- | --- | --- |
-| Button name | The same name as in the app | `Recipe` |
+| Button name | The name of the folder in the app | `Recipe` |
 | Drive subfolder | Optional. Text files (`.md`) that anything else saves in this subfolder of the captures folder are brought in too | `Recipes` |
 | Note folder | A folder in this vault, where each note becomes a file of its own. Leave it empty to add the note as a line in the daily note | `Cooking/Ideas` |
 
-For example, one vault can take `Journal` into its daily notes while another takes `Thought` and `Recipe` into two folders. If no vault has a route for a button, its notes wait in the file, and the add-on's settings offer to take them.
+For example, one vault can take `Journal` into its daily notes while another takes `Thought` and `Recipe` into two folders. If no vault has a route for a folder, its notes wait in the file, and the add-on's settings offer to take them.
 
 ### What the add-on can reach
 
@@ -94,9 +95,9 @@ If one database is plainly for tasks and one for projects, the app picks them. O
 
 Here is the whole setup in a minute:
 
-[![The setup in six steps, from the download to the first notes](docs/setup.gif)](docs/setup.mp4)
+[![The setup in six steps, from the download to the first notes](docs/set-up.gif)](docs/set-up.mp4)
 
-[Watch it as a video](docs/setup.mp4), where you can pause it. The app and the add-on in it are real; the data is made up.
+[Watch it as a video](docs/set-up.mp4), where you can pause it. The app and the add-on in it are real; the data is made up.
 
 1. **Add-on:** do this in each vault, on your computer.
    - Download [main.js](https://github.com/Premsaigg/quick-thoughts/blob/main/obsidian-plugin/main.js) and [manifest.json](https://github.com/Premsaigg/quick-thoughts/blob/main/obsidian-plugin/manifest.json), with the download button at the top right of each file.
@@ -104,11 +105,11 @@ Here is the whole setup in a minute:
    - Next to **Installed plugins**, click the folder icon. This opens the vault's `plugins` folder, which is hidden otherwise.
    - Make a folder there called `quick-thoughts-feed`, and put the two files in it.
    - Back in Obsidian, click the reload icon beside the folder icon, and switch on **Quick thoughts feed**.
-2. **Routes:** in the add-on's settings, add a route for each button this vault should take.
+2. **Routes:** in the add-on's settings, add a route for each folder of the app that this vault should take. Its **Button name** is the folder's name in the app.
 3. **Drive:** in the same settings, name the captures folder and tap **Make the folders**. This makes the folder and the subfolders of your routes in Google Drive. It needs Google Drive for desktop. The folder is found by itself on a Mac, and on Windows if Drive is a drive letter. Elsewhere, make the folder yourself and set **Captures folder path**.
 4. **App:** on your phone (Android 10 or later), download [quick-thoughts.apk](https://github.com/Premsaigg/quick-thoughts/raw/main/download/quick-thoughts.apk) and tap it. Android asks you to allow installs from your browser, since the app isn't in the Play Store. In **Today**, open the settings icon at the top left.
    - **Obsidian notes:** save the file in the captures folder itself, not in a subfolder.
-   - **Buttons:** give them the same names as your routes.
+   - **Folders:** give them the same names as your routes. You can have up to four. Hold and drag to change their order, and the first one opens first.
    - **Notion:** create a connection in Notion with an API token that can read, update and insert content, and give it access to your databases. Paste the token, then choose the databases.
 
 You can use Obsidian without Notion, or Notion without Obsidian.

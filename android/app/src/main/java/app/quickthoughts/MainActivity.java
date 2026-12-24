@@ -101,7 +101,7 @@ public final class MainActivity extends Activity {
         case "forget" -> core.forgetKey();
         case "pick" -> core.pick(m.getString("what"), m.getString("value"));
         case "look" -> core.lookAgain();
-        case "buttons" -> core.setButtons(m.getJSONArray("names"));
+        case "buttons" -> core.setButtons(m.getJSONArray("names"), m.optJSONArray("looks"));
         case "file" -> runOnUiThread(this::choose);
         case "calendar" -> runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, CALENDAR));
         case "speak" -> runOnUiThread(this::speak);

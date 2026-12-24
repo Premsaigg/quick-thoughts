@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
-import java.util.List; import java.util.ArrayList; import java.util.Set; import java.util.HashSet; import java.util.Random; import java.util.Locale;
+import java.util.List; import java.util.ArrayList; import java.util.Set; import java.util.HashSet; import java.util.Map; import java.util.HashMap; import java.util.Random; import java.util.Locale;
 import java.util.concurrent.*;
 import javax.crypto.*;
 import javax.crypto.spec.GCMParameterSpec;
@@ -357,11 +357,22 @@ final class Core {
   synchronized List<String> buttons() { List<String> l = new ArrayList<>(); for (int i = 0; i < list("buttons").length(); i++) l.add(list("buttons").optString(i)); return l; }
   /** An entry's type is its button's name in small letters. */
   private String button(String type) { for (String b : buttons()) if (b.toLowerCase(Locale.ROOT).equals(type)) return b; return type.isEmpty() ? type : type.substring(0, 1).toUpperCase(Locale.ROOT) + type.substring(1); }
-  void setButtons(JSONArray names) {
-    JSONArray to = new JSONArray(); Set<String> seen = new HashSet<>();
-    for (int i = 0; i < names.length() && to.length() < 4; i++) { String n = names.optString(i).trim(); if (!n.isEmpty() && seen.add(n.toLowerCase(Locale.ROOT))) to.put(n); }
+  /** A colour for each button, 0 to 3. It stays with the button when the order changes. */
+  synchronized List<Integer> looks() { return looks(s.optJSONArray("looks"), list("buttons").length()); }
+  private static List<Integer> looks(JSONArray from, int n) {
+    List<Integer> l = new ArrayList<>();
+    for (int i = 0; i < n; i++) {
+      int c = from == null ? i : from.optInt(i, -1);
+      if (c < 0 || c > 3 || l.contains(c)) for (c = 0; l.contains(c); ) c++;
+      l.add(c);
+    }
+    return l;
+  }
+  void setButtons(JSONArray names, JSONArray looks) {
+    JSONArray to = new JSONArray(), colours = new JSONArray(); Set<String> seen = new HashSet<>();
+    for (int i = 0; i < names.length() && to.length() < 4; i++) { String n = names.optString(i).trim(); if (!n.isEmpty() && seen.add(n.toLowerCase(Locale.ROOT))) { to.put(n); colours.put(looks == null ? i : looks.optInt(i, -1)); } }
     if (to.length() == 0) return;
-    synchronized (this) { try { s.put("buttons", to); } catch (JSONException e) { throw new IllegalStateException(e); } keep(); }
+    synchronized (this) { try { s.put("buttons", to).put("looks", new JSONArray(looks(colours, to.length()))); } catch (JSONException e) { throw new IllegalStateException(e); } keep(); }
     tell();
   }
 
@@ -408,10 +419,12 @@ final class Core {
     synchronized (this) {
       try {
         JSONArray ids = new JSONArray(), q = new JSONArray(), recent = new JSONArray(), e = list("entries");
-        for (int i = e.length() - 1; i >= 0 && recent.length() < 50; i--) recent.put(e.get(i));
+        // The last 50 of each folder.
+        Map<String, Integer> shown = new HashMap<>();
+        for (int i = e.length() - 1; i >= 0 && recent.length() < 250; i--) if (shown.merge(e.getJSONObject(i).optString("type"), 1, Integer::sum) <= 50) recent.put(e.get(i));
         for (JSONObject t : Day.tasks(list("tasks"), LocalDate.now(), ZoneId.systemDefault(), 3)) ids.put(t.getString("id"));
         for (int i = 0; i < list("queue").length(); i++) q.put(list("queue").get(i));
-        return new JSONObject().put("buttons", list("buttons")).put("db", choices()).put("queue", q).put("recent", recent).put("tasks", list("tasks")).put("projects", list("projects")).put("today", ids).put("overdue", Day.overdue(list("tasks"), LocalDate.now(), ZoneId.systemDefault()))
+        return new JSONObject().put("buttons", list("buttons")).put("looks", new JSONArray(looks())).put("db", choices()).put("queue", q).put("recent", recent).put("tasks", list("tasks")).put("projects", list("projects")).put("today", ids).put("overdue", Day.overdue(list("tasks"), LocalDate.now(), ZoneId.systemDefault()))
             .put("event", ev == null ? JSONObject.NULL : ev).put("inbox", !s.optString("inbox").isEmpty()).put("notion", s.has("key")).put("calendar", calendar())
             .put("message", message).put("saved", saved).put("refreshing", refreshing).put("read", s.optLong("read")).toString();
       } catch (JSONException e) { throw new IllegalStateException(e); }

@@ -9,7 +9,7 @@
     <LinearLayout android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical"/>
   </LinearLayout>
   <FrameLayout android:layout_width="match_parent" android:layout_height="108dp" android:background="@color/paper">
-    <TextView android:id="@+id/tasks" style="@style/Div" android:layout_height="76dp" android:paddingBottom="22dp" android:background="@drawable/w_k" android:textColor="@color/kx" android:text="Tasks"/>
-    <TextView android:id="@+id/projects" style="@style/Div" android:layout_height="54dp" android:layout_gravity="bottom" android:background="@drawable/w_p" android:textColor="@color/px" android:text="Projects"/>
+    <TextView android:id="@+id/tasks" style="@style/Div" android:layout_height="76dp" android:paddingBottom="22dp" android:background="@drawable/w_kt" android:textColor="@color/kx" android:text="Tasks"/>
+    <TextView android:id="@+id/projects" style="@style/Div" android:layout_height="54dp" android:layout_gravity="bottom" android:background="@drawable/w_pe" android:textColor="@color/px" android:text="Projects"/>
   </FrameLayout>
 </LinearLayout>

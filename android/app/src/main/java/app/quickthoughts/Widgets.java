@@ -68,11 +68,16 @@ final class Widgets {
     if (height < 110) v.setViewVisibility(R.id.date, View.GONE);
     v.setOnClickPendingIntent(R.id.page, open(c, "write"));
     v.setOnClickPendingIntent(R.id.mic, open(c, "speak"));
-    int[] ids = {R.id.b0, R.id.b1, R.id.b2, R.id.b3};
+    int[] ids = {R.id.b0, R.id.b1, R.id.b2, R.id.b3}, ink = {R.color.jx, R.color.tx, R.color.px, R.color.kx};
+    // In the tall one, the second folder is also the widget's lower edge.
+    int[][] fill = {{R.drawable.w_js, R.drawable.w_ts, R.drawable.w_ps, R.drawable.w_ks}, {R.drawable.w_jt, R.drawable.w_tt, R.drawable.w_pt, R.drawable.w_kt}, {R.drawable.w_je, R.drawable.w_te, R.drawable.w_pe, R.drawable.w_ke}};
+    List<Integer> looks = Core.get(c).looks();
     for (int i = 0; i < (tall ? 2 : 4); i++) {
       v.setViewVisibility(ids[i], i < names.size() ? View.VISIBLE : View.GONE);
       if (i >= names.size()) continue;
       v.setTextViewText(ids[i], names.get(i));
+      v.setInt(ids[i], "setBackgroundResource", fill[tall ? i + 1 : 0][looks.get(i)]);
+      v.setTextColor(ids[i], c.getColor(ink[looks.get(i)]));
       v.setOnClickPendingIntent(ids[i], open(c, "button" + i));
       // Four names need the room beside them.
       if (!tall && names.size() > 2) v.setViewPadding(ids[i], (int) (12 * c.getResources().getDisplayMetrics().density), 0, 0, 0);
