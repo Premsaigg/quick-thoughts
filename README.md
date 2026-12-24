@@ -11,6 +11,16 @@ A small Android app for getting a thought out of your head by voice or text. Not
 
 There is no server and no account. The app talks only to Notion's API, with your own key, which is encrypted by the phone's secure store. It has no trackers and no third-party libraries.
 
+## Why this app
+
+My thoughts turn up when I'm away from my desk, and they aren't all the same kind. Some are journal entries. Some are opinions on things I've read or watched. Some belong to a project I'm working on.
+
+Each kind already had a home. My journal and my writing are in Obsidian, and my projects and tasks are in Notion. What I didn't have was a fast way in from my phone. I wanted to speak or type a thought, say what it is with one tap, and have it land in the right place, without a chain of apps to keep in sync.
+
+It began as a simple page for quick notes. Then I wanted it on my home screen, as a widget I could write from, with today's tasks one tap away. A web page couldn't do that, so it became a small Android app, built with Claude.
+
+The first version knew only my own vaults, folders and databases. That wouldn't have helped anybody else, so now you choose all of them.
+
 ## See the setup in a minute
 
 [![The setup in six steps, from the download to the first notes](docs/setup.gif)](docs/setup.mp4)
@@ -31,21 +41,48 @@ Where a note goes depends on the button you tapped. In the add-on, each vault ha
 
 For example, one vault can take `Journal` into its daily notes while another takes `Thought` and `Recipe` into two folders. If no vault has a route for a button, its notes wait in the file, and the add-on's settings offer to take them.
 
-## Your Notion databases
+## How to set up Notion
 
-Any databases work, whatever they and their properties are called. The app reads each one's properties and finds the parts it needs by their type:
+The app works with two databases, one for tasks and one for projects. You can use both, or only one. This is a good structure if you're starting fresh:
 
-| Part | Found as | Needed |
-| --- | --- | --- |
-| Status | A status property, a select called status, state or stage, or a checkbox | For tasks |
-| Due date | A date, such as "Due" or "Deadline" | No |
-| Priority | A select called priority, importance or urgency | No |
-| Project | A relation from tasks to your projects database | No |
-| Sub-tasks | A relation from tasks to themselves with "parent" in its name | No |
+**Tasks**
 
-If one database is plainly for tasks and one for projects, the app picks them. Otherwise you choose. You can use only one of them, or none. If you have several dates or statuses, you can choose which one counts.
+| Property | Type | Needed | What the app does with it |
+| --- | --- | --- | --- |
+| Task name | Title | Yes | Shows it |
+| Status | Status: Not started, In progress, Done | Yes | Lists open tasks, and sets it to Done when you tick one off |
+| Due date | Date | No | Sorts tasks into today, overdue and later |
+| Priority | Select: High, Medium, Low | No | Puts the important ones first |
+| Project | Relation to Projects | No | Shows a project's tasks on its page |
+| Parent task | Relation to Tasks itself | No | Shows sub-tasks under their task |
 
-Project notes go under a heading in the project's page with the word "Thoughts" in it, or else "Notes". A page with neither gets a new heading.
+**Projects**
+
+| Property | Type | Needed | What the app does with it |
+| --- | --- | --- | --- |
+| Project name | Title | Yes | Shows it |
+| Status | Status: Planned, Active, Paused, Completed | No | Lists active projects first, and folds away paused and finished ones |
+
+```
+Projects                        Tasks
+└─ Paint the kitchen   ◄─────   ├─ Choose the colour
+   └─ Thoughts                  └─ Buy the paint
+      └─ your notes                └─ Measure the walls  (sub-task)
+```
+
+Notes you add to a project go inside its page, under a heading with the word "Thoughts" in it, or else "Notes". A page with neither gets a new heading. New projects use the database's default template if it has one.
+
+### If you already have databases
+
+Keep them. The names above are only examples, and extra properties do no harm. The app finds each part by its type:
+
+- **Status** can be a status property, a checkbox, or a select called status, state or stage that has an option such as Done.
+- **Due date** is a date, best with "due" or "deadline" in its name.
+- **Priority** is a select called priority, importance or urgency.
+- **Project** is any relation from tasks to the projects database.
+- **Sub-tasks** need a relation from tasks to themselves with "parent" in its name.
+
+If one database is plainly for tasks and one for projects, the app picks them. Otherwise you choose. If you have several dates or statuses, you can choose which one counts.
 
 ## Set it up
 
