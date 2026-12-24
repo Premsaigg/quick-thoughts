@@ -111,6 +111,19 @@ final class Core {
     SyncJob.now(ctx);
     WORK.execute(this::flush);
   }
+  /** Deletes a saved capture from the phone and the captures file. What Obsidian has taken over already stays there. */
+  void erase(String id) {
+    synchronized (this) {
+      if (by(list("entries"), id) == null) return;
+      drop(list("queue"), id); drop(list("entries"), id);
+      try { s.put("rewrite", true); } catch (JSONException x) { throw new IllegalStateException(x); }
+      message = "";
+      keep();
+    }
+    tell();
+    SyncJob.now(ctx);
+    WORK.execute(this::flush);
+  }
   void finish(String task, boolean done) {
     try {
       String to;

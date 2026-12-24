@@ -8,7 +8,7 @@ If it's about your day, tap **Journal** and it joins today's daily note. If it's
 
 ![Writing a thought, the same with the keyboard open, the Journal folder with its old entries, today's tasks, and the home screen widgets](docs/folders.png)
 
-- **Capture:** speak or type, then tap where it goes. You can correct a note later.
+- **Capture:** speak or type, then tap where it goes. You can correct or delete a note later.
 - **Folders:** swipe up to open the first folder and read what you saved from this phone. Swipe up again for the next one, and down to go back.
 - **Today:** see today's tasks and your next calendar event, and tick tasks off.
 - **Widgets:** do both from your home screen.
@@ -28,7 +28,7 @@ The first version knew only my own vaults, folders and databases. That wouldn't 
 
 ## How a note reaches Obsidian
 
-The app writes one file, `Phone captures.txt`, to a Google Drive folder you pick. An Obsidian add-on on your computer reads that file and brings each note into your vault. If you edit a note on the phone, the add-on changes its own copy, unless you have changed that copy in Obsidian.
+The app writes one file, `Phone captures.txt`, to a Google Drive folder you pick. An Obsidian add-on on your computer reads that file and brings each note into your vault. If you edit a note on the phone, the add-on changes its own copy, unless you have changed that copy in Obsidian. If you delete a note on the phone, a copy that is already in Obsidian stays there.
 
 Where a note goes depends on the folder you tapped in the app. In the add-on, each vault has its own **routes**. A route has:
 

@@ -92,6 +92,7 @@ public final class MainActivity extends Activity {
         case "ready" -> runOnUiThread(() -> { ready = true; js(insets); js("qt.mic(" + SpeechRecognizer.isRecognitionAvailable(this) + ")"); show(); if (go.isEmpty()) keyboard(); else open(); });
         case "add" -> core.add(m.getJSONObject("item"));
         case "edit" -> core.edit(m.getString("id"), m.getString("text").trim());
+        case "erase" -> core.erase(m.getString("id"));
         case "finish" -> core.finish(m.getString("task"), m.getBoolean("done"));
         case "retry" -> core.retry(m.getString("id"));
         case "remove" -> core.remove(m.getString("id"));
