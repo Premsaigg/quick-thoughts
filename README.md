@@ -86,7 +86,12 @@ If one database is plainly for tasks and one for projects, the app picks them. O
 
 ## Set it up
 
-1. **Add-on:** copy `obsidian-plugin/main.js` and `manifest.json` to `.obsidian/plugins/quick-thoughts-feed/` in each vault, and switch the add-on on in Obsidian.
+1. **Add-on:** do this in each vault, on your computer.
+   - Download [main.js](https://github.com/Premsaigg/quick-thoughts/blob/main/obsidian-plugin/main.js) and [manifest.json](https://github.com/Premsaigg/quick-thoughts/blob/main/obsidian-plugin/manifest.json), with the download button at the top right of each file.
+   - In Obsidian, open **Settings → Community plugins**. If you see **Turn on community plugins**, click it.
+   - Next to **Installed plugins**, click the folder icon. This opens the vault's `plugins` folder, which is hidden otherwise.
+   - Make a folder there called `quick-thoughts-feed`, and put the two files in it.
+   - Back in Obsidian, click the reload icon beside the folder icon, and switch on **Quick thoughts feed**.
 2. **Routes:** in the add-on's settings, add a route for each button this vault should take.
 3. **Drive:** in the same settings, name the captures folder and tap **Make the folders**. This makes the folder and the subfolders of your routes in Google Drive. It needs Google Drive for desktop. The folder is found by itself on a Mac, and on Windows if Drive is a drive letter. Elsewhere, make the folder yourself and set **Captures folder path**.
 4. **App:** on your phone (Android 10 or later), download [quick-thoughts.apk](https://github.com/Premsaigg/quick-thoughts/raw/main/download/quick-thoughts.apk) and tap it. Android asks you to allow installs from your browser, since the app isn't in the Play Store. In **Today**, open the settings icon at the top left.
