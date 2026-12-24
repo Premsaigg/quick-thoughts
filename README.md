@@ -6,7 +6,7 @@ For example, you're walking home and think, "That book was really about patience
 
 If it's about your day, tap **Journal** and it joins today's daily note. If it's something to do, add it under **Today** and it goes to your task list in Notion.
 
-![Writing a thought, the same with the keyboard open, today's tasks, and the home screen widgets](docs/screens.png)
+![Writing a thought, the same with the keyboard open, today's tasks, and the home screen widgets](docs/app.png)
 
 - **Capture:** speak or type, then tap where it goes. You can correct a note later.
 - **Today:** see today's tasks and your next calendar event, and tick tasks off.
