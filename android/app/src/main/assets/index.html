@@ -33,7 +33,6 @@ section{flex:0 0 100%;min-height:0;display:flex;flex-direction:column;padding-to
 .top{flex:none;display:flex;align-items:center;height:44px;padding:0 8px 0 20px;color:var(--lab);font-weight:600}
 .top h2{flex:1;margin:0;font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
-.top #del{width:auto;padding:0 14px;height:34px;border-radius:17px;color:var(--hot);white-space:nowrap;font-size:16px}.top #del.sure{background:var(--hot);color:var(--paper)}
 .sub .top{padding-left:8px;gap:2px}
 svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 p{margin:0;overflow-wrap:anywhere}
@@ -55,6 +54,9 @@ footer{flex:none;display:flex;flex-direction:column}
 .go span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.go small{font:600 16px Figtree}
 .go:last-child{height:calc(50px + var(--nb));margin:0;padding-bottom:var(--nb)}
 .go:disabled{color:color-mix(in srgb,var(--x) 72%,var(--c))}
+/* Changing an old note: Save and Delete share the bottom row. */
+#bar.two{flex-direction:row}#bar.two .go{flex:1;height:calc(56px + var(--nb));margin:0;padding:0 20px var(--nb)}.keys #bar.two .go{height:48px}
+#bar.two #del{--c:color-mix(in srgb,var(--hot) 14%,var(--paper));--x:var(--hot);flex:0 0 38%}#bar.two #del.sure{--c:var(--hot);--x:var(--paper)}
 .keys nav,.keys #bar2{display:none}.keys .pg:not(.on){border-radius:0}.keys section{padding-top:18px}.keys section:has(.tabs[hidden]){padding-top:12px}
 .keys #bar{flex-direction:row}.keys .go{flex:1;height:48px;margin:0;padding:0 20px;border-radius:16px 16px 0 0;font-size:17px}
 .lines{overflow-y:auto;padding-bottom:calc(20px + var(--nb))}
@@ -90,7 +92,7 @@ button:focus-visible{outline:3px solid var(--lab);outline-offset:-4px}
 <section id="cap" aria-label="Capture">
 <div class="tabs" id="tabs" hidden></div>
 <div class="pg">
-<div class="top"><button id="capback" aria-label="Back" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><h2 id="date"></h2><button id="del" hidden></button><button id="mic" aria-label="Speak" aria-pressed="false" hidden><svg width="24" height="24" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+<div class="top"><button id="capback" aria-label="Back" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><h2 id="date"></h2><button id="mic" aria-label="Speak" aria-pressed="false" hidden><svg width="24" height="24" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
 <textarea id="note" aria-label="Your thought" placeholder="Write or speak"></textarea>
 <div class="lines" id="saved" hidden></div>
 <p id="heard"></p><p class="msg" id="msg" role="alert"></p><p id="hint" role="status"></p><ul id="list" aria-label="Not saved yet"></ul>
@@ -133,13 +135,13 @@ function bar(){
   const low=edit?[folder(look(edit.type),'Save changes',()=>save('edit'))]:target?[folder('p','Add to '+target.name,()=>save('note'))]
     :keys()&&i>=0?[]:all.slice(i+1).map(([c,n,k])=>folder(c,n,()=>i<0&&written()?save(k):enter(k),i<0&&has?'Save':arrow));
   low.forEach((b,k)=>b.dataset.k=edit?'edit':target?'note':all[i+1+k][2]);if(!plainPage)low[0].disabled=!has;
-  $('bar').className=low.length>2?'many':'';$('bar').replaceChildren(...low);
+  $('bar').className=edit?'two':low.length>2?'many':'';$('bar').replaceChildren(...low,...(edit?[del]:[]));
   // While the keyboard hides the folders below, every folder is a tab.
   tabs($('tabs'),i<0||target?[]:edit?[[...all[i].slice(0,2),()=>{},true]]:all.slice(0,keys()?4:i+1).map(([c,n,k])=>[c,n,()=>enter(k),k===cur]));
   const sv=[];if(plainPage&&i>=0&&has){const b=el('button',all[i][0],'Save to '+all[i][1]);b.dataset.k=cur;b.onclick=()=>save(cur);sv.push(b)}$('sv').replaceChildren(...sv);
   const reading=plainPage&&i>=0&&!has&&!keys()&&!listening;
   $('cap').classList.toggle('in',plainPage&&i>=0);$('cap').classList.toggle('look',reading);$('saved').hidden=!reading;
-  $('capback').hidden=plainPage&&i<0;$('cap').classList.toggle('sub',!$('capback').hidden);$('mic').hidden=!canSpeak;$('del').hidden=!edit;if(!edit)sure(false);
+  $('capback').hidden=plainPage&&i<0;$('cap').classList.toggle('sub',!$('capback').hidden);$('mic').hidden=!canSpeak;if(!edit)sure(false);
   const n=i<0?'':all[i][1];note.placeholder=listening?'Listening…':n&&plainPage?'New '+(/^journal$|s$/i.test(n)?'entry':n.toLowerCase()):canSpeak?'Write or speak':"Write, or use your keyboard's microphone";
   $('date').textContent=edit?nameOf(edit.type)+', '+when(edit):target?'Note for '+target.name:full();was=has;
 }
@@ -170,9 +172,10 @@ function past(){
   $('saved').replaceChildren(...(l.length?l.map(e=>link(e.text.split('\n')[0],()=>{if(listening)post('stop');edit=e;note.value=e.text;bar();note.focus();post('keyboard')},'',(here(e.type)?'':nameOf(e.type)+', ')+when(e))):[plain('Nothing here yet','','soft')]));
 }
 // The first tap on Delete asks, and the second one deletes.
-function sure(on){$('del').classList.toggle('sure',on);$('del').textContent=on?'Tap again to delete':'Delete'}
-$('del').onclick=()=>{
-  if(!$('del').classList.contains('sure')){sure(true);hint('If Obsidian has this note already, its copy stays there.');return}
+const del=folder('','Delete');del.id='del';
+function sure(on){del.classList.toggle('sure',on);del.firstChild.textContent=on?'Tap again':'Delete'}
+del.onclick=()=>{
+  if(!del.classList.contains('sure')){sure(true);hint('This deletes the note. If Obsidian has it already, its copy stays there.');return}
   const id=edit.id;hint('');if(listening){skip=true;$('heard').textContent='';post('stop')}post('erase',{id});S.recent=S.recent.filter(e=>e.id!==id);note.blur();leave();
 };
 // Back to a new note, with the words that were there before.
