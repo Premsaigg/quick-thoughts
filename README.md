@@ -1,15 +1,19 @@
 # Quick thoughts
 
-A small Android app for getting a thought out of your head by voice or text. Notes go to any Obsidian vault and folder you choose. Tasks, projects and project notes go to your own Notion databases.
+Say a thought into your phone, tap once, and it's filed where it belongs.
 
-![Capture, the keyboard view, Today and the widgets](docs/screens.png)
+For example, you're walking home and think, "That book was really about patience." You open the app, say it, and tap **Thought**. Next time you open Obsidian, it's there as a note.
 
-- **Capture:** write or speak, then tap one of your own buttons, such as Journal or Thought. You can have up to four. Saved notes can be edited later.
-- **Today:** today's tasks from Notion, the next calendar event, and what is overdue. Tasks can be ticked off, moved and added, with sub-tasks if your database has them.
-- **Two widgets:** one for each view.
-- **Offline:** everything is kept on the phone until Google Drive or Notion has it.
+If it's about your day, tap **Journal** and it joins today's daily note. If it's something to do, add it under **Today** and it goes to your task list in Notion.
 
-There is no server and no account. The app talks only to Notion's API, with your own key, which is encrypted by the phone's secure store. It has no trackers and no third-party libraries.
+![Writing a thought, the same with the keyboard open, today's tasks, and the home screen widgets](docs/screens.png)
+
+- **Capture:** speak or type, then tap where it goes. You can correct a note later.
+- **Today:** see today's tasks and your next calendar event, and tick tasks off.
+- **Widgets:** do both from your home screen.
+- **Offline:** notes are kept on your phone until they can be sent.
+
+It's for Android, and it's free. It has no sign-up of its own, no ads and no tracking. Your notes go only to your own Google Drive, Obsidian and Notion.
 
 ## Why this app
 
@@ -110,6 +114,10 @@ Here is the whole setup in a minute:
 You can use Obsidian without Notion, or Notion without Obsidian.
 
 If notes take long to arrive, look at **Transfer files only over Wi-Fi** in the settings of the phone's Google Drive app.
+
+## Privacy
+
+The app has no server of its own and no third-party libraries. It talks directly only to Notion, with your own key, which is encrypted by the phone's secure store. Notes for Obsidian go through the Google Drive app on your phone. Speech is turned into text by the phone's own speech service.
 
 ## Build the app yourself
 
