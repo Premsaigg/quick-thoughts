@@ -45,7 +45,13 @@ final class Core {
       file.getBaseFile().renameTo(new File(c.getFilesDir(), "state-" + System.currentTimeMillis() + ".json"));
       s = new JSONObject();
     }
-    try { for (String k : new String[]{"queue", "entries", "tasks", "projects"}) if (!s.has(k)) s.put(k, new JSONArray()); } catch (JSONException e) { throw new IllegalStateException(e); }
+    try {
+      for (String k : new String[]{"queue", "entries", "tasks", "projects", "bases"}) if (!s.has(k)) s.put(k, new JSONArray());
+      if (!s.has("buttons")) s.put("buttons", new JSONArray().put("Journal").put("Thought"));
+      if (!s.has("picks")) s.put("picks", new JSONObject());
+      // Up to version 1.5, the kind was the button's name.
+      for (int i = 0; i < list("queue").length(); i++) { JSONObject q = list("queue").getJSONObject(i); if (q.optString("kind").matches("journal|thought")) q.put("type", q.getString("kind")).put("kind", "capture"); }
+    } catch (JSONException e) { throw new IllegalStateException(e); }
   }
   /** False if the phone could not store it (no room left). */
   private boolean keep() {
@@ -61,7 +67,7 @@ final class Core {
 
   // ---- What a person does ----
 
-  /** kind: journal, thought, note, task, project, status or due. */
+  /** kind: capture (with the name of its button as type), note, task, project, status or due. */
   boolean add(JSONObject item) {
     boolean ok;
     synchronized (this) {
@@ -75,8 +81,8 @@ final class Core {
           if (q.optString("kind").equals(kind) && q.optString("task").equals(item.optString("task")) && !q.optBoolean("tried")) list("queue").remove(i);
         }
         list("queue").put(item);
-        if (kind.equals("journal") || kind.equals("thought"))
-          list("entries").put(new JSONObject().put("id", item.getString("id")).put("type", kind)
+        if (kind.equals("capture"))
+          list("entries").put(new JSONObject().put("id", item.getString("id")).put("type", item.getString("type"))
               .put("created", LocalDateTime.ofInstant(Instant.ofEpochMilli(at), ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"))).put("text", item.getString("text")));
         overlay(list("tasks"), item);
       } catch (JSONException e) { throw new IllegalStateException(e); }
@@ -88,7 +94,7 @@ final class Core {
     WORK.execute(this::flush);
     return ok;
   }
-  /** Changes a journal entry or thought. The captures file is written again, and Obsidian's add-on takes over the new text. */
+  /** Changes a saved capture. The captures file is written again, and Obsidian's add-on takes over the new text. */
   void edit(String id, String text) {
     synchronized (this) {
       JSONObject e = by(list("entries"), id), q = by(list("queue"), id);
@@ -112,9 +118,9 @@ final class Core {
         JSONObject t = by(list("tasks"), task);
         if (t == null || done == !t.optString("doneOn").isEmpty()) return;
         String was = t.optString("status");
-        to = done ? "Done" : was.isEmpty() ? "Not started" : was;
+        to = done ? use(true).optString("done", "Done") : was.isEmpty() ? use(true).optString("first", "Not started") : was;
       }
-      add(new JSONObject().put("kind", "status").put("task", task).put("status", to));
+      add(new JSONObject().put("kind", "status").put("task", task).put("status", to).put("done", done));
     } catch (JSONException e) { throw new IllegalStateException(e); }
   }
   void retry(String id) {
@@ -134,9 +140,9 @@ final class Core {
   private static void overlay(JSONArray tasks, JSONObject i) throws JSONException {
     JSONObject t = by(tasks, i.optString("task"));
     switch (i.getString("kind")) {
-      case "status" -> { if (t != null) t.put("doneOn", i.getString("status").equals("Done") ? LocalDate.now().toString() : ""); }
+      case "status" -> { if (t != null) t.put("doneOn", i.optBoolean("done", i.getString("status").equals("Done")) ? LocalDate.now().toString() : ""); }
       case "due" -> { if (t != null) t.put("due", i.getString("day")); }
-      case "task" -> { if (by(tasks, "new-" + i.getString("id")) == null) tasks.put(new JSONObject().put("id", "new-" + i.getString("id")).put("name", i.getString("text")).put("due", i.optString("day")).put("status", "Not started").put("priority", "")
+      case "task" -> { if (by(tasks, "new-" + i.getString("id")) == null) tasks.put(new JSONObject().put("id", "new-" + i.getString("id")).put("name", i.getString("text")).put("due", i.optString("day")).put("status", "").put("priority", "").put("parent", i.optString("parent"))
           .put("projects", i.optString("project").isEmpty() ? new JSONArray() : new JSONArray().put(i.getString("project")))); }
       default -> { }
     }
@@ -159,8 +165,8 @@ final class Core {
           for (int k = 0; k < list("queue").length() && i == null; k++) {
             JSONObject q = list("queue").optJSONObject(k);
             String task = q.optString("task");
-            if (!q.optString("state").equals("waiting") || q.optString("kind").matches("journal|thought") || held.contains(q.optString("id"))) continue;
-            if (task.startsWith("new-")) { held.add(q.optString("id")); continue; } // its task is not in Notion yet
+            if (!q.optString("state").equals("waiting") || q.optString("kind").equals("capture") || !ready(q) || held.contains(q.optString("id"))) continue;
+            if (task.startsWith("new-") || q.optString("parent").startsWith("new-")) { held.add(q.optString("id")); continue; } // its task is not in Notion yet
             i = q;
           }
           if (i == null) break;
@@ -194,11 +200,12 @@ final class Core {
       case "status" -> n.setStatus(i.getString("task"), i.getString("status"));
       case "due" -> n.setDue(i.getString("task"), i.getString("day"));
       case "task" -> {
-        String id = n.newTask(i.getString("text"), i.optString("day"), i.optString("project"), at, again), was = "new-" + i.getString("id");
+        String id = n.newTask(i.getString("text"), i.optString("day"), i.optString("project"), i.optString("parent"), at, again), was = "new-" + i.getString("id");
         synchronized (this) {
           JSONObject t = by(list("tasks"), was);
           if (t != null) t.put("id", id);
-          for (int k = 0; k < list("queue").length(); k++) { JSONObject q = list("queue").getJSONObject(k); if (q.optString("task").equals(was)) q.put("task", id); }
+          for (int k = 0; k < list("queue").length(); k++) { JSONObject q = list("queue").getJSONObject(k); if (q.optString("task").equals(was)) q.put("task", id); if (q.optString("parent").equals(was)) q.put("parent", id); }
+          for (int k = 0; k < list("tasks").length(); k++) { JSONObject q = list("tasks").getJSONObject(k); if (q.optString("parent").equals(was)) q.put("parent", id); }
         }
       }
       case "project" -> addProject(n.newProject(i.getString("text"), at, again, zone), i.getString("text"));
@@ -213,7 +220,7 @@ final class Core {
     }
   }
   private synchronized void addProject(String id, String name) throws JSONException {
-    if (by(list("projects"), id) == null) list("projects").put(new JSONObject().put("id", id).put("name", name).put("status", "Planned"));
+    if (by(list("projects"), id) == null) list("projects").put(new JSONObject().put("id", id).put("name", name).put("status", "").put("old", false).put("order", 1));
   }
   static String when(long at) {
     ZonedDateTime d = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault());
@@ -224,7 +231,7 @@ final class Core {
   private boolean inbox() {
     String uri; boolean changed; StringBuilder b = new StringBuilder(); List<String> ids = new ArrayList<>(); String last = "";
     synchronized (this) {
-      for (int k = 0; k < list("queue").length(); k++) { JSONObject q = list("queue").optJSONObject(k); if (q.optString("kind").matches("journal|thought")) { ids.add(q.optString("id")); last = q.optString("kind"); } }
+      for (int k = 0; k < list("queue").length(); k++) { JSONObject q = list("queue").optJSONObject(k); if (q.optString("kind").equals("capture")) { ids.add(q.optString("id")); last = q.optString("type"); } }
       uri = s.optString("inbox");
       if (ids.isEmpty() && !s.optBoolean("rewrite")) return true;
       if (uri.isEmpty()) return true; // waits for the person to choose the file
@@ -246,7 +253,7 @@ final class Core {
     } catch (Exception e) { again(changed); Log.w("QuickThoughts", e); message = "Google Drive did not take the note yet. It will be tried again."; tell(); return false; }
     synchronized (this) { for (String id : ids) drop(list("queue"), id); keep(); }
     message = "";
-    saved = ids.isEmpty() ? changed ? "Change saved." : "" : last.equals("journal") ? "Saved to Journal." : "Saved to Thoughts.";
+    saved = ids.isEmpty() ? changed ? "Change saved." : "" : "Saved as " + button(last) + ".";
     tell(); saved = "";
     return true;
   }
@@ -264,7 +271,14 @@ final class Core {
     if (n == null) { tell(); return; }
     refreshing = true; changed.run();
     try {
-      JSONArray t = n.tasks(), p = n.projects();
+      if (!known()) { look(n); n = notion(); flush(); }
+      JSONArray t, p;
+      try { t = tasks(n); p = projects(n); }
+      catch (Notion.Refused e) {
+        // A property may have a new name, or a database may be gone.
+        if (e.status != 400 && e.status != 404) throw e;
+        look(n); n = notion(); t = tasks(n); p = projects(n);
+      }
       synchronized (this) {
         JSONArray old = list("tasks");
         String today = LocalDate.now().toString();
@@ -280,6 +294,77 @@ final class Core {
     catch (JSONException e) { Log.w("QuickThoughts", e); message = "Notion's answer was not understood. Has a database changed?"; }
     finally { refreshing = false; tell(); }
   }
+  private JSONArray tasks(Notion n) throws IOException, Notion.Refused, JSONException { return use(true).has("id") ? n.tasks() : new JSONArray(); }
+  private JSONArray projects(Notion n) throws IOException, Notion.Refused, JSONException { return use(false).has("id") ? n.projects() : new JSONArray(); }
+
+  // ---- Which databases ----
+
+  /** Databases change, so the app looks again after a day. */
+  private synchronized boolean known() { return System.currentTimeMillis() - s.optLong("looked") < 24 * 3600 * 1000L; }
+  /** Asks Notion which databases the key can open. The first time, it picks the ones plainly meant. */
+  private void look(Notion n) throws IOException, Notion.Refused, JSONException {
+    JSONArray b = n.bases();
+    synchronized (this) {
+      s.put("bases", b);
+      List<JSONObject> l = new ArrayList<>();
+      for (int i = 0; i < b.length(); i++) l.add(b.getJSONObject(i));
+      JSONObject picks = s.getJSONObject("picks");
+      for (String k : new String[]{"tasks", "projects"}) if (!picks.has(k) || !picks.getString(k).isEmpty() && by(b, picks.getString(k)) == null) {
+        String id = Schema.guess(l, k.equals("tasks"));
+        if (id.isEmpty()) picks.remove(k); else picks.put(k, id);
+      }
+      s.put("looked", System.currentTimeMillis());
+      keep();
+    }
+  }
+  /** What the app uses of the chosen database for tasks or projects. Empty if none is chosen. */
+  private synchronized JSONObject use(boolean tasks) {
+    JSONObject picks = s.optJSONObject("picks"), b = by(list("bases"), picks.optString(tasks ? "tasks" : "projects"));
+    try { return b == null ? new JSONObject() : Schema.use(b, picks.optString("projects"), tasks ? picks : new JSONObject()); } catch (JSONException e) { throw new IllegalStateException(e); }
+  }
+  /** Whether the database that a waiting change needs is known. */
+  private boolean ready(JSONObject q) {
+    return switch (q.optString("kind")) { case "task", "status", "due" -> use(true).has("id"); case "project" -> use(false).has("id"); case "note" -> !q.optString("project").isEmpty() || use(false).has("id"); default -> true; };
+  }
+  boolean choosing() { synchronized (this) { return s.has("looked") && !use(true).has("id"); } }
+  /** what: tasks or projects, with a database's id or "" for none; or status or due, with a property's name. */
+  void pick(String what, String value) {
+    synchronized (this) {
+      try {
+        JSONObject p = s.getJSONObject("picks").put(what, value);
+        if (what.equals("tasks")) { p.remove("status"); p.remove("due"); }
+        if (what.equals("projects")) s.put("projects", new JSONArray()); else s.put("tasks", new JSONArray());
+        keep();
+      } catch (JSONException e) { throw new IllegalStateException(e); }
+    }
+    message = ""; tell(); WORK.execute(this::refresh);
+  }
+  void lookAgain() { WORK.execute(() -> { synchronized (this) { s.remove("looked"); } refresh(); }); }
+  private JSONObject choices() throws JSONException {
+    JSONObject t = use(true), p = use(false), r = new JSONObject().put("looked", s.has("looked")).put("sub", !t.optString("parent").isEmpty()).put("due", !t.optString("due").isEmpty());
+    JSONArray all = new JSONArray(), parts = new JSONArray();
+    for (int i = 0; i < list("bases").length(); i++) { JSONObject b = list("bases").getJSONObject(i); all.put(new JSONObject().put("id", b.getString("id")).put("name", b.getString("name")).put("tasks", Schema.forTasks(b))); }
+    if (t.has("id")) for (String part : new String[]{"status", "due"}) {
+      JSONArray names = new JSONArray();
+      for (JSONObject x : Schema.fit(by(list("bases"), t.getString("id")), part)) names.put(x.getString("name"));
+      if (names.length() > 1) parts.put(new JSONObject().put("part", part).put("value", t.optString(part)).put("options", names));
+    }
+    return r.put("all", all).put("parts", parts).put("tasks", t.optString("name")).put("projects", p.optString("name"));
+  }
+
+  // ---- The capture buttons ----
+
+  synchronized List<String> buttons() { List<String> l = new ArrayList<>(); for (int i = 0; i < list("buttons").length(); i++) l.add(list("buttons").optString(i)); return l; }
+  /** An entry's type is its button's name in small letters. */
+  private String button(String type) { for (String b : buttons()) if (b.toLowerCase(Locale.ROOT).equals(type)) return b; return type.isEmpty() ? type : type.substring(0, 1).toUpperCase(Locale.ROOT) + type.substring(1); }
+  void setButtons(JSONArray names) {
+    JSONArray to = new JSONArray(); Set<String> seen = new HashSet<>();
+    for (int i = 0; i < names.length() && to.length() < 4; i++) { String n = names.optString(i).trim(); if (!n.isEmpty() && seen.add(n.toLowerCase(Locale.ROOT))) to.put(n); }
+    if (to.length() == 0) return;
+    synchronized (this) { try { s.put("buttons", to); } catch (JSONException e) { throw new IllegalStateException(e); } keep(); }
+    tell();
+  }
+
   JSONObject notes(String project) {
     JSONObject r = new JSONObject();
     try {
@@ -326,7 +411,7 @@ final class Core {
         for (int i = e.length() - 1; i >= 0 && recent.length() < 50; i--) recent.put(e.get(i));
         for (JSONObject t : Day.tasks(list("tasks"), LocalDate.now(), ZoneId.systemDefault(), 3)) ids.put(t.getString("id"));
         for (int i = 0; i < list("queue").length(); i++) q.put(list("queue").get(i));
-        return new JSONObject().put("queue", q).put("recent", recent).put("tasks", list("tasks")).put("projects", list("projects")).put("today", ids).put("overdue", Day.overdue(list("tasks"), LocalDate.now(), ZoneId.systemDefault()))
+        return new JSONObject().put("buttons", list("buttons")).put("db", choices()).put("queue", q).put("recent", recent).put("tasks", list("tasks")).put("projects", list("projects")).put("today", ids).put("overdue", Day.overdue(list("tasks"), LocalDate.now(), ZoneId.systemDefault()))
             .put("event", ev == null ? JSONObject.NULL : ev).put("inbox", !s.optString("inbox").isEmpty()).put("notion", s.has("key")).put("calendar", calendar())
             .put("message", message).put("saved", saved).put("refreshing", refreshing).put("read", s.optLong("read")).toString();
       } catch (JSONException e) { throw new IllegalStateException(e); }
@@ -338,13 +423,14 @@ final class Core {
   /** Null if the key works; else what is wrong. */
   String setKey(String key) {
     try {
-      new Notion(Http.notion(key)).check();
+      JSONArray b = new Notion(Http.notion(key), new JSONObject(), new JSONObject()).bases();
+      if (b.length() == 0) return "The key works, but it can't open a database yet. Give it access to yours in Notion.";
       Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
       c.init(Cipher.ENCRYPT_MODE, secret());
       String v = Base64.encodeToString(c.getIV(), Base64.NO_WRAP) + ":" + Base64.encodeToString(c.doFinal(key.getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP);
-      synchronized (this) { s.put("key", v); keep(); }
+      synchronized (this) { s.put("key", v); s.remove("looked"); keep(); }
       return null;
-    } catch (Notion.Refused e) { return e.status == 404 ? "The key works, but it can't open Projects and Tasks yet. Give it access to both in Notion." : e.getMessage(); }
+    } catch (Notion.Refused e) { return e.getMessage(); }
     catch (IOException e) { return "Could not reach Notion."; }
     catch (Exception e) { Log.w("QuickThoughts", "The key could not be stored"); return "Your phone could not store the key."; }
   }
@@ -357,7 +443,7 @@ final class Core {
       String[] p = v.split(":");
       Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
       c.init(Cipher.DECRYPT_MODE, secret(), new GCMParameterSpec(128, Base64.decode(p[0], 0)));
-      return new Notion(Http.notion(new String(c.doFinal(Base64.decode(p[1], 0)), StandardCharsets.UTF_8)));
+      return new Notion(Http.notion(new String(c.doFinal(Base64.decode(p[1], 0)), StandardCharsets.UTF_8)), use(true), use(false));
     } catch (Exception e) { message = "Connect Notion again."; forgetKey(); return null; }
   }
   private static SecretKey secret() throws Exception {

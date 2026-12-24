@@ -1,8 +1,8 @@
-// Reads captured .md files from the Google Drive folder "Obsidian captures/<subfolder>"
-// and the notes in "Obsidian captures/Phone captures.txt", which the Android app writes,
-// and brings each one, once, into the vault:
-// - with no "Note folder" set, as a line in the daily note of the day it was written
-// - with a "Note folder", as a note of its own
+// Brings notes from the phone into this vault. Each vault has its own routes: a route takes the notes of one
+// capture button in the Android app and, if it names one, of a subfolder of the captures folder in Google Drive.
+// The app's notes are in "<captures folder>/Phone captures.txt". A route puts each note, once, either
+// - as a line in the daily note of the day it was written, or
+// - in its own note, in the route's note folder.
 // With "Index folders", every new note in them, subfolders included, is also linked in the day's note.
 // An entry edited on the phone is changed here too, but only where its text is still as this add-on wrote it.
 // It never changes the captured files. In existing notes it only adds lines to daily notes and changes its own entries.
@@ -10,29 +10,31 @@ const { Plugin, PluginSettingTab, Setting, Notice, moment, normalizePath } = req
 const fs = require('fs'), path = require('path'), os = require('os');
 
 const HEADING = '## Quick thoughts';
-const DEFAULTS = { subfolder: 'Journal', source: '', suffix: '', noteFolder: '', indexes: [], known: [], baselined: [], imported: [], phone: {} };
+const DEFAULTS = { folder: 'Obsidian captures', source: '', suffix: '' };
+const lists = () => ({ routes: [], indexes: [], known: [], baselined: [], imported: [], phone: {} });
+const low = t => String(t ?? '').trim().toLowerCase();
 
-function parse(raw) {
-  const m = raw.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
-  if (!m) return null;
-  const get = k => (m[1].match(new RegExp('^' + k + ': *(.+)$', 'm')) || [])[1];
-  const created = moment(get('created'), 'YYYY-MM-DDTHH:mm:ss', true), text = m[2].trim();
-  return created.isValid() && text ? { created, type: get('type') || 'note', text } : null;
+// A file from a Drive subfolder. Without properties, it counts from when it was last changed.
+function parse(raw, type, changed) {
+  const m = raw.replace(/\r\n/g, '\n').match(/^(?:---\n([\s\S]*?)\n---\n)?([\s\S]*)$/);
+  const get = k => ((m[1] || '').match(new RegExp('^' + k + ': *(.+)$', 'm')) || [])[1];
+  const own = moment(get('created'), 'YYYY-MM-DDTHH:mm:ss', true), text = m[2].trim();
+  return text ? { created: own.isValid() ? own : moment(changed), type: low(get('type')) || type, text } : null;
 }
 
 // The Android app's file has one JSON object a line. A line that is cut off by a sync in progress waits for the next look.
-function parsePhone(raw, type) {
+function parsePhone(raw) {
   const out = [];
   for (const line of raw.split('\n')) {
     let e; try { e = JSON.parse(line); } catch (x) { continue; }
     const created = moment(e?.created, 'YYYY-MM-DDTHH:mm:ss', true), text = String(e?.text ?? '').trim();
-    if (e?.id && e.type === type && created.isValid() && text) out.push({ key: 'phone:' + e.id, created, type, text, edited: Number(e.edited) || 0 });
+    if (e?.id && low(e.type) && created.isValid() && text) out.push({ key: 'phone:' + e.id, created, type: low(e.type), text, edited: Number(e.edited) || 0 });
   }
   return out;
 }
 
 function entryOf(c) {
-  const tag = '#' + c.type.replace(/[^\w-]/g, '');
+  const tag = '#' + c.type.replace(/[^\p{L}\p{N}_-]+/gu, '-');
   const lines = c.text.split('\n');
   return `- **${c.created.format('h:mm a')}** ${tag} ${lines[0]}` + lines.slice(1).map(l => l.trim() ? '\n  ' + l : '\n').join('');
 }
@@ -64,9 +66,35 @@ function replaceBody(note, old, text) {
   return note.slice(head.length).trim() === old ? head + text + '\n' : null;
 }
 
+// "My Drive" of each Google account that Google Drive for desktop has on this computer.
+async function drives() {
+  const cloud = path.join(os.homedir(), 'Library', 'CloudStorage');
+  const mac = (await fs.promises.readdir(cloud).catch(() => [])).filter(n => n.startsWith('GoogleDrive-')).map(n => path.join(cloud, n, 'My Drive'));
+  if (process.platform !== 'win32') return mac;
+  const found = [];
+  for (const l of 'GHIJKLMNOPQRSTUVWXYZDEF') { const p = l + ':\\My Drive'; if (await fs.promises.access(p).then(() => true, () => false)) found.push(p); }
+  return found;
+}
+// A subfolder's name can't lead out of the captures folder.
+function inside(base, sub) {
+  const p = path.resolve(base, sub);
+  if (p !== path.resolve(base) && !p.startsWith(path.resolve(base) + path.sep)) throw new Error('"' + sub + '" is not in the captures folder');
+  return p;
+}
+const phoneFiles = async base => (await fs.promises.readdir(base).catch(() => [])).filter(n => /^Phone captures.*\.txt$/.test(n));
+
 module.exports = class QuickThoughtsFeed extends Plugin {
   async onload() {
-    this.settings = Object.assign({}, DEFAULTS, { indexes: [], known: [], baselined: [], imported: [], phone: {} }, await this.loadData());
+    this.settings = Object.assign({}, DEFAULTS, lists(), await this.loadData());
+    // Up to version 1.4, a vault had one subfolder, called Journal or anything else for thoughts.
+    if (this.settings.subfolder !== undefined) {
+      const { subfolder, noteFolder, source } = this.settings;
+      this.settings.routes = [{ name: subfolder === 'Journal' ? 'Journal' : 'Thought', drive: subfolder, noteFolder: noteFolder || '' }];
+      if (source) this.settings.source = path.dirname(source);
+      this.settings.imported = this.settings.imported.map(k => k.startsWith('phone:') ? k : subfolder + '/' + k);
+      delete this.settings.subfolder; delete this.settings.noteFolder;
+      await this.saveData(this.settings);
+    }
     this.days = new Map(); // the day of each note made since Obsidian opened
     this.addCommand({ id: 'import-now', name: 'Add new captures now', callback: () => this.run(true) });
     this.addSettingTab(new FeedSettings(this.app, this));
@@ -83,23 +111,40 @@ module.exports = class QuickThoughtsFeed extends Plugin {
     this.registerDomEvent(window, 'focus', () => this.run(false));
   }
 
-  // The captures folder: the path in the settings, else the first Google Drive account that has it.
+  // The captures folder: the path in the settings, else the one in the first Google Drive on this computer that has it.
   async source() {
     if (this.settings.source) return this.settings.source;
-    const cloud = path.join(os.homedir(), 'Library', 'CloudStorage');
-    const drives = (await fs.promises.readdir(cloud).catch(() => [])).filter(n => n.startsWith('GoogleDrive-'));
-    for (const d of drives) {
-      const p = path.join(cloud, d, 'My Drive', 'Obsidian captures', this.settings.subfolder);
+    for (const d of await drives()) {
+      const p = path.join(d, this.settings.folder);
       try { await fs.promises.access(p); return p; } catch (e) { /* try the next account */ }
     }
-    throw new Error('the "Obsidian captures" folder is not in Google Drive on this Mac');
+    throw new Error('the "' + this.settings.folder + '" folder is not in Google Drive on this computer');
+  }
+
+  // Makes the captures folder in Google Drive, and a subfolder for each route that names one. What is there already stays.
+  async makeDrive() {
+    let base = await this.source().catch(() => null);
+    if (!base) {
+      const all = await drives();
+      if (all.length !== 1) throw new Error(all.length ? 'there are several Google Drives here; make the folder in one of them' : 'Google Drive for desktop is not on this computer');
+      base = path.join(all[0], this.settings.folder);
+    }
+    for (const p of [base, ...this.settings.routes.filter(r => r.drive).map(r => inside(base, r.drive))]) await fs.promises.mkdir(p, { recursive: true });
+    return base;
+  }
+
+  // The names of the app's buttons that no route in this vault takes.
+  async others() {
+    const base = await this.source().catch(() => null), found = new Set();
+    for (const f of base ? await phoneFiles(base) : []) for (const c of parsePhone(await fs.promises.readFile(path.join(base, f), 'utf8').catch(() => ''))) found.add(c.type);
+    return [...found].filter(t => !this.settings.routes.some(r => low(r.name) === t));
   }
 
   async dailyPath(day) {
     let s = {};
     const file = normalizePath(this.app.vault.configDir + '/daily-notes.json');
     if (await this.app.vault.adapter.exists(file)) s = JSON.parse(await this.app.vault.adapter.read(file));
-    return normalizePath((s.folder ?? 'Daily') + '/' + day.format(s.format || 'YYYY-MM-DD') + this.settings.suffix + '.md');
+    return normalizePath((s.folder || '') + '/' + day.format(s.format || 'YYYY-MM-DD') + this.settings.suffix + '.md');
   }
 
   async makeFolder(dir) {
@@ -111,10 +156,10 @@ module.exports = class QuickThoughtsFeed extends Plugin {
   }
 
   // Saves a capture as a note named after its first words. Run twice, it finds the note it already made.
-  async makeNote(c) {
+  async makeNote(c, dir) {
     const text = `---\ntype: ${c.type}\ncreated: ${c.created.format('YYYY-MM-DDTHH:mm:ss')}\n---\n${c.text}\n`;
     const words = c.text.replace(/[\\/:*?"<>|#^[\]]/g, ' ').trim().split(/\s+/).slice(0, 8).join(' ').slice(0, 60).replace(/^\.+|[. ]+$/g, '');
-    const name = words || 'Thought', dir = this.settings.noteFolder;
+    const name = words || c.type;
     await this.makeFolder(dir);
     for (const n of [name, name + ' ' + c.created.format('YYYY-MM-DD HHmmss')]) {
       const p = normalizePath(dir + '/' + n + '.md'), file = this.app.vault.getAbstractFileByPath(p);
@@ -126,7 +171,7 @@ module.exports = class QuickThoughtsFeed extends Plugin {
 
   // Changes an entry that was edited on the phone. False if it was changed or removed in Obsidian, which then stays as it is.
   async change(c, was) {
-    const p = this.settings.noteFolder ? was.path : await this.dailyPath(c.created);
+    const p = was.path || await this.dailyPath(c.created);
     const file = p && this.app.vault.getAbstractFileByPath(p);
     if (!file) {
       if (p && await this.app.vault.adapter.exists(p)) throw new Error(p + ' is still loading');
@@ -134,7 +179,7 @@ module.exports = class QuickThoughtsFeed extends Plugin {
     }
     let done = false;
     await this.app.vault.process(file, note => {
-      const now = this.settings.noteFolder ? replaceBody(note, was.text, c.text) : replaceEntry(note, entryOf({ ...c, text: was.text }), entryOf(c));
+      const now = was.path ? replaceBody(note, was.text, c.text) : replaceEntry(note, entryOf({ ...c, text: was.text }), entryOf(c));
       done = now !== null;
       return done ? now : note;
     });
@@ -188,22 +233,26 @@ module.exports = class QuickThoughtsFeed extends Plugin {
     try {
       // Remember existing notes before the first capture arrives, so that it counts as new.
       await this.index();
-      const src = await this.source(), seen = new Set(this.settings.imported);
-      const waiting = [];
-      for (const n of (await fs.promises.readdir(src)).filter(n => n.endsWith('.md') && !seen.has(n)).sort())
-        waiting.push({ key: n, read: async () => parse(await fs.promises.readFile(path.join(src, n), 'utf8')) });
-      const top = path.dirname(src), type = this.settings.subfolder === 'Journal' ? 'journal' : 'thought';
-      const phone = new Map(); // of an entry that is in two files, the last edit counts
-      for (const n of (await fs.promises.readdir(top)).filter(n => /^Phone captures.*\.txt$/.test(n))) {
+      if (!this.settings.routes.length) { if (loud) new Notice('Quick thoughts feed: add a route in the settings first'); return; }
+      const base = await this.source(), seen = new Set(this.settings.imported), waiting = [], phone = new Map(); // of an entry that is in two files, the last edit counts
+      for (const route of this.settings.routes) {
+        if (!route.drive) continue;
+        const dir = inside(base, route.drive);
+        for (const n of (await fs.promises.readdir(dir).catch(() => [])).filter(n => n.endsWith('.md') && !seen.has(route.drive + '/' + n)).sort())
+          waiting.push({ key: route.drive + '/' + n, route, read: async () => parse(await fs.promises.readFile(path.join(dir, n), 'utf8'), low(route.name), (await fs.promises.stat(path.join(dir, n))).mtime) });
+      }
+      for (const n of await phoneFiles(base)) {
         try {
-          for (const c of parsePhone(await fs.promises.readFile(path.join(top, n), 'utf8'), type))
-            if (!phone.has(c.key) || phone.get(c.key).edited < c.edited) phone.set(c.key, c);
+          for (const c of parsePhone(await fs.promises.readFile(path.join(base, n), 'utf8'))) {
+            c.route = this.settings.routes.find(r => low(r.name) === c.type);
+            if (c.route && (!phone.has(c.key) || phone.get(c.key).edited < c.edited)) phone.set(c.key, c);
+          }
         } catch (e) { failed++; console.warn('Quick thoughts feed:', n, e); }
       }
       const notes = this.settings.phone;
       let noted = false;
       for (const c of phone.values()) {
-        if (!seen.has(c.key)) { waiting.push({ key: c.key, read: async () => c }); continue; }
+        if (!seen.has(c.key)) { waiting.push({ key: c.key, route: c.route, read: async () => c }); continue; }
         const was = notes[c.key];
         // Added by version 1.3, which did not remember what it wrote.
         if (!was) { notes[c.key] = { text: c.text, edited: c.edited }; noted = true; continue; }
@@ -218,9 +267,9 @@ module.exports = class QuickThoughtsFeed extends Plugin {
       for (const w of waiting) {
         try {
           const c = await w.read();
-          if (!c) throw new Error('not a capture');
+          if (!c) throw new Error('empty');
           let p;
-          if (this.settings.noteFolder) p = await this.makeNote(c);
+          if (w.route.noteFolder) p = await this.makeNote(c, w.route.noteFolder);
           else await this.write(await this.dailyPath(c.created), entryOf(c));
           this.settings.imported.push(w.key);
           if (phone.has(w.key)) notes[w.key] = { text: c.text, edited: c.edited, path: p };
@@ -245,20 +294,37 @@ module.exports = class QuickThoughtsFeed extends Plugin {
 class FeedSettings extends PluginSettingTab {
   constructor(app, plugin) { super(app, plugin); this.plugin = plugin; }
   display() {
-    const el = this.containerEl, p = this.plugin;
+    const el = this.containerEl, p = this.plugin, s = p.settings, save = () => p.saveData(s), clean = v => v.trim().replace(/^\/+|\/+$/g, '');
     el.empty();
-    new Setting(el).setName('Captures subfolder').setDesc('Journal or Info brain')
-      .addText(t => t.setValue(p.settings.subfolder).onChange(async v => { p.settings.subfolder = v.trim(); await p.saveData(p.settings); }));
-    new Setting(el).setName('Note folder').setDesc('Save each capture as its own note here. Leave empty to add captures as lines in the daily note.')
-      .addText(t => t.setValue(p.settings.noteFolder).onChange(async v => { p.settings.noteFolder = v.trim().replace(/^\/+|\/+$/g, ''); await p.saveData(p.settings); }));
+    new Setting(el).setName('Routes').setHeading().setDesc('Each route takes the notes of one button in the Quick thoughts app. Use the same name here as there. Another vault can have its own routes.')
+      .addButton(b => b.setButtonText('Add a route').onClick(async () => { s.routes.push({ name: '', drive: '', noteFolder: '' }); await save(); this.display(); }));
+    for (const r of s.routes) {
+      new Setting(el).setName(r.name || 'New route').setDesc('Button name, Drive subfolder (optional), and note folder in this vault. Without a note folder, notes are lines in the daily note.')
+        .addText(t => t.setPlaceholder('Button name').setValue(r.name).onChange(async v => { r.name = v.trim(); await save(); }))
+        .addText(t => t.setPlaceholder('Drive subfolder').setValue(r.drive).onChange(async v => { r.drive = clean(v); await save(); }))
+        .addText(t => t.setPlaceholder('Daily note').setValue(r.noteFolder).onChange(async v => { r.noteFolder = clean(v); await save(); }))
+        .addExtraButton(b => b.setIcon('trash').setTooltip('Remove').onClick(async () => { s.routes.splice(s.routes.indexOf(r), 1); await save(); this.display(); }));
+    }
+    const more = el.createDiv();
+    p.others().then(names => { for (const n of names) new Setting(more).setName('"' + n + '" is on your phone, but this vault does not take it')
+      .addButton(b => b.setButtonText('Take it').onClick(async () => { s.routes.push({ name: n, drive: '', noteFolder: '' }); await save(); this.display(); })); });
+
+    new Setting(el).setName('Google Drive').setHeading();
+    new Setting(el).setName('Captures folder').setDesc('Its name in My Drive. The app saves "Phone captures.txt" there.')
+      .addText(t => t.setValue(s.folder).onChange(async v => { s.folder = clean(v) || DEFAULTS.folder; await save(); }))
+      .addButton(b => b.setButtonText('Make the folders').setTooltip('Makes this folder and the subfolders of your routes').onClick(async () => {
+        try { new Notice('Ready: ' + await p.makeDrive()); } catch (e) { new Notice('Quick thoughts feed: ' + e.message); }
+      }));
+    new Setting(el).setName('Captures folder path').setDesc('Leave empty to find it in Google Drive for desktop. Set the full path if it is anywhere else.')
+      .addText(t => t.setValue(s.source).onChange(async v => { s.source = v.trim(); await save(); }));
+
+    new Setting(el).setName('Daily notes').setHeading();
     new Setting(el).setName('Index folders').setDesc('One per line, as "folder = heading". New notes in these folders and their subfolders are linked in the daily note.')
-      .addTextArea(t => t.setValue(p.settings.indexes.map(i => i.folder + ' = ' + i.heading).join('\n')).onChange(async v => {
-        p.settings.indexes = v.split('\n').map(l => l.split('=').map(x => x.trim())).filter(l => l[0] && l[1]).map(l => ({ folder: l[0].replace(/^\/+|\/+$/g, ''), heading: l[1] }));
-        await p.saveData(p.settings);
+      .addTextArea(t => t.setValue(s.indexes.map(i => i.folder + ' = ' + i.heading).join('\n')).onChange(async v => {
+        s.indexes = v.split('\n').map(l => l.split('=').map(x => x.trim())).filter(l => l[0] && l[1]).map(l => ({ folder: clean(l[0]), heading: l[1] }));
+        await save();
       }));
     new Setting(el).setName('Separate note ending').setDesc('Leave empty to add to the daily note itself. With " captures", they go in a note of their own beside it.')
-      .addText(t => t.setValue(p.settings.suffix).onChange(async v => { p.settings.suffix = v.trim() ? ' ' + v.trim() : ''; await p.saveData(p.settings); }));
-    new Setting(el).setName('Captures folder path').setDesc('Leave empty to find it in Google Drive')
-      .addText(t => t.setValue(p.settings.source).onChange(async v => { p.settings.source = v.trim(); await p.saveData(p.settings); }));
+      .addText(t => t.setValue(s.suffix).onChange(async v => { s.suffix = v.trim() ? ' ' + v.trim() : ''; await save(); }));
   }
 }

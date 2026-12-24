@@ -99,6 +99,9 @@ public final class MainActivity extends Activity {
         case "notes" -> { String p = m.getString("project"); Core.WORK.execute(() -> { String r = core.notes(p).toString(); runOnUiThread(() -> js("qt.notes(" + r + ")")); }); }
         case "key" -> { String k = m.getString("key").trim(); Core.WORK.execute(() -> { String e = core.setKey(k); runOnUiThread(() -> js("qt.keyed(" + JSONObject.quote(e == null ? "" : e) + ")")); if (e == null) core.refresh(); }); }
         case "forget" -> core.forgetKey();
+        case "pick" -> core.pick(m.getString("what"), m.getString("value"));
+        case "look" -> core.lookAgain();
+        case "buttons" -> core.setButtons(m.getJSONArray("names"));
         case "file" -> runOnUiThread(this::choose);
         case "calendar" -> runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, CALENDAR));
         case "speak" -> runOnUiThread(this::speak);
@@ -110,7 +113,7 @@ public final class MainActivity extends Activity {
   }
   private void keyboard() { web.requestFocus(); getSystemService(InputMethodManager.class).showSoftInput(web, 0); }
 
-  /** The person picks, once, where the captures file goes: Google Drive, in Obsidian captures. */
+  /** The person picks, once, where the captures file goes: Google Drive, in the captures folder. */
   private void choose() {
     Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(Intent.EXTRA_TITLE, "Phone captures.txt")
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);

@@ -7,9 +7,7 @@ import org.json.*;
 
 /** Everything the app does in Notion. Plain Java, with no Android in it. */
 final class Notion {
-  // Both come from notion.properties, by way of build.sh.
-  private static final String TASKS = Databases.TASKS, PROJECTS = Databases.PROJECTS;
-  private static final Pattern THOUGHTS = Pattern.compile("\\bThoughts?\\b", Pattern.CASE_INSENSITIVE);
+  private static final Pattern THOUGHTS = Pattern.compile("\\bThoughts?\\b", Pattern.CASE_INSENSITIVE), NOTES = Pattern.compile("\\bNotes?\\b", Pattern.CASE_INSENSITIVE);
 
   /** Notion said no. Trying again without a change will not help, unless later is set. */
   static final class Refused extends Exception {
@@ -19,8 +17,9 @@ final class Notion {
 
   private final Http http;
   private final long pause;
-  Notion(Http h) { this(h, 1200); }
-  Notion(Http h, long pause) { http = h; this.pause = pause; }
+  private final JSONObject tasks, projects; // as Schema.use returns them; empty if none is chosen
+  Notion(Http h, JSONObject tasks, JSONObject projects) { this(h, tasks, projects, 1200); }
+  Notion(Http h, JSONObject tasks, JSONObject projects, long pause) { http = h; this.tasks = tasks; this.projects = projects; this.pause = pause; }
 
   private JSONObject call(String method, String path, JSONObject body) throws IOException, Refused, JSONException {
     Http.Reply r = http.send(method, path, body == null ? null : body.toString());
@@ -51,6 +50,24 @@ final class Notion {
     }
   }
   private static JSONArray text(String s) throws JSONException { JSONArray j = new JSONArray(); text(j, s, false); return j; }
+  /** Every database that the key can open, as Schema keeps it. */
+  JSONArray bases() throws IOException, Refused, JSONException {
+    JSONArray out = new JSONArray();
+    JSONObject q = o("filter", o("property", "object", "value", "data_source"), "page_size", 100);
+    while (true) {
+      JSONObject r = call("POST", "search", q);
+      JSONArray x = r.getJSONArray("results");
+      for (int i = 0; i < x.length(); i++) if (!x.getJSONObject(i).optBoolean("in_trash") && x.getJSONObject(i).has("title")) out.put(Schema.base(x.getJSONObject(i)));
+      if (!r.optBoolean("has_more") || out.length() >= 400) return out;
+      q.put("start_cursor", r.getString("next_cursor"));
+    }
+  }
+  private boolean template(String source) throws IOException, Refused, JSONException {
+    JSONArray t = call("GET", "data_sources/" + source + "/templates", null).optJSONArray("templates");
+    for (int i = 0; t != null && i < t.length(); i++) if (t.getJSONObject(i).optBoolean("is_default")) return true;
+    return false;
+  }
+
   static String plain(JSONArray rich) {
     StringBuilder b = new StringBuilder();
     for (int i = 0; rich != null && i < rich.length(); i++) b.append(rich.optJSONObject(i).optString("plain_text"));
@@ -71,61 +88,90 @@ final class Notion {
     }
   }
 
-  /** Every open task: {id, name, due, status, priority, projects}. due keeps the time if it has one. */
+  /** Every open task: {id, name, due, status, doing, priority, projects, parent}. due keeps the time if it has one. */
   JSONArray tasks() throws IOException, Refused, JSONException {
-    JSONObject open = o("and", a(o("property", "Status", "status", o("does_not_equal", "Done")), o("property", "Status", "status", o("does_not_equal", "Dropped"))));
-    JSONArray out = new JSONArray();
-    for (JSONObject p : query(TASKS, open, a(o("property", "Due date", "direction", "ascending")), 500)) out.put(task(p));
+    String st = tasks.getString("status"), kind = tasks.getString("kind"), due = tasks.optString("due");
+    JSONArray open = new JSONArray(), closed = tasks.getJSONArray("closed"), out = new JSONArray();
+    if (kind.equals("checkbox")) open.put(o("property", st, "checkbox", o("equals", false)));
+    else for (int i = 0; i < closed.length(); i++) open.put(o("property", st, kind, o("does_not_equal", closed.getString(i))));
+    for (JSONObject p : query(tasks.getString("id"), open.length() == 0 ? null : o("and", open), due.isEmpty() ? null : a(o("property", due, "direction", "ascending")), 500)) out.put(task(p));
     return out;
   }
-  static JSONObject task(JSONObject page) throws JSONException {
-    JSONObject p = page.getJSONObject("properties");
-    JSONObject due = p.getJSONObject("Due date").optJSONObject("date"), st = p.getJSONObject("Status").optJSONObject("status"), pr = p.getJSONObject("Priority").optJSONObject("select");
-    JSONArray ids = new JSONArray(), rel = p.getJSONObject("Projects").optJSONArray("relation");
+  private static JSONObject value(JSONObject page, String property) throws JSONException {
+    JSONObject p = property.isEmpty() ? null : page.getJSONObject("properties").optJSONObject(property);
+    return p == null ? new JSONObject() : p;
+  }
+  private static String option(JSONObject page, String property, String kind) throws JSONException {
+    JSONObject v = value(page, property).optJSONObject(kind);
+    return v == null ? "" : v.optString("name");
+  }
+  private static JSONArray links(JSONObject page, String property) throws JSONException {
+    JSONArray ids = new JSONArray(), rel = value(page, property).optJSONArray("relation");
     for (int i = 0; rel != null && i < rel.length(); i++) ids.put(rel.getJSONObject(i).getString("id"));
-    String name = plain(p.getJSONObject("Task name").optJSONArray("title")).trim();
+    return ids;
+  }
+  JSONObject task(JSONObject page) throws JSONException {
+    JSONObject due = value(page, tasks.optString("due")).optJSONObject("date");
+    String name = plain(value(page, tasks.getString("title")).optJSONArray("title")).trim(), kind = tasks.getString("kind");
+    String st = kind.equals("checkbox") ? value(page, tasks.getString("status")).optBoolean("checkbox") ? "Done" : "Not started" : option(page, tasks.getString("status"), kind);
     return o("id", page.getString("id"), "name", name.isEmpty() ? "Untitled" : name, "due", due == null ? "" : due.optString("start"),
-        "status", st == null ? "" : st.optString("name"), "priority", pr == null ? "" : pr.optString("name"), "projects", ids);
+        "status", st, "doing", Schema.has(tasks.optJSONArray("doing"), st), "priority", option(page, tasks.optString("priority"), tasks.optString("priorityKind")),
+        "projects", links(page, tasks.optString("project")), "parent", links(page, tasks.optString("parent")).optString(0));
   }
 
-  /** Every project: {id, name, status}. */
+  /** Every project: {id, name, status, old, order}. */
   JSONArray projects() throws IOException, Refused, JSONException {
     JSONArray out = new JSONArray();
-    for (JSONObject x : query(PROJECTS, null, null, 500)) {
-      JSONObject p = x.getJSONObject("properties"), st = p.getJSONObject("Status").optJSONObject("status");
-      String name = plain(p.getJSONObject("Summary").optJSONArray("title")).trim();
-      if (!name.isEmpty()) out.put(o("id", x.getString("id"), "name", name, "status", st == null ? "" : st.optString("name")));
+    for (JSONObject x : query(projects.getString("id"), null, null, 500)) {
+      String name = plain(value(x, projects.getString("title")).optJSONArray("title")).trim(), kind = projects.optString("kind");
+      String st = kind.equals("checkbox") ? value(x, projects.getString("status")).optBoolean("checkbox") ? "Done" : "Not started" : option(x, projects.optString("status"), kind);
+      if (!name.isEmpty()) out.put(project(x.getString("id"), name, st));
     }
     return out;
   }
+  JSONObject project(String id, String name, String status) throws JSONException {
+    boolean old = Schema.old(projects, status);
+    int at = 0;
+    JSONArray order = projects.optJSONArray("order");
+    for (int i = 0; order != null && i < order.length(); i++) if (order.getString(i).equals(status)) at = i;
+    return o("id", id, "name", name, "status", status, "old", old, "order", old ? 10 + at : Schema.has(projects.optJSONArray("doing"), status) ? 0 : 1);
+  }
 
-  void setStatus(String task, String status) throws IOException, Refused, JSONException {
-    call("PATCH", "pages/" + task, o("properties", o("Status", o("status", o("name", status)))));
+  private static Object status(JSONObject db, String to) throws JSONException {
+    return db.getString("kind").equals("checkbox") ? o("checkbox", to.equals(db.getString("done"))) : o(db.getString("kind"), o("name", to));
+  }
+  void setStatus(String task, String to) throws IOException, Refused, JSONException {
+    call("PATCH", "pages/" + task, o("properties", o(tasks.getString("status"), status(tasks, to))));
   }
   void setDue(String task, String day) throws IOException, Refused, JSONException {
-    call("PATCH", "pages/" + task, o("properties", o("Due date", o("date", day.isEmpty() ? JSONObject.NULL : o("start", day)))));
+    call("PATCH", "pages/" + task, o("properties", o(tasks.getString("due"), o("date", day.isEmpty() ? JSONObject.NULL : o("start", day)))));
   }
 
   /** Makes a task. After a lost connection (again), it first looks for the one it may have made. */
-  String newTask(String name, String day, String project, long at, boolean again) throws IOException, Refused, JSONException {
+  String newTask(String name, String day, String project, String parent, long at, boolean again) throws IOException, Refused, JSONException {
+    String id = tasks.getString("id"), first = tasks.optString("first");
     if (again) {
-      String was = find(TASKS, "Task name", name, at);
+      String was = find(id, tasks.getString("title"), name, at);
       if (was != null) return was;
     }
-    JSONObject p = o("Task name", o("title", text(name)), "Status", o("status", o("name", "Not started")));
-    if (!day.isEmpty()) p.put("Due date", o("date", o("start", day)));
-    if (!project.isEmpty()) p.put("Projects", o("relation", a(o("id", project))));
-    return call("POST", "pages", o("parent", o("type", "data_source_id", "data_source_id", TASKS), "properties", p)).getString("id");
+    JSONObject p = o(tasks.getString("title"), o("title", text(name)));
+    if (!first.isEmpty()) p.put(tasks.getString("status"), status(tasks, first));
+    if (!day.isEmpty() && !tasks.optString("due").isEmpty()) p.put(tasks.getString("due"), o("date", o("start", day)));
+    if (!project.isEmpty() && !tasks.optString("project").isEmpty()) p.put(tasks.getString("project"), o("relation", a(o("id", project))));
+    if (!parent.isEmpty() && !tasks.optString("parent").isEmpty()) p.put(tasks.getString("parent"), o("relation", a(o("id", parent))));
+    return call("POST", "pages", o("parent", o("type", "data_source_id", "data_source_id", id), "properties", p)).getString("id");
   }
-  /** Makes a project from the database's own template. */
+  /** Makes a project, from the database's own template if it has one. */
   String newProject(String name, long at, boolean again, String zone) throws IOException, Refused, JSONException {
+    String id = projects.getString("id"), first = projects.optString("first");
     if (again) {
-      String was = find(PROJECTS, "Summary", name, at);
+      String was = find(id, projects.getString("title"), name, at);
       if (was != null) return was;
     }
-    return call("POST", "pages", o("parent", o("type", "data_source_id", "data_source_id", PROJECTS),
-        "properties", o("Summary", o("title", text(name)), "Status", o("status", o("name", "Planned"))),
-        "template", o("type", "default", "timezone", zone))).getString("id");
+    JSONObject p = o(projects.getString("title"), o("title", text(name))), body = o("parent", o("type", "data_source_id", "data_source_id", id), "properties", p);
+    if (!first.isEmpty()) p.put(projects.getString("status"), status(projects, first));
+    if (template(id)) body.put("template", o("type", "default", "timezone", zone));
+    return call("POST", "pages", body).getString("id");
   }
   private String find(String source, String title, String name, long at) throws IOException, Refused, JSONException {
     // Notion rounds created times down to the minute.
@@ -151,20 +197,26 @@ final class Notion {
     return b == null ? "" : plain(b.optJSONArray("rich_text"));
   }
 
-  /** The place for notes in a project: the Thoughts heading, its parent, and what stands under it. */
+  /** The place for notes in a project: the Thoughts heading, or else a Notes heading, its parent, and what stands under it. */
   private static final class Spot { String parent, heading; List<JSONObject> under = new ArrayList<>(); }
-  private Spot spot(String parent, int depth) throws IOException, Refused, JSONException {
-    List<JSONObject> all = children(parent);
+  private Spot spot(String page) throws IOException, Refused, JSONException {
+    Map<String, List<JSONObject>> read = new HashMap<>();
+    Spot s = spot(page, 0, THOUGHTS, read);
+    return s != null ? s : spot(page, 0, NOTES, read);
+  }
+  private Spot spot(String parent, int depth, Pattern heading, Map<String, List<JSONObject>> read) throws IOException, Refused, JSONException {
+    if (!read.containsKey(parent)) read.put(parent, children(parent));
+    List<JSONObject> all = read.get(parent);
     for (int i = 0; i < all.size(); i++) {
       JSONObject b = all.get(i);
-      if (!b.optString("type").startsWith("heading_") || !THOUGHTS.matcher(words(b)).find()) continue;
+      if (!b.optString("type").startsWith("heading_") || !heading.matcher(words(b)).find()) continue;
       Spot s = new Spot();
       s.parent = parent; s.heading = b.getString("id");
       for (int k = i + 1; k < all.size() && !all.get(k).optString("type").startsWith("heading_"); k++) s.under.add(all.get(k));
       return s;
     }
     if (depth < 3) for (JSONObject b : all) if (b.optString("type").startsWith("column")) {
-      Spot s = spot(b.getString("id"), depth + 1);
+      Spot s = spot(b.getString("id"), depth + 1, heading, read);
       if (s != null) return s;
     }
     return null;
@@ -172,9 +224,9 @@ final class Notion {
 
   /** Adds a note under the project's Thoughts heading, newest first. A page without one gets it at its end. */
   void addNote(String project, String when, String words, boolean fresh, boolean again) throws IOException, Refused, JSONException, InterruptedException {
-    Spot s = spot(project, 0);
+    Spot s = spot(project);
     // A new page gets its template a moment after it is made.
-    for (int k = 0; fresh && s == null && k < 5; k++) { Thread.sleep(pause); s = spot(project, 0); }
+    for (int k = 0; fresh && s == null && k < 5; k++) { Thread.sleep(pause); s = spot(project); }
     if (again && s != null) for (JSONObject b : s.under) if (words(b).equals(when + " " + words)) return;
     JSONArray rich = new JSONArray();
     text(rich, when, true);
@@ -187,7 +239,7 @@ final class Notion {
   /** The latest notes of a project, as plain words. */
   JSONArray notes(String project) throws IOException, Refused, JSONException {
     JSONArray out = new JSONArray();
-    Spot s = spot(project, 0);
+    Spot s = spot(project);
     if (s != null) for (JSONObject b : s.under) {
       JSONObject body = b.optJSONObject(b.optString("type"));
       JSONArray rich = body == null ? null : body.optJSONArray("rich_text");
@@ -199,11 +251,5 @@ final class Notion {
       out.put(o("when", when, "text", all));
     }
     return out;
-  }
-
-  /** Says whether the key opens both databases. */
-  void check() throws IOException, Refused, JSONException {
-    call("GET", "data_sources/" + TASKS, null);
-    call("GET", "data_sources/" + PROJECTS, null);
   }
 }

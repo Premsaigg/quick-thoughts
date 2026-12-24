@@ -49,6 +49,8 @@ footer{flex:none;display:flex;flex-direction:column}
 .tick i{width:22px;height:22px;border:2px solid var(--lab);border-radius:50%;color:var(--paper);display:grid;place-items:center}.tick svg{width:14px;height:14px;stroke-width:4;opacity:0}
 .tick[aria-checked=true] i{background:var(--lab)}.tick[aria-checked=true] svg{opacity:1}.tick[aria-checked=true]+.n{text-decoration:line-through;color:var(--soft)}
 .lk .n{color:var(--lab)}.hot .n{color:var(--hot)}.soft .n{color:var(--soft)}
+.under{padding-left:60px}.many .go{height:72px;padding-bottom:22px}
+.keys .many .go{padding:0 0 0 14px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wrap .n{white-space:normal;height:auto}
 .note{padding:34px 26px 0;user-select:text}.note small{display:block;font:15px/34px Figtree;color:var(--soft)}
 .days{display:flex;justify-content:space-between;padding:0 26px;height:34px;align-items:center;white-space:nowrap}.days button,.days label{font:600 16px/34px Figtree;color:var(--lab);position:relative}
@@ -80,16 +82,19 @@ button:focus-visible{outline:3px solid var(--lab);outline-offset:-4px}
 const $=i=>document.getElementById(i), note=$('note'), post=(what,more)=>Native.post(JSON.stringify({do:what,...more}));
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const pad=x=>String(x).padStart(2,'0'), iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()), plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
-let S={queue:[],tasks:[],projects:[],today:[],overdue:0}, view='capture', stack=['today'], only=null, target=null, listening=false, canSpeak=false, saved=false, edit=null, notes={}, openTask=null, more={}, wasSaved='';
+let S={buttons:['Journal','Thought'],db:{all:[],parts:[]},queue:[],tasks:[],projects:[],today:[],overdue:0}, view='capture', stack=['today'], only=null, target=null, listening=false, canSpeak=false, saved=false, edit=null, notes={}, openTask=null, more={}, wasSaved='';
 
 // ---- Capture ----
 const full=()=>new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).replace(/^(\w+) /,'$1, ');
+// A saved note keeps the name of its button in small letters; the button may be gone by now.
+const nameOf=t=>S.buttons.find(n=>n.toLowerCase()===t)||(t?t[0].toUpperCase()+t.slice(1):''), look=t=>['j','t1','p','k'][Math.max(0,S.buttons.findIndex(n=>n.toLowerCase()===t))];
 function bar(){
-  const all=saved?[]:edit?[[edit.type==='journal'?'j':'t1','Save changes','edit']]:target?[['p','Add to '+target.name,'note']]:[['j','Journal','journal'],['t1','Thought','thought']].filter(b=>!only||b[2]===only);
-  $('bar').replaceChildren(...all.map(([c,t,k])=>{const b=el('button','go '+c,t);b.id=k;b.onclick=()=>save(k);return b}));
+  const all=saved?[]:edit?[[look(edit.type),'Save changes','edit']]:target?[['p','Add to '+target.name,'note']]:S.buttons.map(n=>[look(n.toLowerCase()),n,n.toLowerCase()]).filter(b=>!only||b[2]===only);
+  $('bar').className=all.length>2?'many':'';
+  $('bar').replaceChildren(...all.map(([c,t,k])=>{const b=el('button','go '+c,t);b.dataset.k=k;b.onclick=()=>save(k);return b}));
   $('capback').hidden=!only&&!target&&!saved&&!edit;$('cap').classList.toggle('sub',!$('capback').hidden);
   note.hidden=saved;$('saved').hidden=!saved;$('mic').hidden=!canSpeak||saved;$('past').hidden=!(S.recent||[]).length||!!(only||target||saved||edit);
-  $('date').textContent=saved?'Saved notes':edit?(edit.type==='journal'?'Journal, ':'Thought, ')+when(edit):target?'Note for '+target.name:full();ready();
+  $('date').textContent=saved?'Saved notes':edit?nameOf(edit.type)+', '+when(edit):target?'Note for '+target.name:full();ready();
 }
 const ready=()=>{for(const b of $('bar').children)b.disabled=!note.value.trim()&&!$('heard').textContent};
 note.value=localStorage.draft||'';
@@ -99,25 +104,25 @@ function save(kind){
   if(listening){add($('heard').textContent);$('heard').textContent='';skip=true;post('stop')}
   const text=note.value.trim();if(!text)return;
   if(edit){if(text!==edit.text)post('edit',{id:edit.id,text});note.blur();leave();return}
-  post('add',{item:{kind,text,...(kind==='note'?{project:target.id||'',projectName:target.name}:{})}});
+  post('add',{item:target?{kind:'note',text,project:target.id||'',projectName:target.name}:{kind:'capture',type:kind,text}});
   note.value='';note.oninput();note.blur();$('msg').textContent='';
   if(target){target=null;bar();go('today')}else if(only){only=null;bar()}
 }
 // ---- Saved notes, and changing one ----
 const when=e=>{const d=new Date(e.created);return e.created.slice(0,10)===iso(new Date())?d.toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true}):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
-function past(){$('saved').replaceChildren(...(S.recent||[]).map(e=>link(e.text.split('\n')[0],()=>{saved=false;edit=e;note.value=e.text;bar();note.focus();post('keyboard')},'',(e.type==='journal'?'Journal, ':'Thought, ')+when(e))))}
+function past(){$('saved').replaceChildren(...(S.recent||[]).map(e=>link(e.text.split('\n')[0],()=>{saved=false;edit=e;note.value=e.text;bar();note.focus();post('keyboard')},'',nameOf(e.type)+', '+when(e))))}
 // Back to a new note, with the words that were there before.
 function leave(){if(edit)note.value=localStorage.draft||'';edit=null;saved=false;bar()}
 $('past').onclick=()=>{if(listening)post('stop');note.blur();saved=true;past();bar();$('saved').scrollTop=0};
 const label={waiting:'Waiting to save',failed:'Not saved'};
-const called=i=>({journal:'Journal',thought:'Thought',note:i.projectName,task:'Task',project:'Project',status:'Task',due:'Task'})[i.kind];
+const called=i=>({capture:nameOf(i.type),note:i.projectName,task:'Task',project:'Project',status:'Task',due:'Task'})[i.kind];
 function list(){
   $('list').replaceChildren(...S.queue.filter(i=>i.text||i.state==='failed').slice().reverse().map(i=>{
     const li=el('li');li.append(el('span','t',i.text||'Change to a task'),el('span','s'+(i.state==='failed'?' bad':''),called(i)+' · '+(i.why||label[i.state])));
     if(i.state==='failed'){const a=el('button','','Save again'),b=el('button','','Remove');a.onclick=()=>post('retry',{id:i.id});b.onclick=()=>post('remove',{id:i.id});li.append(a,b)}
     return li}));
   // The first note needs a place to go.
-  if(!S.inbox&&S.queue.some(i=>/journal|thought/.test(i.kind))){const li=el('li'),b=el('button','','Choose where notes go');b.onclick=()=>{go('today');stack=['today','connect'];draw()};li.append(b);$('list').prepend(li)}
+  if(!S.inbox&&S.queue.some(i=>i.kind==='capture')){const li=el('li'),b=el('button','','Choose where notes go');b.onclick=()=>{go('today');stack=['today','connect'];draw()};li.append(b);$('list').prepend(li)}
 }
 let fade,skip=false;const hint=t=>{$('hint').textContent=t;clearTimeout(fade);if(t)fade=setTimeout(()=>hint(''),6000)};
 $('mic').onclick=()=>post(listening?'stop':'speak');
@@ -129,8 +134,8 @@ const plain=(text,side,cls='')=>{const r=el('div','row '+cls);r.append(el('span'
 const dayOf=t=>!t.due?'':t.due.length>10?iso(new Date(t.due)):t.due;
 const say=d=>{const t=iso(new Date()),n=Math.round((new Date(d)-new Date(t))/864e5),x=new Date(d+'T12:00');return n===0?'Today':n===1?'Tomorrow':n>1&&n<7?x.toLocaleDateString('en-GB',{weekday:'short'}):x.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
 const isDone=t=>!!t.doneOn, late=t=>dayOf(t)&&dayOf(t)<iso(new Date())&&!isDone(t);
-function task(t,side=true){
-  const r=el('div','row'),b=el('button','tick'),n=el('button','n',t.name);
+function task(t,side=true,under=false){
+  const r=el('div','row'+(under?' under':'')),b=el('button','tick'),n=el('button','n',t.name);
   b.setAttribute('role','checkbox');b.setAttribute('aria-checked',isDone(t));b.setAttribute('aria-label',t.name);
   b.innerHTML='<i><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg></i>';
   b.onclick=()=>post('finish',{task:t.id,done:!isDone(t)});
@@ -138,19 +143,29 @@ function task(t,side=true){
   r.append(b,n);if(side&&dayOf(t))r.append(el('small','',say(dayOf(t))));
   if(openTask!==t.id||isDone(t))return[r];
   const d=el('div','days'),set=day=>{openTask=null;post('add',{item:{kind:'due',task:t.id,day}})};
+  if(!S.db.due)return[r,...sub(t)];
   const mon=plus((8-new Date().getDay())%7||7);
   for(const[x,v]of[['Today',plus(0)],['Tomorrow',plus(1)],['Monday',mon],['No day','']]){const q=el('button','',x);q.onclick=()=>set(v);d.append(q)}
   const l=el('label','','Pick'),i=el('input');i.type='date';i.value=dayOf(t);i.setAttribute('aria-label','Pick a day');i.onchange=()=>i.value&&set(i.value);l.append(i);d.append(l);
-  return[r,d];
+  return[r,d,...sub(t)];
 }
-const form=(ph,btn,fn)=>{const f=el('form','new'),i=el('input');i.placeholder=ph;i.maxLength=200;i.autocomplete='off';i.id='new';i.setAttribute('aria-label',ph);f.append(i,el('button','',btn));f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v){i.value='';i.blur();fn(v)}};return f};
-const order={Active:0,Planned:1,Paused:2,Completed:3,Archived:4}, old=p=>order[p.status]===undefined||order[p.status]>1;
+// Adding a sub-task, if the database has them.
+const sub=t=>!S.db.sub||t.parent?[]:more.sub===t.id?[form('New sub-task','Add',text=>{more.sub=null;openTask=null;post('add',{item:{kind:'task',text,day:'',project:t.projects[0]||'',parent:t.id}})},'sub')]:[link('Add a sub-task',()=>{more.sub=t.id;draw();$('sub')?.focus();post('keyboard')},'lk under')];
+// Sub-tasks stand under their task if it is in the same list.
+function tree(l){
+  const seen=new Set(),out=[],put=(t,under)=>{if(seen.has(t.id))return;seen.add(t.id);out.push(...task(t,true,under));l.filter(c=>c.parent===t.id).forEach(c=>put(c,true))};
+  l.filter(t=>!t.parent||!l.some(p=>p.id===t.parent)).forEach(t=>put(t,false));l.forEach(t=>put(t,false));return out;
+}
+const form=(ph,btn,fn,id='new')=>{const f=el('form','new'),i=el('input');i.placeholder=ph;i.maxLength=200;i.autocomplete='off';i.id=id;i.setAttribute('aria-label',ph);f.append(i,el('button','',btn));f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v){i.value='';i.blur();fn(v)}};return f};
+const old=p=>!!p.old;
 const byDay=(a,b)=>(dayOf(a)||'9')<(dayOf(b)||'9')?-1:1;
 const open=()=>S.tasks.filter(t=>!isDone(t)||t.doneOn===iso(new Date()));
 const at=()=>stack[stack.length-1];
 const push=v=>{stack.push(v);openTask=null;draw();$('body').scrollTop=0};
+const missing=k=>S.notion?S.db.looked?link('Choose your '+k+' database',()=>push({pick:k})):plain('Loading…','','soft'):link('Connect Notion',()=>push('connect'));
 const pages={
   today(){
+    if(S.notion&&S.db.looked&&!S.db.tasks&&!S.db.projects)return[link('Choose your databases',()=>push('connect'))].concat(S.event?[plain(S.event.name,S.event.time)]:[]);
     if(!S.notion)return[link('Connect Notion',()=>push('connect'))].concat(S.event?[plain(S.event.name,S.event.time)]:[]);
     const t=S.today.map(id=>S.tasks.find(x=>x.id===id)).filter(Boolean), out=t.flatMap(x=>task(x,false));
     if(!t.length)out.push(plain('Nothing due today','','soft'));
@@ -160,18 +175,20 @@ const pages={
     if(!S.calendar||!S.inbox)out.push(gap(),link('Finish setting up',()=>push('connect')));
     return out},
   tasks(){
+    if(!S.notion||!S.db.tasks&&(S.db.looked||!S.tasks.length))return[missing('tasks')];
     const all=open(), dated=all.filter(t=>dayOf(t)&&!late(t)).sort(byDay), over=all.filter(late).sort(byDay), none=all.filter(t=>!dayOf(t));
     return[form('New task','Add',text=>post('add',{item:{kind:'task',text,day:''}})),
-      ...(over.length?[link(over.length+' overdue',()=>{more.late=!more.late;draw()},'hot'),...(more.late?over.flatMap(t=>task(t)):[])]:[]),
-      ...dated.flatMap(t=>task(t)),
-      ...(none.length?more.none?none.flatMap(t=>task(t)):[link(none.length+' with no day',()=>{more.none=true;draw()})]:[])]},
+      ...(over.length?[link(over.length+' overdue',()=>{more.late=!more.late;draw()},'hot'),...(more.late?tree(over):[])]:[]),
+      ...tree(dated),
+      ...(none.length?more.none?tree(none):[link(none.length+' with no day',()=>{more.none=true;draw()})]:[])]},
   projects(){
-    const l=S.projects.slice().sort((a,b)=>(order[a.status]??9)-(order[b.status]??9)||a.name.localeCompare(b.name)), one=p=>{const n=open().filter(t=>!isDone(t)&&t.projects.includes(p.id)).length;return link(p.name,()=>{delete notes[p.id];push({project:p.id});post('notes',{project:p.id})},'',n?n+(n>1?' tasks':' task'):'')};
+    if(!S.notion||!S.db.projects&&(S.db.looked||!S.projects.length))return[missing('projects')];
+    const l=S.projects.slice().sort((a,b)=>a.order-b.order||a.name.localeCompare(b.name)), one=p=>{const n=open().filter(t=>!isDone(t)&&t.projects.includes(p.id)).length;return link(p.name,()=>{delete notes[p.id];push({project:p.id});post('notes',{project:p.id})},'',n?n+(n>1?' tasks':' task'):'')};
     const o=l.filter(old);
     return[form('New project','Create',text=>post('add',{item:{kind:'project',text}})),...S.queue.filter(i=>i.kind==='project').map(i=>plain(i.text,label[i.state],'soft')),...l.filter(p=>!old(p)).map(one),...(!o.length?[]:more.old?o.map(one):[link('Show paused and finished',()=>{more.old=true;draw()})])]},
   project(id){
     const n=notes[id], t=open().filter(t=>t.projects.includes(id)).sort(byDay), waiting=S.queue.filter(i=>i.kind==='note'&&i.project===id);
-    return[...(more.task?[form('New task','Add',text=>{more.task=false;post('add',{item:{kind:'task',text,day:'',project:id}})})]:[]),...t.flatMap(x=>task(x)),
+    return[...(more.task?[form('New task','Add',text=>{more.task=false;post('add',{item:{kind:'task',text,day:'',project:id}})})]:[]),...tree(t),
       ...waiting.slice().reverse().map(i=>{const d=el('div','note',i.text);d.append(el('small','',label[i.state]));return d}),
       ...(!n?[plain('Loading notes…','','soft')]:n.error?[plain(n.error,'','soft wrap')]:(n.list||[]).map(x=>{const d=el('div','note',x.text);d.append(el('small','',x.when));return d})),
       ...(n&&!n.error&&!(n.list||[]).length&&!waiting.length&&!t.length?[plain('No notes yet','','soft')]:[])]},
@@ -179,16 +196,31 @@ const pages={
     const f=el('form','new'),i=el('input');i.type='password';i.placeholder='Paste your Notion key';i.id='new';i.autocomplete='off';i.setAttribute('aria-label','Notion key');f.append(i,el('button','','Connect'));
     f.onsubmit=e=>{e.preventDefault();if(!i.value.trim())return;$('msg2').textContent='Checking the key…';post('key',{key:i.value});i.value='';i.blur()};
     return[S.inbox?link('Obsidian notes',()=>post('file'),'','Connected'):link('Choose where notes go',()=>post('file')),
-      ...(S.inbox?[]:[plain('Pick Google Drive, then the folder Obsidian captures, and tap Save.','','soft wrap')]),
-      ...(S.notion?[link('Notion',()=>{more.key=!more.key;draw()},'','Connected'),...(more.key?[link('Disconnect Notion',()=>{more.key=false;post('forget')},'hot')]:[])]:[f]),
+      ...(S.inbox?[]:[plain('Pick Google Drive, then your captures folder, and tap Save.','','soft wrap')]),
+      ...(S.notion?[link('Notion',()=>{more.key=!more.key;draw()},'','Connected'),...(S.db.looked?[link('Tasks',()=>push({pick:'tasks'}),'under',S.db.tasks||'None'),...S.db.parts.map(p=>link(p.part==='due'?'Due date':'Status',()=>push({pick:p.part}),'under',p.value)),link('Projects',()=>push({pick:'projects'}),'under',S.db.projects||'None')]:[]),...(more.key?[link('Disconnect Notion',()=>{more.key=false;post('forget')},'hot')]:[])]:[f]),
+      link('Buttons',()=>push('buttons'),'',S.buttons.join(', ')),
       S.calendar?plain('Calendar','Connected'):link('Show my next event',()=>post('calendar'))]},
 };
-const names={today:()=>full(),tasks:'Tasks',projects:'Projects',connect:'Connections'};
+// ---- Choosing ----
+pages.pick=k=>{
+  const done=v=>{post('pick',{what:k,value:v});pop()}, part=S.db.parts.find(p=>p.part===k), now=part?part.value:S.db[k];
+  if(part)return part.options.map(n=>link(n,()=>done(n),'',n===now?'Chosen':''));
+  const l=S.db.all.filter(b=>k!=='tasks'||b.tasks);
+  return[...l.map(b=>link(b.name,()=>done(b.id),'',b.name===now?'Chosen':'')),...(l.length?[link('None',()=>done(''),'soft',now?'':'Chosen')]:[]),
+    plain(k==='tasks'?'A tasks database needs a status or a checkbox. If yours is missing, give the key access to it in Notion.':'If yours is missing, give the key access to it in Notion.','','soft wrap'),link('Look again',()=>{post('look');pop()})];
+};
+pages.buttons=()=>{
+  const set=l=>post('buttons',{names:l}), one=(n,i)=>{const f=form('Name','Save',v=>set(S.buttons.map((x,k)=>k===i?v:x))),b=f.querySelector('input');b.value=n;b.id='name'+i;b.setAttribute('aria-label','Name of button '+(i+1));
+    if(S.buttons.length>1){const x=el('button','','Remove');x.type='button';x.onclick=()=>set(S.buttons.filter((_,k)=>k!==i));f.append(x)}return f};
+  return[...S.buttons.map(one),...(S.buttons.length<4?[form('New button','Add',v=>set([...S.buttons,v]))]:[]),plain('Use the same names in the Obsidian add-on, which decides where each one goes.','','soft wrap')];
+};
+const names={buttons:'Buttons',today:()=>full(),tasks:'Tasks',projects:'Projects',connect:'Connections'};
 function draw(){
-  const v=at(), key=v.project?'project':v, name=v.project?(S.projects.find(p=>p.id===v.project)||{}).name||'Project':v==='today'?full():names[v];
-  const f=document.activeElement?.id==='new'?$('new'):null, typed=f?.value, typedAt=f?.placeholder; // a refresh never takes away what is being typed
-  $('body').replaceChildren(...(v.project?pages.project(v.project):pages[v]()));
-  if(typed!=null&&$('new')?.placeholder===typedAt){$('new').value=typed;$('new').focus()}
+  const v=at(), key=v.project?'project':v, name=v.pick?{tasks:'Tasks database',projects:'Projects database',due:'Due date',status:'Status'}[v.pick]:v.project?(S.projects.find(p=>p.id===v.project)||{}).name||'Project':v==='today'?full():names[v];
+  const f=/^(new|sub)$/.test(document.activeElement?.id)?document.activeElement:null, typed=f?.value, typedAt=f?.placeholder; // a refresh never takes away what is being typed
+  if(v==='buttons'&&document.activeElement?.id.startsWith('name'))return;
+  $('body').replaceChildren(...(v.pick?pages.pick(v.pick):v.project?pages.project(v.project):pages[v]()));
+  const g=f&&$(f.id);if(g?.placeholder===typedAt&&f){g.value=typed;g.focus()}
   $('title').textContent=name;$('back').hidden=stack.length<2;$('day').classList.toggle('sub',stack.length>1);
   const b=key==='today'?[['k','Tasks',()=>push('tasks')],['p','Projects',()=>push('projects')]]:key==='project'?[['p','Add a note',()=>{target={id:v.project,name};bar();go('capture');note.focus();post('keyboard')}],['k','New task',()=>{more.task=true;draw();$('body').scrollTop=0;$('new').focus();post('keyboard')}]]:[];
   $('bar2').replaceChildren(...b.map(([c,t,fn])=>{const x=el('button','go '+c,t);x.onclick=fn;return x}));
@@ -218,7 +250,7 @@ track.addEventListener('touchend',end);track.addEventListener('touchcancel',end)
 // ---- What the app tells the page ----
 const qt={
   show(s){
-    S=s;list();draw();if(saved)past();
+    const names=S.buttons+'';S=s;if(names!==S.buttons+'')bar();list();draw();if(saved)past();
     $('past').hidden=!(s.recent||[]).length||!!(only||target||saved||edit);
     if(s.saved&&s.saved!==wasSaved)hint(s.saved);wasSaved=s.saved;
     $('msg').textContent=view==='capture'&&s.queue.length?s.message:'';
@@ -226,7 +258,7 @@ const qt={
     if(!note.value&&!target&&!only&&!saved&&!edit)$('date').textContent=full();
   },
   open(w){
-    leave();target=null;only=/^(journal|thought)$/.test(w)?w:null;bar();
+    leave();target=null;const n=/^button\d$/.test(w)&&S.buttons[w[6]];only=n?n.toLowerCase():null;bar();
     if(/^(tasks|projects|overdue|today)$/.test(w)){stack=w==='today'?['today']:['today',w==='overdue'?'tasks':w];more=w==='overdue'?{late:true}:{};draw();go('today')}
     else{go('capture');if(w!=='speak'){note.focus();post('keyboard')}}
   },

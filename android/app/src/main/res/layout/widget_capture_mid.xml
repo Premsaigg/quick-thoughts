@@ -12,7 +12,9 @@
     <ImageView android:id="@+id/mic" android:layout_width="64dp" android:layout_height="64dp" android:background="@drawable/w_mic" android:src="@drawable/mic" android:scaleType="center" android:contentDescription="Speak a note"/>
   </LinearLayout>
   <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:background="@color/paper">
-    <TextView android:id="@+id/journal" style="@style/Div" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/w_js" android:textColor="@color/jx" android:text="Journal"/>
-    <TextView android:id="@+id/thought" style="@style/Div" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/w_ts" android:textColor="@color/tx" android:text="Thought"/>
+    <TextView android:id="@+id/b0" style="@style/Div" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/w_js" android:textColor="@color/jx" android:text="Journal"/>
+    <TextView android:id="@+id/b1" style="@style/Div" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/w_ts" android:textColor="@color/tx" android:text="Thought"/>
+    <TextView android:id="@+id/b2" style="@style/Div" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/w_ps" android:textColor="@color/px" android:visibility="gone"/>
+    <TextView android:id="@+id/b3" style="@style/Div" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/w_ks" android:textColor="@color/kx" android:visibility="gone"/>
   </LinearLayout>
 </LinearLayout>

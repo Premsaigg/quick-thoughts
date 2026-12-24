@@ -1,11 +1,11 @@
 # Quick thoughts
 
-A small Android app for getting a thought out of your head by voice or text. Journal entries and thoughts go to Obsidian. Tasks, projects and project notes go to Notion.
+A small Android app for getting a thought out of your head by voice or text. Notes go to any Obsidian vault and folder you choose. Tasks, projects and project notes go to your own Notion databases.
 
 ![Capture, the keyboard view, Today and the widgets](docs/screens.png)
 
-- **Capture:** write or speak, then tap Journal or Thought. Saved notes can be edited later.
-- **Today:** today's tasks from Notion, the next calendar event, and what is overdue. Tasks can be ticked off, moved and added.
+- **Capture:** write or speak, then tap one of your own buttons, such as Journal or Thought. You can have up to four. Saved notes can be edited later.
+- **Today:** today's tasks from Notion, the next calendar event, and what is overdue. Tasks can be ticked off, moved and added, with sub-tasks if your database has them.
 - **Two widgets:** one for each view.
 - **Offline:** everything is kept on the phone until Google Drive or Notion has it.
 
@@ -13,33 +13,40 @@ There is no server and no account. The app talks only to Notion's API, with your
 
 ## How a note reaches Obsidian
 
-The app writes one file, `Phone captures.txt`, to a Google Drive folder you pick. An Obsidian add-on on your computer reads that file and brings each note into your vault: as a line in the daily note, or as a note of its own. If you edit a note on the phone, the add-on changes its own copy, unless you have changed that copy in Obsidian.
+The app writes one file, `Phone captures.txt`, to a Google Drive folder you pick. An Obsidian add-on on your computer reads that file and brings each note into your vault. If you edit a note on the phone, the add-on changes its own copy, unless you have changed that copy in Obsidian.
 
-The add-on finds the folder by itself only on a Mac with Google Drive for desktop. Elsewhere, set **Captures folder path** in its settings to the subfolder described below.
+Where a note goes depends on the button you tapped. In the add-on, each vault has its own **routes**. A route has:
 
-## What you need in Notion
-
-Two databases, with these exact names for properties and options:
-
-| Database | Property | Type |
+| Part | What it is | Example |
 | --- | --- | --- |
-| Tasks | Task name | Title |
-| | Status | Status, with "Not started", "Done" and "Dropped" |
-| | Due date | Date |
-| | Priority | Select |
-| | Projects | Relation to Projects |
-| Projects | Summary | Title |
-| | Status | Status, with "Planned", "Active", "Paused", "Completed" and "Archived" |
+| Button name | The same name as in the app | `Recipe` |
+| Drive subfolder | Optional. Text files (`.md`) that anything else saves in this subfolder of the captures folder are brought in too | `Recipes` |
+| Note folder | A folder in this vault, where each note becomes a file of its own. Leave it empty to add the note as a line in the daily note | `Cooking/Ideas` |
 
-Projects also needs a default template. Project notes go under a heading with the word "Thoughts" in it. A page without one gets it.
+For example, one vault can take `Journal` into its daily notes while another takes `Thought` and `Recipe` into two folders. If no vault has a route for a button, its notes wait in the file, and the add-on's settings offer to take them.
+
+## Your Notion databases
+
+Any databases work, whatever they and their properties are called. The app reads each one's properties and finds the parts it needs by their type:
+
+| Part | Found as | Needed |
+| --- | --- | --- |
+| Status | A status property, a select called status, state or stage, or a checkbox | For tasks |
+| Due date | A date, such as "Due" or "Deadline" | No |
+| Priority | A select called priority, importance or urgency | No |
+| Project | A relation from tasks to your projects database | No |
+| Sub-tasks | A relation from tasks to themselves with "parent" in its name | No |
+
+If one database is plainly for tasks and one for projects, the app picks them. Otherwise you choose. You can use only one of them, or none. If you have several dates or statuses, you can choose which one counts.
+
+Project notes go under a heading in the project's page with the word "Thoughts" in it, or else "Notes". A page with neither gets a new heading.
 
 ## Build the app
 
-There is no ready-made install file, because the IDs of your two databases are built in. You need a JDK 17, `zip`, and the Android SDK with platform 35 and build-tools 35.0.0.
+You need a JDK 17, `zip`, and the Android SDK with platform 35 and build-tools 35.0.0.
 
 ```sh
 cd android
-cp notion.properties.example notion.properties    # the IDs of your databases
 cp signing.properties.example signing.properties  # your own signing key
 ANDROID_HOME=/path/to/sdk CODE=1 NAME=1.0 bash build.sh quick-thoughts.apk
 ```
@@ -48,13 +55,15 @@ Raise `CODE` for each update, and keep the signing key: an update signed with an
 
 ## Set it up
 
-1. In Google Drive, make a folder **Obsidian captures**, with the subfolders **Journal** and **Info brain**.
-2. In Notion, create a connection with an API token that can read, update and insert content, and give it access to the two databases.
-3. Install the app. In **Today**, connect Notion with that token. For the Obsidian notes, save the file in **Obsidian captures** itself, not in a subfolder.
-4. Copy `obsidian-plugin/main.js` and `manifest.json` to `.obsidian/plugins/quick-thoughts-feed/` in your vault, and switch the add-on on in Obsidian.
-5. In the add-on's settings, choose what the vault takes:
-   - **Journal entries:** set **Captures subfolder** to `Journal`.
-   - **Thoughts:** set it to `Info brain`. Set **Note folder** too if each thought should be a note of its own.
+1. **Add-on:** copy `obsidian-plugin/main.js` and `manifest.json` to `.obsidian/plugins/quick-thoughts-feed/` in each vault, and switch the add-on on in Obsidian.
+2. **Routes:** in the add-on's settings, add a route for each button this vault should take.
+3. **Drive:** in the same settings, name the captures folder and tap **Make the folders**. This makes the folder and the subfolders of your routes in Google Drive. It needs Google Drive for desktop. The folder is found by itself on a Mac, and on Windows if Drive is a drive letter. Elsewhere, make the folder yourself and set **Captures folder path**.
+4. **App:** install it. In **Today**, open the settings icon at the top left.
+   - **Obsidian notes:** save the file in the captures folder itself, not in a subfolder.
+   - **Buttons:** give them the same names as your routes.
+   - **Notion:** create a connection in Notion with an API token that can read, update and insert content, and give it access to your databases. Paste the token, then choose the databases.
+
+You can use Obsidian without Notion, or Notion without Obsidian.
 
 If notes take long to arrive, look at **Transfer files only over Wi-Fi** in the settings of the phone's Google Drive app.
 

@@ -20,7 +20,7 @@ const cap=(n,t,ty='journal')=>fs.writeFileSync(path.join(src,`${n}.md`),`---\nty
  // crash before save -> no duplicate
  q=mk(files,{subfolder:'Journal'});await q.onload();const b=files['Daily/26 Dec 24.md'];await q.run(false);assert.equal(files['Daily/26 Dec 24.md'],b);
  // no settings vault, existing note without section, hand text kept
- const f2={'Daily/2026-12-24.md':'hello'};q=mk(f2,{subfolder:'Journal'});await q.onload();await q.run(false);assert(f2['Daily/2026-12-24.md'].startsWith('hello\n\n## Quick thoughts\n'));
+ const f2={'2026-12-24.md':'hello'};q=mk(f2,{subfolder:'Journal'});await q.onload();await q.run(false);assert(f2['2026-12-24.md'].startsWith('hello\n\n## Quick thoughts\n'));
  const f3={'.obsidian/daily-notes.json':'{"format":"YY MMM DD","folder":"1-Writing/Daily"}','1-Writing/Daily/26 Dec 24.md':'mine'};q=mk(f3,{subfolder:'Journal',suffix:' captures'});await q.onload();await q.run(false);assert.equal(f3['1-Writing/Daily/26 Dec 24.md'],'mine');assert(f3['1-Writing/Daily/26 Dec 24 captures.md'].includes('morning'));
  // the Android app's file: both types, a cut line, a repeat
  const top=path.dirname(src);fs.writeFileSync(top+'/Phone captures.txt',JSON.stringify({id:'1-a',type:'journal',created:'2026-12-25T08:00:00',text:'from "phone"\nsecond'})+'\n'+JSON.stringify({id:'2-b',type:'thought',created:'2026-12-25T08:05:00',text:'a thought'})+'\n{"id":"3-c","type":"jour');
@@ -33,6 +33,6 @@ const cap=(n,t,ty='journal')=>fs.writeFileSync(path.join(src,`${n}.md`),`---\nty
  f4[D]=f4[D].replace('  third','  third, by hand');z=f4[D];W({...E,text:'again',edited:9});await q.run();assert.equal(f4[D],z);assert(/also changed here/.test(notices.at(-1)));const nn=notices.length;await q.run();assert.equal(notices.length,nn);
  f4[D]='- **8:00 am** #journal again\n  my own line\n';z=f4[D];W({...E,text:'more',edited:12});await q.run();assert.equal(f4[D],z);
  // edited before it was first brought in; and one that 1.3 had added
- const f5={};q=mk(f5,{subfolder:'Journal'});await q.onload();await q.run();assert(f5['Daily/2026-12-25.md'].includes('#journal more'));
- const f6={'Daily/2026-12-25.md':'## Quick thoughts\n- **8:00 am** #journal old\n'};W({...E,text:'old'});fs.unlinkSync(top+'/Phone captures (1).txt');q=mk(f6,{subfolder:'Journal',imported:['phone:1-a']});q._d.imported.push(...fs.readdirSync(src));await q.onload();await q.run();W({...E,text:'new',edited:20});await q.run();assert.equal(f6['Daily/2026-12-25.md'],'## Quick thoughts\n- **8:00 am** #journal new\n');
+ const f5={};q=mk(f5,{subfolder:'Journal'});await q.onload();await q.run();assert(f5['2026-12-25.md'].includes('#journal more'));
+ const f6={'2026-12-25.md':'## Quick thoughts\n- **8:00 am** #journal old\n'};W({...E,text:'old'});fs.unlinkSync(top+'/Phone captures (1).txt');q=mk(f6,{subfolder:'Journal',imported:['phone:1-a']});q._d.imported.push(...fs.readdirSync(src));await q.onload();await q.run();W({...E,text:'new',edited:20});await q.run();assert.equal(f6['2026-12-25.md'],'## Quick thoughts\n- **8:00 am** #journal new\n');
  console.log('ok');})().catch(e=>{console.error(e);process.exit(1)});

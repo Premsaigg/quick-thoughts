@@ -61,13 +61,22 @@ final class Widgets {
   }
 
   static RemoteViews capture(Context c, int id, int height) {
-    RemoteViews v = new RemoteViews(c.getPackageName(), height < SHORT ? R.layout.widget_capture_short : height < TALL ? R.layout.widget_capture_mid : R.layout.widget_capture);
+    List<String> names = Core.get(c).buttons();
+    boolean tall = height >= TALL && names.size() == 2; // it has two folders, one behind the other
+    RemoteViews v = new RemoteViews(c.getPackageName(), height < SHORT ? R.layout.widget_capture_short : tall ? R.layout.widget_capture : R.layout.widget_capture_mid);
     top(c, v, id);
     if (height < 110) v.setViewVisibility(R.id.date, View.GONE);
     v.setOnClickPendingIntent(R.id.page, open(c, "write"));
     v.setOnClickPendingIntent(R.id.mic, open(c, "speak"));
-    v.setOnClickPendingIntent(R.id.journal, open(c, "journal"));
-    v.setOnClickPendingIntent(R.id.thought, open(c, "thought"));
+    int[] ids = {R.id.b0, R.id.b1, R.id.b2, R.id.b3};
+    for (int i = 0; i < (tall ? 2 : 4); i++) {
+      v.setViewVisibility(ids[i], i < names.size() ? View.VISIBLE : View.GONE);
+      if (i >= names.size()) continue;
+      v.setTextViewText(ids[i], names.get(i));
+      v.setOnClickPendingIntent(ids[i], open(c, "button" + i));
+      // Four names need the room beside them.
+      if (!tall && names.size() > 2) v.setViewPadding(ids[i], (int) (12 * c.getResources().getDisplayMetrics().density), 0, 0, 0);
+    }
     return v;
   }
 
@@ -88,6 +97,7 @@ final class Widgets {
     v.removeAllViews(R.id.rows);
     int used = 0;
     if (!core.connected()) { line(c, v, "Connect Notion", "", R.color.lab, open(c, "today")); used++; }
+    else if (core.choosing()) { line(c, v, "Choose your tasks", "", R.color.lab, open(c, "tasks")); used++; }
     else {
       List<JSONObject> tasks = core.today(Math.max(1, Math.min(3, room - extra)));
       if (tasks.isEmpty() && late == 0) { line(c, v, "Nothing due today", "", R.color.soft, open(c, "tasks")); used++; }

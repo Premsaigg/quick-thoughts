@@ -1,0 +1,116 @@
+package app.quickthoughts;
+
+import java.util.*;
+import java.util.regex.Pattern;
+import org.json.*;
+
+/**
+ * Finds out what a Notion database calls its status, due date, priority, project and parent task. Plain Java.
+ * A "base" is what the app keeps of a data source: {id, name, props: [{name, type, options: [{name, group}], first, to, limit}]}.
+ */
+final class Schema {
+  private static final Pattern CLOSED = Pattern.compile("\\b(done|completed?|finished|closed|shipped|dropped|cancell?ed|archived?)\\b", Pattern.CASE_INSENSITIVE),
+      RESTING = Pattern.compile("paused?|on hold|someday|dropped|cancell?ed|archived?", Pattern.CASE_INSENSITIVE), DOING = Pattern.compile("progress|doing|active|started", Pattern.CASE_INSENSITIVE);
+
+  static JSONObject o(Object... kv) throws JSONException { JSONObject j = new JSONObject(); for (int i = 0; i < kv.length; i += 2) j.put((String) kv[i], kv[i + 1]); return j; }
+  private static List<JSONObject> each(JSONArray a) { List<JSONObject> l = new ArrayList<>(); for (int i = 0; a != null && i < a.length(); i++) l.add(a.optJSONObject(i)); return l; }
+  static boolean same(String a, String b) { return !a.isEmpty() && a.replace("-", "").equals(b.replace("-", "")); }
+  private static boolean like(String name, String words) { return Pattern.compile(words, Pattern.CASE_INSENSITIVE).matcher(name).find(); }
+
+  /** Keeps what matters of one data source, as Notion's search returns it. */
+  static JSONObject base(JSONObject ds) throws JSONException {
+    JSONArray props = new JSONArray();
+    JSONObject all = ds.getJSONObject("properties");
+    for (Iterator<String> it = all.keys(); it.hasNext(); ) {
+      String name = it.next();
+      JSONObject p = all.getJSONObject(name), c = p.optJSONObject(p.optString("type")), k = o("name", name, "type", p.optString("type"));
+      switch (p.optString("type")) {
+        case "title", "date", "checkbox" -> { }
+        case "relation" -> k.put("to", c.optString("data_source_id")).put("limit", c.optInt("limit"));
+        case "select", "status" -> {
+          Map<String, String> group = new HashMap<>();
+          List<JSONObject> groups = each(c.optJSONArray("groups")); // to-do, in progress, complete, in this order; they can be renamed
+          for (int g = 0; g < groups.size(); g++) { JSONArray ids = groups.get(g).optJSONArray("option_ids"); for (int i = 0; ids != null && i < ids.length(); i++) group.put(ids.getString(i), g == 0 ? "todo" : g == groups.size() - 1 ? "closed" : "doing"); }
+          JSONArray to = new JSONArray();
+          for (JSONObject x : each(c.optJSONArray("options"))) {
+            String n = x.getString("name"), g = group.get(x.optString("id"));
+            to.put(o("name", n, "group", g != null ? g : like(n, "^\\W*not ") ? "todo" : CLOSED.matcher(n).find() ? "closed" : DOING.matcher(n).find() ? "doing" : "todo"));
+          }
+          k.put("options", to);
+          if (!c.isNull("default_option")) k.put("first", c.optString("default_option"));
+        }
+        default -> { continue; }
+      }
+      props.put(k);
+    }
+    String name = Notion.plain(ds.optJSONArray("title")).trim();
+    return o("id", ds.getString("id"), "name", name.isEmpty() ? "Untitled" : name, "props", props);
+  }
+
+  /** The properties that can play a part, the likeliest first. */
+  static List<JSONObject> fit(JSONObject base, String part) {
+    List<JSONObject> l = new ArrayList<>();
+    for (JSONObject p : each(base.optJSONArray("props"))) {
+      String t = p.optString("type"), n = p.optString("name");
+      int score = switch (part) {
+        case "title" -> t.equals("title") ? 9 : 0;
+        case "status" -> t.equals("status") ? 9 : t.equals("select") && like(n, "status|state|stage") && closes(p) ? 8 : t.equals("checkbox") ? like(n, "done|complete|finished") ? 7 : 1 : 0;
+        case "due" -> !t.equals("date") ? 0 : like(n, "due|deadline") ? 9 : like(n, "\\b(do|when|date|day)\\b") ? 5 : 1;
+        case "priority" -> (t.equals("select") || t.equals("status")) && like(n, "priority|importance|urgency") ? 9 : 0;
+        case "parent" -> !t.equals("relation") || !same(p.optString("to"), base.optString("id")) ? 0 : like(n, "parent") ? 9 : 0;
+        default -> 0;
+      };
+      if (score > 0) { try { l.add(new JSONObject(p.toString()).put("score", score)); } catch (JSONException e) { throw new IllegalStateException(e); } }
+    }
+    l.sort((a, b) -> b.optInt("score") - a.optInt("score"));
+    return l;
+  }
+  private static boolean closes(JSONObject p) { for (JSONObject x : each(p.optJSONArray("options"))) if (x.optString("group").equals("closed")) return true; return false; }
+  static boolean forTasks(JSONObject base) { return !fit(base, "status").isEmpty(); }
+
+  private static JSONObject chosen(JSONObject base, String part, String pick) {
+    List<JSONObject> l = fit(base, part);
+    for (JSONObject p : l) if (p.optString("name").equals(pick)) return p;
+    return l.isEmpty() ? null : l.get(0);
+  }
+  private static String name(JSONObject p) { return p == null ? "" : p.optString("name"); }
+  private static JSONArray group(JSONObject p, String g) { JSONArray a = new JSONArray(); if (p != null) for (JSONObject x : each(p.optJSONArray("options"))) if (x.optString("group").equals(g)) a.put(x.optString("name")); return a; }
+
+  /** What the Notion code needs: the name of each property, and which statuses mean open, in progress and closed. */
+  static JSONObject use(JSONObject base, String projects, JSONObject picks) throws JSONException {
+    JSONObject st = chosen(base, "status", picks.optString("status"));
+    JSONArray closed = group(st, "closed"), todo = group(st, "todo");
+    String done = "", first = st == null ? "" : st.optString("first");
+    for (int i = 0; i < closed.length(); i++) if (like(closed.getString(i), "done|complete|finished") && done.isEmpty()) done = closed.getString(i);
+    if (done.isEmpty() && closed.length() > 0) done = closed.getString(0);
+    if (first.isEmpty() && todo.length() > 0) first = todo.getString(0);
+    if (st != null && st.optString("type").equals("checkbox")) { done = "Done"; first = "Not started"; closed = new JSONArray().put(done); }
+    String project = "";
+    for (JSONObject p : each(base.optJSONArray("props"))) if (p.optString("type").equals("relation") && same(p.optString("to"), projects) && (project.isEmpty() || like(p.optString("name"), "project"))) project = p.optString("name");
+    JSONArray order = new JSONArray();
+    if (st != null) for (JSONObject x : each(st.optJSONArray("options"))) order.put(x.optString("name"));
+    JSONObject pr = chosen(base, "priority", "");
+    return o("id", base.getString("id"), "name", base.getString("name"), "title", name(chosen(base, "title", "")), "status", name(st), "kind", st == null ? "" : st.optString("type"),
+        "closed", closed, "doing", group(st, "doing"), "order", order, "done", done, "first", first, "due", name(chosen(base, "due", picks.optString("due"))),
+        "priority", name(pr), "priorityKind", pr == null ? "" : pr.optString("type"), "project", project, "parent", name(chosen(base, "parent", "")));
+  }
+
+  /** A paused or finished project is folded away. */
+  static boolean old(JSONObject use, String status) { return has(use.optJSONArray("closed"), status) || RESTING.matcher(status).find(); }
+  static boolean has(JSONArray a, String s) { for (int i = 0; a != null && i < a.length(); i++) if (a.optString(i).equals(s)) return true; return false; }
+
+  /** The database that is plainly meant for tasks or projects, or "" if a person has to say. */
+  static String guess(List<JSONObject> bases, boolean tasks) {
+    String exact = tasks ? "^\\W*(my |all )?(tasks?|to-?dos?|to do( list)?)\\W*$" : "^\\W*(my |all )?projects?\\W*$", near = tasks ? "\\btasks?\\b|to-?do" : "\\bprojects?\\b";
+    for (String words : new String[]{exact, near}) {
+      String id = ""; int n = 0;
+      for (JSONObject b : bases) if ((!tasks || forTasks(b)) && like(b.optString("name"), words)) { id = b.optString("id"); n++; }
+      if (n == 1) return id;
+      if (n > 1) return "";
+    }
+    return "";
+  }
+
+  /** 0 is high. Unknown words stand between medium and low. */
+  static int rank(String p) { return like(p, "urgent|immediate|critical|asap|highest|\\bp0\\b") ? -1 : like(p, "lowest|low|minor|\\bp[3-9]\\b") ? 3 : like(p, "high|\\bp1\\b") ? 0 : like(p, "medium|normal|\\bp2\\b") ? 1 : 2; }
+}

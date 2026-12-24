@@ -13,7 +13,7 @@ final class Day {
       return OffsetDateTime.parse(due).atZoneSameInstant(z).toLocalDate();
     } catch (Exception e) { return null; }
   }
-  private static int rank(JSONObject t) { return switch (t.optString("priority")) { case "High" -> 0; case "Medium" -> 1; case "Low" -> 3; default -> 2; }; }
+  private static int rank(JSONObject t) { return Schema.rank(t.optString("priority")); }
 
   /** At most max tasks: due today by priority, then ones in progress without a day. Ticked ones stay for the day. */
   static List<JSONObject> tasks(JSONArray all, LocalDate today, ZoneId z, int max) {
@@ -24,7 +24,7 @@ final class Day {
       if (t.optString("doneOn").equals(today.toString())) done.add(t);
       else if (!t.optString("doneOn").isEmpty()) continue;
       else if (today.equals(d)) due.add(t);
-      else if (d == null && t.optString("status").equals("In progress")) doing.add(t);
+      else if (d == null && t.optBoolean("doing")) doing.add(t);
     }
     due.sort(Comparator.comparingInt(Day::rank));
     doing.sort(Comparator.comparingInt(Day::rank));
