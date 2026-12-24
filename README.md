@@ -21,12 +21,6 @@ It began as a simple page for quick notes. Then I wanted it on my home screen, a
 
 The first version knew only my own vaults, folders and databases. That wouldn't have helped anybody else, so now you choose all of them.
 
-## See the setup in a minute
-
-[![The setup in six steps, from the download to the first notes](docs/setup.gif)](docs/setup.mp4)
-
-[Watch it as a video](docs/setup.mp4), where you can pause it. The app and the add-on in it are real; the data is made up.
-
 ## How a note reaches Obsidian
 
 The app writes one file, `Phone captures.txt`, to a Google Drive folder you pick. An Obsidian add-on on your computer reads that file and brings each note into your vault. If you edit a note on the phone, the add-on changes its own copy, unless you have changed that copy in Obsidian.
@@ -93,6 +87,12 @@ Keep them. The names above are only examples, and extra properties do no harm. T
 If one database is plainly for tasks and one for projects, the app picks them. Otherwise you choose. If you have several dates or statuses, you can choose which one counts.
 
 ## Set it up
+
+Here is the whole setup in a minute:
+
+[![The setup in six steps, from the download to the first notes](docs/setup.gif)](docs/setup.mp4)
+
+[Watch it as a video](docs/setup.mp4), where you can pause it. The app and the add-on in it are real; the data is made up.
 
 1. **Add-on:** do this in each vault, on your computer.
    - Download [main.js](https://github.com/Premsaigg/quick-thoughts/blob/main/obsidian-plugin/main.js) and [manifest.json](https://github.com/Premsaigg/quick-thoughts/blob/main/obsidian-plugin/manifest.json), with the download button at the top right of each file.
