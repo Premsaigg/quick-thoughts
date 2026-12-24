@@ -52,7 +52,7 @@ Project notes go under a heading in the project's page with the word "Thoughts" 
 1. **Add-on:** copy `obsidian-plugin/main.js` and `manifest.json` to `.obsidian/plugins/quick-thoughts-feed/` in each vault, and switch the add-on on in Obsidian.
 2. **Routes:** in the add-on's settings, add a route for each button this vault should take.
 3. **Drive:** in the same settings, name the captures folder and tap **Make the folders**. This makes the folder and the subfolders of your routes in Google Drive. It needs Google Drive for desktop. The folder is found by itself on a Mac, and on Windows if Drive is a drive letter. Elsewhere, make the folder yourself and set **Captures folder path**.
-4. **App:** on your phone (Android 10 or later), download `quick-thoughts.apk` from [Releases](https://github.com/Premsaigg/quick-thoughts/releases/latest) and tap it. Android asks you to allow installs from your browser, since the app isn't in the Play Store. In **Today**, open the settings icon at the top left.
+4. **App:** on your phone (Android 10 or later), download [quick-thoughts.apk](https://github.com/Premsaigg/quick-thoughts/raw/main/download/quick-thoughts.apk) and tap it. Android asks you to allow installs from your browser, since the app isn't in the Play Store. In **Today**, open the settings icon at the top left.
    - **Obsidian notes:** save the file in the captures folder itself, not in a subfolder.
    - **Buttons:** give them the same names as your routes.
    - **Notion:** create a connection in Notion with an API token that can read, update and insert content, and give it access to your databases. Paste the token, then choose the databases.
@@ -63,7 +63,7 @@ If notes take long to arrive, look at **Transfer files only over Wi-Fi** in the 
 
 ## Build the app yourself
 
-You don't have to: there is a ready-made install file under [Releases](https://github.com/Premsaigg/quick-thoughts/releases/latest). To build your own, you need a JDK 17, `zip`, and the Android SDK with platform 35 and build-tools 35.0.0.
+You don't have to: there is a ready-made install file in the [download](download) folder. To build your own, you need a JDK 17, `zip`, and the Android SDK with platform 35 and build-tools 35.0.0.
 
 ```sh
 cd android

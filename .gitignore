@@ -3,6 +3,7 @@ signing.properties
 *.jks
 *.keystore
 *.apk
+!/download/quick-thoughts.apk
 *.idsig
 node_modules/
 package*.json
