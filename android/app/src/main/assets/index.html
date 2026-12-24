@@ -72,6 +72,7 @@ footer{flex:none;display:flex;flex-direction:column}
 .wrap .n{white-space:normal;height:auto}
 .note{padding:2px 20px 34px;user-select:text}.note small{display:block;font:15px/36px Figtree;color:var(--soft)}
 .days{display:flex;justify-content:space-between;padding:0 20px;height:36px;align-items:center;white-space:nowrap}.days button,.days label{font:600 16px/36px Figtree;color:var(--lab);position:relative}
+.days [aria-pressed=true]{color:var(--ink)}.days [aria-pressed=true]::after{content:"";position:absolute;inset:auto 0 4px;height:2px;background:var(--lab)}
 .days input{position:absolute;inset:0;opacity:0;width:100%}
 .new{display:flex;align-items:center;gap:16px;height:36px;padding:0 20px}.new input{flex:1;height:36px;border:0;padding:2px 0 0;background:none;color:inherit;font:inherit}.new input::placeholder{color:var(--lab)}
 .new button{color:var(--lab);height:36px}.new:not(:has(input:not(:placeholder-shown))) button{visibility:hidden}
@@ -209,20 +210,30 @@ function task(t,side=true,under=false){
   r.append(b,n);if(side&&dayOf(t))r.append(el('small','',say(dayOf(t))));
   if(openTask!==t.id||isDone(t))return[r];
   const d=el('div','days'),set=day=>{openTask=null;post('add',{item:{kind:'due',task:t.id,day}})};
-  if(!S.db.due)return[r,...sub(t)];
+  if(!S.db.due||more.sub===t.id)return[r,...sub(t)];
   const mon=plus((8-new Date().getDay())%7||7);
   for(const[x,v]of[['Today',plus(0)],['Tomorrow',plus(1)],['Monday',mon],['No day','']]){const q=el('button','',x);q.onclick=()=>set(v);d.append(q)}
   const l=el('label','','Pick'),i=el('input');i.type='date';i.value=dayOf(t);i.setAttribute('aria-label','Pick a day');i.onchange=()=>i.value&&set(i.value);l.append(i);d.append(l);
   return[r,d,...sub(t)];
 }
 // Adding a sub-task, if the database has them.
-const sub=t=>!S.db.sub||t.parent?[]:more.sub===t.id?[form('New sub-task','Add',text=>{more.sub=null;openTask=null;post('add',{item:{kind:'task',text,day:'',project:t.projects[0]||'',parent:t.id}})},'sub')]:[link('Add a sub-task',()=>{more.sub=t.id;draw();$('sub')?.focus();post('keyboard')},'lk under')];
+const sub=t=>!S.db.sub||t.parent?[]:more.sub===t.id?taskForm('New sub-task',(text,day)=>{more.sub=null;openTask=null;post('add',{item:{kind:'task',text,day,project:t.projects[0]||'',parent:t.id}})},'sub'):[link('Add a sub-task',()=>{more.sub=t.id;draw();$('sub')?.focus();post('keyboard')},'lk under')];
 // Sub-tasks stand under their task if it is in the same list.
 function tree(l){
   const seen=new Set(),out=[],put=(t,under)=>{if(seen.has(t.id))return;seen.add(t.id);out.push(...task(t,true,under));l.filter(c=>c.parent===t.id).forEach(c=>put(c,true))};
   l.filter(t=>!t.parent||!l.some(p=>p.id===t.parent)).forEach(t=>put(t,false));l.forEach(t=>put(t,false));return out;
 }
 const form=(ph,btn,fn,id='new')=>{const f=el('form','new'),i=el('input');i.placeholder=ph;i.maxLength=200;i.autocomplete='off';i.id=id;i.setAttribute('aria-label',ph);f.append(i,el('button','',btn));f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v){i.value='';i.blur();fn(v)}};return f};
+// A new task, with its day. The days show once its name is being written.
+function taskForm(ph,fn,id='new'){
+  const own='due-'+id, f=form(ph,'Add',text=>{const day=more[own]?.day||'';more[own]=null;fn(text,day);draw()},id), i=f.querySelector('input');if(!S.db.due)return[f];
+  const d=el('div','days'), l=el('label','','Pick'), p=el('input'), mon=plus((8-new Date().getDay())%7||7), quick=[['Today',plus(0)],['Tomorrow',plus(1)],['Monday',mon],['No day','']];
+  const mark=()=>{const v=more[own]?.day||'',k=quick.findIndex(q=>q[1]===v);d.hidden=!more[own];[...d.querySelectorAll('button')].forEach((b,n)=>b.setAttribute('aria-pressed',n===k));l.firstChild.textContent=k<0?say(v):'Pick';l.setAttribute('aria-pressed',k<0);p.value=v};
+  const set=v=>{more[own]={text:i.value,day:v};mark()};
+  for(const[x,v]of quick){const b=el('button','',x);b.type='button';b.onpointerdown=b.onmousedown=e=>e.preventDefault();b.onclick=()=>set(v);d.append(b)} // the keyboard stays open
+  p.type='date';p.setAttribute('aria-label','Pick a day');p.onchange=()=>set(p.value);l.append(p);d.append(l);
+  i.value=more[own]?.text||'';i.onfocus=()=>{more[own]??={text:'',day:''};mark()};i.oninput=()=>{more[own]={text:i.value,day:more[own]?.day||''}};mark();return[f,d];
+}
 const old=p=>!!p.old;
 const byDay=(a,b)=>(dayOf(a)||'9')<(dayOf(b)||'9')?-1:1;
 const open=()=>S.tasks.filter(t=>!isDone(t)||t.doneOn===iso(new Date()));
@@ -243,7 +254,7 @@ const pages={
   tasks(){
     if(!S.notion||!S.db.tasks&&(S.db.looked||!S.tasks.length))return[missing('tasks')];
     const all=open(), dated=all.filter(t=>dayOf(t)&&!late(t)).sort(byDay), over=all.filter(late).sort(byDay), none=all.filter(t=>!dayOf(t));
-    return[form('New task','Add',text=>post('add',{item:{kind:'task',text,day:''}})),
+    return[...taskForm('New task',(text,day)=>post('add',{item:{kind:'task',text,day}})),
       ...(over.length?[link(over.length+' overdue',()=>{more.late=!more.late;draw()},'hot'),...(more.late?tree(over):[])]:[]),
       ...tree(dated),
       ...(none.length?more.none?tree(none):[link(none.length+' with no day',()=>{more.none=true;draw()})]:[])]},
@@ -254,7 +265,7 @@ const pages={
     return[form('New project','Create',text=>post('add',{item:{kind:'project',text}})),...S.queue.filter(i=>i.kind==='project').map(i=>plain(i.text,label[i.state],'soft')),...l.filter(p=>!old(p)).map(one),...(!o.length?[]:more.old?o.map(one):[link('Show paused and finished',()=>{more.old=true;draw()})])]},
   project(id){
     const n=notes[id], t=open().filter(t=>t.projects.includes(id)).sort(byDay), waiting=S.queue.filter(i=>i.kind==='note'&&i.project===id);
-    return[...(more.task?[form('New task','Add',text=>{more.task=false;post('add',{item:{kind:'task',text,day:'',project:id}})})]:[]),...tree(t),
+    return[...(more.task?taskForm('New task',(text,day)=>{more.task=false;post('add',{item:{kind:'task',text,day,project:id}})}):[]),...tree(t),
       ...waiting.slice().reverse().map(i=>{const d=el('div','note',i.text);d.append(el('small','',label[i.state]));return d}),
       ...(!n?[plain('Loading notes…','','soft')]:n.error?[plain(n.error,'','soft wrap')]:(n.list||[]).map(x=>{const d=el('div','note',x.text);d.append(el('small','',x.when));return d})),
       ...(n&&!n.error&&!(n.list||[]).length&&!waiting.length&&!t.length?[plain('No notes yet','','soft')]:[])]},
