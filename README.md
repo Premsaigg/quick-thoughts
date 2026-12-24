@@ -1,3 +1,5 @@
+![Quick thoughts logo](docs/logo.svg)
+
 # Quick thoughts
 
 Say a thought into your phone, tap once, and it's filed where it belongs.
@@ -10,7 +12,7 @@ If it's about your day, tap **Journal** and it joins today's daily note. If it's
 
 - **Capture:** speak or type, then tap where it goes. You can correct or delete a note later.
 - **Folders:** swipe up to open the first folder and read what you saved from this phone. Swipe up again for the next one, and down to go back.
-- **Today:** see today's tasks and your next calendar event, and tick tasks off.
+- **Today:** see today's tasks and your next calendar event, tick tasks off, and add new ones with a due date.
 - **Widgets:** do both from your home screen.
 - **Offline:** notes are kept on your phone until they can be sent.
 
