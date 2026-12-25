@@ -31,7 +31,7 @@ The first version knew only my own vaults, folders and databases. That wouldn't 
 
 ## How a note reaches Obsidian
 
-The app writes one file, `Phone captures.txt`, to a Google Drive folder you pick. An Obsidian add-on on your computer reads that file and brings each note into your vault. If you edit a note on the phone, the add-on changes its own copy, unless you have changed that copy in Obsidian. If you delete a note on the phone, a copy that is already in Obsidian stays there.
+The app writes one file, `Phone captures.txt`, to a Google Drive folder you pick. The file holds the notes of the last 90 days, and older ones stay on the phone. An Obsidian add-on on your computer reads that file and brings each note into your vault. If you edit a note on the phone, the add-on changes its own copy, unless you have changed that copy in Obsidian. If you delete a note on the phone, a copy that is already in Obsidian stays there.
 
 Where a note goes depends on the folder you tapped in the app. In the add-on, each vault has its own **routes**. A route has:
 

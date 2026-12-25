@@ -240,7 +240,8 @@ final class Core {
     return d.format(DateTimeFormatter.ofPattern("d MMM yyyy, h:mm ", Locale.ENGLISH)) + (d.getHour() < 12 ? "am" : "pm");
   }
 
-  /** Writes the captures file that Obsidian's add-on reads. It holds every entry, so a repeat does no harm. */
+  /** Writes the captures file that Obsidian's add-on reads. It holds every entry of the last 90 days, so a repeat does no harm.
+   *  Older ones leave the file at the next save, but stay on the phone, and an edit puts one back so that the add-on sees it. The add-on takes no notice of a line that is gone. */
   private boolean inbox() {
     String uri; boolean changed; StringBuilder b = new StringBuilder(); List<String> ids = new ArrayList<>(); String last = "";
     synchronized (this) {
@@ -250,7 +251,12 @@ final class Core {
       if (uri.isEmpty()) return true; // waits for the person to choose the file
       JSONArray e = list("entries");
       while (e.length() > 2000) e.remove(0);
-      for (int k = 0; k < e.length(); k++) b.append(e.optJSONObject(k)).append('\n');
+      long since = System.currentTimeMillis() - 90L * 24 * 60 * 60 * 1000;
+      String day = LocalDateTime.ofInstant(Instant.ofEpochMilli(since), ZoneId.systemDefault()).toString();
+      for (int k = 0; k < e.length(); k++) {
+        JSONObject x = e.optJSONObject(k);
+        if (x.optString("created").compareTo(day) >= 0 || x.optLong("edited") >= since || ids.contains(x.optString("id"))) b.append(x).append('\n');
+      }
       changed = s.optBoolean("changed");
       s.remove("rewrite"); s.remove("changed"); // an edit made during the write sets them again
     }
