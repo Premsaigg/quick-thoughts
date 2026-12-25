@@ -198,7 +198,7 @@ function send(asPicture){
 // Draws the note on a page above a folder, 1080 wide. Null if it does not fit.
 function picture(text){
   const style=getComputedStyle(document.documentElement), c=el('canvas'), g=c.getContext('2d'), W=1080, side=132, url=links(text)[0];
-  const words=text.replace(/https?:\/\/[^\s<>"]+/g,'').replace(/[ \t]+$/gm,'').replace(/\n{3,}/g,'\n\n').trim()||host(url)||text, ink={j:'#3a2a00',t1:'#3d0f02',p:'#06351f',k:'#0f2560'}, fill={j:'#ffc83d',t1:'#ff7a59',p:'#a9e2c4',k:'#b9ccff'}, t=look(edit.type);
+  const words=text.replace(/https?:\/\/[^\s<>"]+/g,'').replace(/[ \t]+$/gm,'').replace(/\n{3,}/g,'\n\n').trim()||host(url)||text, fill={j:'#ffc83d',t1:'#ff7a59',p:'#a9e2c4',k:'#b9ccff'}, t=look(edit.type);
   const wrap=size=>{
     g.font=size+'px Newsreader,Georgia,serif';const max=W-2*side, lines=[];
     for(const p of words.split('\n')){let line='';for(let w of p.split(/ +/)){
@@ -217,7 +217,6 @@ function picture(text){
   g.fillStyle='#d3ddf7';for(let i=1;i<=rows;i++)g.fillRect(60,y0+i*pitch-2,W-120,2);
   g.fillStyle=fill[t];box(60,foot,W-120,300,[44,44,0,0]);g.restore();
   g.font=size+'px Newsreader,Georgia,serif';g.fillStyle='#101b3c';lines.forEach((l,i)=>g.fillText(l,side,y0+(first+i+1)*pitch-size*.36));
-  if(url&&host(url)!==words){g.font='600 36px Figtree,sans-serif';g.fillStyle=ink[t];let h=host(url);while(g.measureText(h).width>W-2*side)h=h.slice(0,-2)+'…';g.fillText(h,side,foot+88)}
   return c.toDataURL('image/png');
 }
 // Back to a new note, with the words that were there before.
