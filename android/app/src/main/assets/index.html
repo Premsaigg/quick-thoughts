@@ -57,7 +57,9 @@ footer{flex:none;display:flex;flex-direction:column}
 .go:disabled{color:color-mix(in srgb,var(--x) 72%,var(--c))}
 /* Changing an old note: Save and Delete share the bottom row. */
 #bar.two{flex-direction:row}#bar.two .go{flex:1;height:calc(56px + var(--nb));margin:0;padding:0 20px var(--nb)}.keys #bar.two .go{height:48px}
-#bar.two #del{--c:color-mix(in srgb,var(--hot) 14%,var(--paper));--x:var(--hot);flex:0 0 38%}#bar.two #del.sure{--c:var(--hot);--x:var(--paper)}
+.two .go span{text-align:center}#bar.two #out{--c:color-mix(in srgb,var(--lab) 14%,var(--paper));--x:var(--lab)}
+#shot{flex:1;min-height:0;display:grid;place-items:center;padding:8px 20px 20px}#shot img{max-width:100%;max-height:100%;min-height:0;border-radius:12px;box-shadow:0 3px 16px #101b3c33}
+#bar.two #del{--c:color-mix(in srgb,var(--hot) 14%,var(--paper));--x:var(--hot)}#bar.two #del.sure{--c:var(--hot);--x:var(--paper)}
 .keys nav,.keys #bar2{display:none}.keys .pg:not(.on){border-radius:0}.keys section{padding-top:18px}.keys section:has(.tabs[hidden]){padding-top:12px}
 .keys #bar{flex-direction:row}.keys .go{flex:1;height:48px;margin:0;padding:0 20px;border-radius:16px 16px 0 0;font-size:17px}
 .lines{overflow-y:auto;padding-bottom:calc(20px + var(--nb))}
@@ -97,6 +99,7 @@ button:focus-visible{outline:3px solid var(--lab);outline-offset:-4px}
 <div class="top"><button id="capback" aria-label="Back" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><h2 id="date"></h2><button id="mic" aria-label="Speak" aria-pressed="false" hidden><svg width="24" height="24" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
 <textarea id="note" aria-label="Your thought" placeholder="Write or speak"></textarea>
 <div class="lines" id="saved" hidden></div>
+<div id="shot" hidden><img alt="Your note as a picture"></div>
 <p id="heard"></p><p class="msg" id="msg" role="alert"></p><p id="hint" role="status"></p><ul id="list" aria-label="Not saved yet"></ul>
 <div id="sv"></div>
 <footer id="bar"></footer>
@@ -116,7 +119,7 @@ button:focus-visible{outline:3px solid var(--lab);outline-offset:-4px}
 const $=i=>document.getElementById(i), note=$('note'), post=(what,more)=>Native.post(JSON.stringify({do:what,...more}));
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const pad=x=>String(x).padStart(2,'0'), iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()), plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
-let S={buttons:['Journal','Thought'],looks:[0,1],db:{all:[],parts:[]},queue:[],tasks:[],projects:[],today:[],overdue:0}, view='capture', stack=['today'], cur=null, target=null, listening=false, canSpeak=false, edit=null, notes={}, openTask=null, more={}, wasSaved='';
+let S={buttons:['Journal','Thought'],looks:[0,1],db:{all:[],parts:[]},queue:[],tasks:[],projects:[],today:[],overdue:0}, view='capture', stack=['today'], cur=null, target=null, listening=false, canSpeak=false, edit=null, sharing=null, notes={}, openTask=null, more={}, wasSaved='';
 
 // ---- Capture ----
 const full=()=>new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).replace(/^(\w+) /,'$1, ');
@@ -134,18 +137,18 @@ const keys=()=>document.body.classList.contains('keys'), written=()=>!!(note.val
 function bar(){
   if(cur&&!S.buttons.some(n=>key(n)===cur)&&!edit)cur=null;
   const all=S.buttons.map((n,i)=>[tint(i),n,key(n)]), i=all.findIndex(b=>b[2]===cur), has=written(), plainPage=!edit&&!target;
-  const low=edit?[folder(look(edit.type),'Save changes',()=>save('edit'))]:target?[folder('p','Add to '+target.name,()=>save('note'))]
+  const low=sharing?[folder('k','As text',()=>send(false)),...(sharing.png?[folder(look(edit.type),'As a picture',()=>send(true))]:[])]:edit?[folder(look(edit.type),'Save',()=>save('edit'))]:target?[folder('p','Add to '+target.name,()=>save('note'))]
     :keys()&&i>=0?[]:all.slice(i+1).map(([c,n,k])=>folder(c,n,()=>i<0&&written()?save(k):enter(k),i<0&&has?'Save':arrow));
-  low.forEach((b,k)=>b.dataset.k=edit?'edit':target?'note':all[i+1+k][2]);if(!plainPage)low[0].disabled=!has;
-  $('bar').className=edit?'two':low.length>2?'many':'';$('bar').replaceChildren(...low,...(edit?[del]:[]));
+  low.forEach((b,k)=>b.dataset.k=sharing?'send'+k:edit?'edit':target?'note':all[i+1+k][2]);if(!plainPage)low[0].disabled=out.disabled=!has;
+  $('bar').className=edit?'two':low.length>2?'many':'';$('bar').replaceChildren(...low,...(edit&&!sharing?[out,del]:[]));
   // While the keyboard hides the folders below, every folder is a tab.
   tabs($('tabs'),i<0||target?[]:edit?[[...all[i].slice(0,2),()=>{},true]]:all.slice(0,keys()?4:i+1).map(([c,n,k])=>[c,n,()=>enter(k),k===cur]));
   const sv=[];if(plainPage&&i>=0&&has){const b=el('button',all[i][0],'Save to '+all[i][1]);b.dataset.k=cur;b.onclick=()=>save(cur);sv.push(b)}$('sv').replaceChildren(...sv);
   const reading=plainPage&&i>=0&&!has&&!keys()&&!listening;
   $('cap').classList.toggle('in',plainPage&&i>=0);$('cap').classList.toggle('look',reading);$('saved').hidden=!reading;
-  $('capback').hidden=plainPage&&i<0;$('cap').classList.toggle('sub',!$('capback').hidden);$('mic').hidden=!canSpeak;if(!edit)sure(false);
+  $('capback').hidden=plainPage&&i<0;$('cap').classList.toggle('sub',!$('capback').hidden);$('mic').hidden=!canSpeak||!!sharing;note.hidden=!!sharing;$('shot').hidden=!sharing;$('shot').firstChild.hidden=!sharing?.png;if(!edit)sure(false);
   const n=i<0?'':all[i][1];note.placeholder=listening?'Listening…':n&&plainPage?'New '+(/^journal$|s$/i.test(n)?'entry':n.toLowerCase()):canSpeak?'Write or speak':"Write, or use your keyboard's microphone";
-  $('date').textContent=edit?nameOf(edit.type)+', '+when(edit):target?'Note for '+target.name:full();was=has;
+  $('date').textContent=sharing?'Share this note':edit?nameOf(edit.type)+', '+when(edit):target?'Note for '+target.name:full();was=has;
 }
 let was=false;const ready=()=>{if(written()!==was)bar()};
 const move=(at,up)=>{const p=at.querySelector('.pg');p.classList.remove('come','gone');void p.offsetWidth;p.classList.add(up?'come':'gone');p.onanimationend=()=>p.classList.remove('come','gone')};
@@ -180,8 +183,46 @@ del.onclick=()=>{
   if(!del.classList.contains('sure')){sure(true);hint('This deletes the note. If Obsidian has it already, its copy stays there.');return}
   const id=edit.id;hint('');if(listening){skip=true;$('heard').textContent='';post('stop')}post('erase',{id});S.recent=S.recent.filter(e=>e.id!==id);note.blur();leave();
 };
+// ---- Sharing a note: what stands on the page, as text or as a picture ----
+const links=t=>t.match(/https?:\/\/[^\s<>"]+/g)||[], host=u=>{try{return new URL(u).host.replace(/^www\./,'')}catch(e){return''}};
+const out=folder('','Share');out.id='out';
+out.onclick=async()=>{
+  if(listening)post('stop');sure(false);hint('');note.blur();const text=note.value.trim(), e=edit;await document.fonts.ready;
+  if(edit!==e)return;const png=picture(text);sharing={text,png};$('shot').firstChild.src=png||'';bar();if(!png)hint('This note is too long for one picture, so it can go only as text.');
+};
+function send(asPicture){
+  const l=links(sharing.text).join('\n');
+  // A picture can't be tapped, so its links go along as text.
+  post('share',asPicture?{text:l,picture:sharing.png.split(',')[1]}:{text:sharing.text});
+  hint(!asPicture?'Copied too, in case the app you pick leaves the text out.':l?'The link goes with the picture, and is copied too.':'');
+}
+// Draws the note on a page above a folder, 1080 wide. Null if it does not fit.
+function picture(text){
+  const style=getComputedStyle(document.documentElement), c=el('canvas'), g=c.getContext('2d'), W=1080, side=132, url=links(text)[0];
+  const words=text.replace(/https?:\/\/[^\s<>"]+/g,'').replace(/[ \t]+$/gm,'').replace(/\n{3,}/g,'\n\n').trim()||host(url)||text, ink={j:'#3a2a00',t1:'#3d0f02',p:'#06351f',k:'#0f2560'}, fill={j:'#ffc83d',t1:'#ff7a59',p:'#a9e2c4',k:'#b9ccff'}, t=look(edit.type);
+  const wrap=size=>{
+    g.font=size+'px Newsreader,Georgia,serif';const max=W-2*side, lines=[];
+    for(const p of words.split('\n')){let line='';for(let w of p.split(/ +/)){
+      if(line&&g.measureText(line+' '+w).width<=max){line+=' '+w;continue}
+      if(line)lines.push(line);line='';
+      while(g.measureText(w).width>max){const a=[...w];let n=a.length-1;while(n>1&&g.measureText(a.slice(0,n).join('')).width>max)n--;lines.push(a.slice(0,n).join(''));w=a.slice(n).join('')} // a word longer than the line
+      line=w}lines.push(line)}
+    return lines};
+  // The largest letters that fit on a 4:5 picture; a long note gets a taller one.
+  let H=1350,size,lines,pitch;const fits=()=>{for(size of[88,76,66,58,50,44]){lines=wrap(size);pitch=Math.round(size*1.5);if(lines.length*pitch<=H-420)return true}return false};
+  if(!fits()){H=1920;if(!fits())return null}
+  c.width=W;c.height=H;g.fillStyle='#1f4fd8';g.fillRect(0,0,W,H);
+  const box=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}, top=72, foot=H-72-150;
+  g.save();g.beginPath();g.roundRect(60,top,W-120,H-144,44);g.clip();g.fillStyle='#fff';g.fillRect(60,top,W-120,H-144);
+  const rows=Math.floor((foot-top-30)/pitch), first=Math.max(0,Math.floor((rows-lines.length)/2)), y0=top+30;
+  g.fillStyle='#d3ddf7';for(let i=1;i<=rows;i++)g.fillRect(60,y0+i*pitch-2,W-120,2);
+  g.fillStyle=fill[t];box(60,foot,W-120,300,[44,44,0,0]);g.restore();
+  g.font=size+'px Newsreader,Georgia,serif';g.fillStyle='#101b3c';lines.forEach((l,i)=>g.fillText(l,side,y0+(first+i+1)*pitch-size*.36));
+  if(url&&host(url)!==words){g.font='600 36px Figtree,sans-serif';g.fillStyle=ink[t];let h=host(url);while(g.measureText(h).width>W-2*side)h=h.slice(0,-2)+'…';g.fillText(h,side,foot+88)}
+  return c.toDataURL('image/png');
+}
 // Back to a new note, with the words that were there before.
-function leave(){if(edit)note.value=localStorage.draft||'';edit=null;past();bar()}
+function leave(){if(edit)note.value=localStorage.draft||'';edit=null;sharing=null;past();bar()}
 const label={waiting:'Waiting to save',failed:'Not saved'};
 const called=i=>({capture:nameOf(i.type),note:i.projectName,task:'Task',project:'Project',status:'Task',due:'Task'})[i.kind];
 function list(){
@@ -194,7 +235,7 @@ function list(){
 }
 let fade,skip=false;const hint=t=>{$('hint').textContent=t;clearTimeout(fade);if(t)fade=setTimeout(()=>hint(''),6000)};
 $('mic').onclick=()=>post(listening?'stop':'speak');
-$('capback').onclick=()=>{if(edit){note.blur();leave();return}if(target){target=null;bar();go('today');return}enter(null)};
+$('capback').onclick=()=>{if(sharing){sharing=null;hint('');bar();return}if(edit){note.blur();leave();return}if(target){target=null;bar();go('today');return}enter(null)};
 
 // ---- Today ----
 const link=(text,fn,cls='lk',side)=>{const r=el('div','row '+cls),b=el('button','n',text);b.onclick=fn;r.append(b);if(side)r.append(el('small','',side));return r};
@@ -380,6 +421,14 @@ const qt={
   insets(t,b,keys){const r=document.documentElement.style;r.setProperty('--sb',t+'px');r.setProperty('--nb',b+'px');document.body.classList.toggle('keys',keys);bar()},
   mic(on){canSpeak=on;bar()},
   listening(on){listening=on;if(on){skip=false;go('capture');$('msg').textContent=''}$('mic').setAttribute('aria-pressed',on);$('mic').setAttribute('aria-label',on?'Stop':'Speak');bar()},
+  // From another app's Share: the link or text stands below, and the cursor above it, ready for a thought.
+  shared(t){
+    if(listening){skip=true;$('heard').textContent='';post('stop')}
+    // Changes to an old note are kept, since the person may have left only to fetch this link.
+    const was=edit&&note.value.trim();if(was&&was!==edit.text)post('edit',{id:edit.id,text:was});
+    leave();target=null;cur=null;bar();go('capture');const before=note.value.trim();
+    if(!before.endsWith(t))note.value=before+'\n\n'+t;note.oninput();note.focus();note.setSelectionRange(before.length&&before.endsWith(t)?0:before.length,before.endsWith(t)?0:before.length);note.scrollTop=0;post('keyboard');
+  },
   // An empty final result keeps the words that were already heard. What was saved already is not added again.
   heard(t,final){if(skip)return;if(final){add(t||$('heard').textContent);$('heard').textContent=''}else if(t)$('heard').textContent=t;ready()},
   notes(r){notes[r.project]=r;draw()},

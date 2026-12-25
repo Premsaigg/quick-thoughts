@@ -12,8 +12,12 @@
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
         android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <!-- "Share" in another app: a link or some text becomes a new note. -->
+      <intent-filter android:label="@string/app_name"><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
     </activity>
     <service android:name=".SyncJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
+    <!-- Hands the picture of a note to the one app that the person picks. -->
+    <provider android:name=".Picture" android:authorities="app.quickthoughts.picture" android:exported="false" android:grantUriPermissions="true"/>
     <receiver android:name=".Widgets$Capture" android:exported="true" android:label="@string/w_capture">
       <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_capture"/>

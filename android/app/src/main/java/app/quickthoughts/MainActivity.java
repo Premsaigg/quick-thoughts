@@ -13,6 +13,7 @@ import android.speech.*;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.*;
+import java.io.IOException;
 import java.util.*;
 import org.json.*;
 
@@ -23,7 +24,7 @@ public final class MainActivity extends Activity {
   private Core core;
   private SpeechRecognizer ear;
   private boolean ready, listening;
-  private String go = "";
+  private String go = "", shared = "";
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -61,15 +62,26 @@ public final class MainActivity extends Activity {
       root.post(() -> { WindowInsetsController k = getWindow().getInsetsController(); if (k != null) k.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS); });
     }
     go = from(getIntent());
+    // Opened again from the recent apps, or after Android closed it, the old share is not taken twice.
+    if (b == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) shared = sharedIn(getIntent());
     web.loadUrl("file:///android_asset/index.html");
     SyncJob.often(this);
   }
   private String insets = "";
 
-  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); go = from(i); open(); }
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); go = from(i); shared = sharedIn(i); open(); }
+  /** What another app shared: its title, if it has one, above the text or link. */
+  private static String sharedIn(Intent i) {
+    if (!Intent.ACTION_SEND.equals(i.getAction())) return "";
+    CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT), h = i.getCharSequenceExtra(Intent.EXTRA_SUBJECT);
+    String text = t == null ? "" : t.toString().trim(), title = h == null ? "" : h.toString().trim();
+    String all = title.isEmpty() || text.contains(title) ? text : text.isEmpty() ? title : title + "\n" + text;
+    return all.length() > 20000 ? all.substring(0, 20000) : all;
+  }
   private static String from(Intent i) { Uri u = i.getData(); return u != null && "qt".equals(u.getScheme()) && u.getLastPathSegment() != null ? u.getLastPathSegment() : ""; }
   private void open() {
     if (!ready) return;
+    if (!shared.isEmpty()) { js("qt.shared(" + JSONObject.quote(shared) + ")"); shared = ""; go = ""; return; }
     js("qt.open(" + JSONObject.quote(go) + ")");
     if (go.equals("speak")) speak();
     go = "";
@@ -89,10 +101,11 @@ public final class MainActivity extends Activity {
     try {
       JSONObject m = new JSONObject(json);
       switch (m.getString("do")) {
-        case "ready" -> runOnUiThread(() -> { ready = true; js(insets); js("qt.mic(" + SpeechRecognizer.isRecognitionAvailable(this) + ")"); show(); if (go.isEmpty()) keyboard(); else open(); });
+        case "ready" -> runOnUiThread(() -> { ready = true; js(insets); js("qt.mic(" + SpeechRecognizer.isRecognitionAvailable(this) + ")"); show(); if (go.isEmpty() && shared.isEmpty()) keyboard(); else open(); });
         case "add" -> core.add(m.getJSONObject("item"));
         case "edit" -> core.edit(m.getString("id"), m.getString("text").trim());
         case "erase" -> core.erase(m.getString("id"));
+        case "share" -> { String t = m.getString("text"), p = m.optString("picture"); runOnUiThread(() -> share(t, p)); }
         case "finish" -> core.finish(m.getString("task"), m.getBoolean("done"));
         case "retry" -> core.retry(m.getString("id"));
         case "remove" -> core.remove(m.getString("id"));
@@ -113,6 +126,21 @@ public final class MainActivity extends Activity {
     } catch (JSONException e) { throw new IllegalArgumentException(e); }
   }
   private void keyboard() { web.requestFocus(); getSystemService(InputMethodManager.class).showSoftInput(web, 0); }
+
+  /** Opens the phone's own list of apps. The words are copied too, since some apps take only a picture and drop the text that comes with it. */
+  private void share(String text, String picture) {
+    Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain");
+    if (!text.isEmpty()) {
+      i.putExtra(Intent.EXTRA_TEXT, text);
+      getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Quick thoughts", text));
+    }
+    if (!picture.isEmpty()) try {
+      Uri u = Picture.keep(this, android.util.Base64.decode(picture, 0));
+      i.setType("image/png").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      i.setClipData(ClipData.newUri(getContentResolver(), "Quick thoughts", u));
+    } catch (IOException | IllegalArgumentException e) { say("Your phone could not make the picture."); return; }
+    startActivity(Intent.createChooser(i, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[]{new ComponentName(this, MainActivity.class)}));
+  }
 
   /** The person picks, once, where the captures file goes: Google Drive, in the captures folder. */
   private void choose() {

@@ -89,5 +89,23 @@ const z=await mk();await z.addStyleTag({content:'textarea,.lines,#ten{font-size:
 await z.fill('#note',Array.from({length:12},(_,i)=>'Line '+(i+1)+' of a long note').join('\n'));await shot(z,'z1');
 const fit=await z.evaluate(()=>{const l=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--l'));note.style.flex='none';note.style.height='50px';const h=note.scrollHeight;note.style.cssText='';return[l,(h-2)/12]});assert(Math.abs(fit[0]-41.4)<.1&&Math.abs(fit[1]-fit[0])<.2,fit+'');
 await z.fill('#note','');await z.click('#tabT');await z.evaluate(()=>step(1));await shot(z,'z2');await z.click('#set');await shot(z,'z3');
-for(const w of[p,q,r,z]){assert.deepEqual(w.errs,[]);assert(await w.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))}
+// shared from another app: the link stands under the cursor, the draft stays, and the saved note has the link
+const h=await mk(), url='https://www.example.com/why-we-sleep?utm=1', at0=()=>h.evaluate(()=>[note.selectionStart,note.selectionEnd]);
+await h.evaluate(u=>qt.shared('Why we sleep\n'+u),url);assert.deepEqual(await at0(),[0,0]);await h.keyboard.type('Naps count too');assert.equal(await h.inputValue('#note'),'Naps count too\n\nWhy we sleep\n'+url);await shot(h,'h1');
+await h.click('#bar button[data-k=thought]');assert.equal((await last(h)).item.text,'Naps count too\n\nWhy we sleep\n'+url);
+await h.fill('#note','a draft');await h.evaluate(u=>{qt.shared(u);qt.shared(u)},url);assert.equal(await h.inputValue('#note'),'a draft\n\n'+url);await h.fill('#note','');
+await h.evaluate(u=>qt.shared(u),url);await h.click('#bar button[data-k=thought]');assert.equal((await last(h)).item.text,url);
+// sharing a note out, as text or as a picture, with its link
+const long='Rest is not the reward for the work. '.repeat(22).trim(), rec=[['n1','thought','Naps count too, and nobody has to earn one.\n\n'+url],['n2','journal','Short'],['n3','journal',long],['n4','thought',long.repeat(6)],['n5','thought',url]].map(([id,type,text])=>({id,type,text,created:'2026-12-20T10:00:00'}));
+const openNote=async i=>{await h.evaluate(([l,i])=>{qt.show({...S,recent:l});while(qt.back());enter(l[i].type);const e=S.recent[i];$('saved').querySelectorAll('button')[S.recent.filter(x=>x.type===e.type).indexOf(e)].click()},[rec,i]);await h.click('#out');await h.waitForFunction(()=>sharing)};
+const pic=async n=>{const d=await h.evaluate(()=>sharing.png);if(d)require('fs').writeFileSync(process.env.SHOTS?process.env.SHOTS+'/pic'+n+'.png':'/dev/null',Buffer.from(d.split(',')[1],'base64'));return h.evaluate(()=>[$('shot').firstChild.naturalWidth,$('shot').firstChild.naturalHeight])};
+await openNote(0);await h.waitForTimeout(200);assert.deepEqual(await pic(0),[1080,1350]);await shot(h,'h2');
+await h.click('#bar button[data-k=send0]');assert.deepEqual(await last(h),{do:'share',text:rec[0].text});await h.click('#bar button[data-k=send1]');let o=await last(h);assert.equal(o.text,url);assert(o.picture.startsWith('iVBOR'));
+assert(await h.evaluate(()=>qt.back()));assert.equal(await h.inputValue('#note'),rec[0].text);await shot(h,'h3');
+await openNote(1);await h.waitForTimeout(200);await pic(1);await h.click('#bar button[data-k=send1]');assert.equal((await last(h)).text,'');
+await openNote(2);await h.waitForTimeout(200);await pic(2);await openNote(4);await h.waitForTimeout(200);await pic(4);
+await openNote(3);assert.equal(await h.locator('#bar button').count(),1);await shot(h,'h4');
+// a link that arrives while an old note is being changed does not lose the change
+await openNote(1);await h.evaluate(()=>qt.back());await h.fill('#note','Short, changed');await h.evaluate(u=>{window.n=sent.length;qt.shared(u)},url);assert.deepEqual(await h.evaluate(()=>{const e=sent.slice(n).find(x=>x.do==='edit');return e&&[e.id,e.text]}),['n2','Short, changed']);
+for(const w of[p,q,r,z,h]){assert.deepEqual(w.errs,[]);assert(await w.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))}
 console.log('page ok');await b.close()})().catch(e=>{console.error(e);process.exit(1)});
