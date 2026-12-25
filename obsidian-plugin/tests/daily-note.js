@@ -12,7 +12,7 @@ const cap=(n,t,ty='journal')=>fs.writeFileSync(path.join(src,`${n}.md`),`---\nty
  const files={'.obsidian/daily-notes.json':'{"format":"YY MMM DD","folder":"Daily"}'};let q=mk(files,{subfolder:'Journal'});await q.onload();
  await q.run(false);assert(/not in Google Drive|ENOENT/.test(notices[0]),notices[0]);const n0=notices.length;await q.run(false);assert.equal(notices.length,n0);
  fs.mkdirSync(path.join(home,'Library/CloudStorage/GoogleDrive-a'),{recursive:true});fs.mkdirSync(src,{recursive:true});
- cap('2026-12-24 171100 hi','first $& thought\nline two\n\n# not a heading');cap('2026-12-24 090000 am','morning');fs.writeFileSync(src+'/junk.md','x');
+ cap('2026-12-24 171100 hi','first $& thought\nline two\n\n# not a heading');cap('2026-12-24 090000 am','morning');fs.writeFileSync(src+'/junk.md','x');fs.utimesSync(src+'/junk.md',1.7e9,1.7e9);
  await q.run(true);console.log(files['Daily/26 Dec 24.md']);console.log(notices);
  const before=files['Daily/26 Dec 24.md'];await q.run(true);assert.equal(files['Daily/26 Dec 24.md'],before);
  // written by hand after, section in the middle

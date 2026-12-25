@@ -5,7 +5,7 @@
 @font-face{font-family:Newsreader;src:url(newsreader-latin-400-normal.woff2)}
 @font-face{font-family:Figtree;font-weight:400;src:url(figtree-latin-400-normal.woff2)}
 @font-face{font-family:Figtree;font-weight:600;src:url(figtree-latin-600-normal.woff2)}
-:root{color-scheme:light dark;--sb:0px;--nb:0px;--cover:#1f4fd8;--paper:#fff;--rule:#d3ddf7;--ink:#101b3c;--lab:#1f4fd8;--soft:#56618a;--hot:#b3200c;--dim:#b9caff;--j:#ffc83d;--t:#ff7a59;--p:#a9e2c4;--k:#b9ccff}
+:root{--l:36px;color-scheme:light dark;--sb:0px;--nb:0px;--cover:#1f4fd8;--paper:#fff;--rule:#d3ddf7;--ink:#101b3c;--lab:#1f4fd8;--soft:#56618a;--hot:#b3200c;--dim:#b9caff;--j:#ffc83d;--t:#ff7a59;--p:#a9e2c4;--k:#b9ccff}
 @media(prefers-color-scheme:dark){:root{--cover:#0a0e1e;--paper:#141a30;--rule:#28325a;--ink:#e6ebff;--lab:#9db5ff;--soft:#97a2c8;--hot:#ff8d75;--dim:#8e9bc9;--j:#d9a21f;--t:#d9674a;--p:#74b593;--k:#8aa2e0}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -36,12 +36,13 @@ section{flex:0 0 100%;min-height:0;display:flex;flex-direction:column;padding-to
 .sub .top{padding-left:8px;gap:2px}
 svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 p{margin:0;overflow-wrap:anywhere}
-textarea,.lines{flex:1;width:100%;min-height:0;font:23px/36px Newsreader,Georgia,serif;background:repeating-linear-gradient(#0000 0 35px,var(--rule) 35px 36px) local;overscroll-behavior:none}
-textarea{min-height:72px;border:0;border-radius:0;resize:none;color:inherit;padding:2px 20px 0;user-select:text}
+textarea,.lines{flex:1;width:100%;min-height:0;font:23px/36px Newsreader,Georgia,serif;background:repeating-linear-gradient(#0000 0 calc(var(--l) - 1px),var(--rule) calc(var(--l) - 1px) var(--l)) local;overscroll-behavior:none}
+textarea{min-height:calc(2*var(--l));border:0;border-radius:0;resize:none;color:inherit;padding:2px 20px 0;user-select:text}
 /* In an open folder, one line for a new entry stands above the old ones, until something is written. */
-.in textarea{padding-bottom:64px}.look textarea{flex:none;height:36px;min-height:0;padding-bottom:0;overflow:hidden}
+.in textarea{padding-bottom:64px}.look textarea{flex:none;height:var(--l);min-height:0;padding-bottom:0;overflow:hidden}
 #sv{flex:none;height:0;position:relative}#sv button{position:absolute;right:16px;bottom:12px;padding:0 20px;height:46px;border-radius:23px;background:var(--c);color:var(--x);box-shadow:0 3px 12px #101b3c44;max-width:calc(100% - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 textarea:focus,input:focus{outline:0}::placeholder{color:var(--soft);opacity:1}
+#ten{position:absolute;visibility:hidden;font:23px/36px Newsreader,Georgia,serif;white-space:pre}
 .pg>p{padding:6px 20px}.pg>p:empty,#list:empty{display:none}
 #heard,#hint{color:var(--soft)}.msg{color:var(--hot);font-weight:600}
 #list{list-style:none;margin:0;padding:0 20px;max-height:34%;overflow-y:auto;flex:none}
@@ -60,28 +61,28 @@ footer{flex:none;display:flex;flex-direction:column}
 .keys nav,.keys #bar2{display:none}.keys .pg:not(.on){border-radius:0}.keys section{padding-top:18px}.keys section:has(.tabs[hidden]){padding-top:12px}
 .keys #bar{flex-direction:row}.keys .go{flex:1;height:48px;margin:0;padding:0 20px;border-radius:16px 16px 0 0;font-size:17px}
 .lines{overflow-y:auto;padding-bottom:calc(20px + var(--nb))}
-.row{display:flex;min-height:36px;padding:0 20px;gap:13px}
-.row .n{flex:1;font:inherit;padding-top:2px;height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row small{font:15px/38px Figtree;height:36px;color:var(--soft);white-space:nowrap}
-.tick{flex:none;width:48px;height:36px;margin:0 -13px;display:grid;place-items:center}
+.row{display:flex;min-height:var(--l);padding:0 20px;gap:13px}
+.row .n{flex:1;font:inherit;padding-top:2px;height:var(--l);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{font:15px/38px Figtree;height:var(--l);color:var(--soft);white-space:nowrap}
+.tick{flex:none;width:48px;height:var(--l);margin:0 -13px;display:grid;place-items:center}
 .tick i{width:22px;height:22px;border:2px solid var(--lab);border-radius:50%;color:var(--paper);display:grid;place-items:center}.tick svg{width:14px;height:14px;stroke-width:4;opacity:0}
 .tick[aria-checked=true] i{background:var(--lab)}.tick[aria-checked=true] svg{opacity:1}.tick[aria-checked=true]+.n{text-decoration:line-through;color:var(--soft)}
 .lk .n{color:var(--lab)}.hot .n{color:var(--hot)}.soft .n{color:var(--soft)}
 .under{padding-left:55px}
 .keys .many .go{padding:0 0 0 14px;font-size:15px}.keys .many .go small{display:none}
 .wrap .n{white-space:normal;height:auto}
-.note{padding:2px 20px 34px;user-select:text}.note small{display:block;font:15px/36px Figtree;color:var(--soft)}
-.days{display:flex;justify-content:space-between;padding:0 20px;height:36px;align-items:center;white-space:nowrap}.days button,.days label{font:600 16px/36px Figtree;color:var(--lab);position:relative}
+.note{padding:2px 20px calc(var(--l) - 2px);user-select:text}.note small{display:block;font:15px/36px Figtree;color:var(--soft)}
+.days{display:flex;justify-content:space-between;padding:0 20px;height:var(--l);align-items:center;white-space:nowrap}.days button,.days label{font:600 16px/36px Figtree;color:var(--lab);position:relative}
 .days [aria-pressed=true]{color:var(--ink)}.days [aria-pressed=true]::after{content:"";position:absolute;inset:auto 0 4px;height:2px;background:var(--lab)}
 .days input{position:absolute;inset:0;opacity:0;width:100%}
-.new{display:flex;align-items:center;gap:16px;height:36px;padding:0 20px}.new input{flex:1;height:36px;border:0;padding:2px 0 0;background:none;color:inherit;font:inherit}.new input::placeholder{color:var(--lab)}
-.new button{color:var(--lab);height:36px}.new:not(:has(input:not(:placeholder-shown))) button{visibility:hidden}
+.new{display:flex;align-items:center;gap:16px;height:var(--l);padding:0 20px}.new input{flex:1;height:var(--l);border:0;padding:2px 0 0;background:none;color:inherit;font:inherit}.new input::placeholder{color:var(--lab)}
+.new button{color:var(--lab);height:var(--l)}.new:not(:has(input:not(:placeholder-shown))) button{visibility:hidden}
 /* Settings: a taller row for each choice. */
 .lines.set{background:none}.set>*{margin:0 20px;padding:0;border-bottom:1px solid var(--rule)}.set>.under{margin-left:40px}
-.set .row,.set .new{min-height:54px;height:auto}.set .row .n{height:54px;line-height:54px;padding:0}.set .row small{height:54px;line-height:54px}.set .new input,.set .new button{height:54px;padding:0}
+.set .row,.set .new{min-height:calc(1.5*var(--l));height:auto}.set .row .n{height:calc(1.5*var(--l));line-height:54px;padding:0}.set .row small{height:calc(1.5*var(--l));line-height:54px}.set .new input,.set .new button{height:calc(1.5*var(--l));padding:0}
 .set .wrap{border:0}.set .wrap .n{font:16px/24px Figtree;height:auto;padding:12px 0}
 .set .fold{align-items:center;background:var(--paper);transition:transform .15s}.set .fold.up{margin:0 8px;padding:0 12px;border-radius:12px;border-color:#0000;position:relative;z-index:1;transition:none;box-shadow:0 5px 16px #101b3c33}
-.grip{flex:none;width:44px;height:54px;margin:0 -13px 0 -12px;display:grid;place-items:center;color:var(--soft);touch-action:none}.fold>i{flex:none;width:16px;height:16px;border-radius:5px;background:var(--c)}
+.grip{flex:none;width:44px;height:calc(1.5*var(--l));margin:0 -13px 0 -12px;display:grid;place-items:center;color:var(--soft);touch-action:none}.fold>i{flex:none;width:16px;height:16px;border-radius:5px;background:var(--c)}
 .fold small{color:var(--lab)!important;font-weight:600!important}
 #mic[aria-pressed=true]{background:var(--hot);color:var(--paper)}
 button:focus-visible{outline:3px solid var(--lab);outline-offset:-4px}
@@ -110,7 +111,7 @@ button:focus-visible{outline:3px solid var(--lab);outline-offset:-4px}
 <footer id="bar2"></footer>
 </div>
 </section>
-</div></div></main>
+</div></div></main><div id="ten" aria-hidden="true"></div>
 <script>
 const $=i=>document.getElementById(i), note=$('note'), post=(what,more)=>Native.post(JSON.stringify({do:what,...more}));
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
@@ -246,7 +247,7 @@ const pages={
     if(!S.notion)return[link('Connect Notion',()=>push('connect'))].concat(S.event?[plain(S.event.name,S.event.time)]:[]);
     const t=S.today.map(id=>S.tasks.find(x=>x.id===id)).filter(Boolean), out=t.flatMap(x=>task(x,false));
     if(!t.length)out.push(plain('Nothing due today','','soft'));
-    const gap=()=>{const g=el('div');g.style.height='36px';return g};
+    const gap=()=>{const g=el('div');g.style.height='var(--l)';return g};
     if(S.event)out.push(gap(),plain(S.event.name,S.event.time));
     if(S.overdue)out.push(gap(),link(S.overdue+' overdue',()=>{more.late=true;push('tasks')},'hot'));
     if(!S.calendar||!S.inbox)out.push(gap(),link('Finish setting up',()=>push('connect')));
@@ -357,6 +358,10 @@ const end=e=>{
   const dy=e.changedTouches[0].clientY-f.y;if(dy<-50&&f.end)step(1);else if(dy>50&&f.top)step(-1);
 };
 track.addEventListener('touchend',end);track.addEventListener('touchcancel',end);
+
+// The phone's text size also stretches the lines of text, so the drawn lines are measured from ten written ones.
+function rule(){const l=$('ten').getBoundingClientRect().height/10;if(l)document.documentElement.style.setProperty('--l',l+'px')}
+$('ten').textContent=Array(10).fill('x').join('\n');new ResizeObserver(rule).observe($('ten'));rule();
 
 // ---- What the app tells the page ----
 const qt={
