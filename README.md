@@ -12,7 +12,7 @@ If it's about your day, tap **Journal** and it joins today's daily note. If it's
 
 - **Capture:** speak or type, then tap where it goes. You can correct or delete a note later.
 - **Folders:** swipe up to open the first folder and read what you saved from this phone. Swipe up again for the next one, and down to go back.
-- **Share:** share an article or some text from another app to Quick thoughts, and add your thought above the link, which stays in the note. Open a saved note and tap **Share** to send it to any app on your phone, as text or as a picture.
+- **Share:** share an article or some text from another app to Quick thoughts, and add your thought above the link, which stays in the note. Open a saved note and tap the share icon to send it to any app on your phone, as text or as a picture.
 - **Today:** see today's tasks and your next calendar event, tick tasks off, and add new ones with a due date.
 - **Widgets:** do both from your home screen.
 - **Offline:** notes are kept on your phone until they can be sent.

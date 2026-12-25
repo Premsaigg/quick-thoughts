@@ -91,7 +91,7 @@ const fit=await z.evaluate(()=>{const l=parseFloat(getComputedStyle(document.doc
 await z.fill('#note','');await z.click('#tabT');await z.evaluate(()=>step(1));await shot(z,'z2');await z.click('#set');await shot(z,'z3');
 // shared from another app: the link stands under the cursor, the draft stays, and the saved note has the link
 const h=await mk(), url='https://www.example.com/why-we-sleep?utm=1', at0=()=>h.evaluate(()=>[note.selectionStart,note.selectionEnd]);
-await h.evaluate(u=>qt.shared('Why we sleep\n'+u),url);assert.deepEqual(await at0(),[0,0]);await h.keyboard.type('Naps count too');assert.equal(await h.inputValue('#note'),'Naps count too\n\nWhy we sleep\n'+url);await shot(h,'h1');
+await h.evaluate(u=>qt.shared('Why we sleep\n'+u),url);assert.deepEqual(await at0(),[0,0]);assert(!await h.locator('#out').isVisible());await h.keyboard.type('Naps count too');assert.equal(await h.inputValue('#note'),'Naps count too\n\nWhy we sleep\n'+url);await shot(h,'h1');
 await h.click('#bar button[data-k=thought]');assert.equal((await last(h)).item.text,'Naps count too\n\nWhy we sleep\n'+url);
 await h.fill('#note','a draft');await h.evaluate(u=>{qt.shared(u);qt.shared(u)},url);assert.equal(await h.inputValue('#note'),'a draft\n\n'+url);await h.fill('#note','');
 await h.evaluate(u=>qt.shared(u),url);await h.click('#bar button[data-k=thought]');assert.equal((await last(h)).item.text,url);

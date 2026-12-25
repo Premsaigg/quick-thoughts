@@ -57,9 +57,9 @@ footer{flex:none;display:flex;flex-direction:column}
 .go:disabled{color:color-mix(in srgb,var(--x) 72%,var(--c))}
 /* Changing an old note: Save and Delete share the bottom row. */
 #bar.two{flex-direction:row}#bar.two .go{flex:1;height:calc(56px + var(--nb));margin:0;padding:0 20px var(--nb)}.keys #bar.two .go{height:48px}
-.two .go span{text-align:center}#bar.two #out{--c:color-mix(in srgb,var(--lab) 14%,var(--paper));--x:var(--lab)}
+.two .go span{text-align:center}
 #shot{flex:1;min-height:0;display:grid;place-items:center;padding:8px 20px 20px}#shot img{max-width:100%;max-height:100%;min-height:0;border-radius:12px;box-shadow:0 3px 16px #101b3c33}
-#bar.two #del{--c:color-mix(in srgb,var(--hot) 14%,var(--paper));--x:var(--hot)}#bar.two #del.sure{--c:var(--hot);--x:var(--paper)}
+#bar.two #del{--c:color-mix(in srgb,var(--hot) 14%,var(--paper));--x:var(--hot)}#bar.two #del{flex:0 0 38%}#bar.two #del.sure{--c:var(--hot);--x:var(--paper)}
 .keys nav,.keys #bar2{display:none}.keys .pg:not(.on){border-radius:0}.keys section{padding-top:18px}.keys section:has(.tabs[hidden]){padding-top:12px}
 .keys #bar{flex-direction:row}.keys .go{flex:1;height:48px;margin:0;padding:0 20px;border-radius:16px 16px 0 0;font-size:17px}
 .lines{overflow-y:auto;padding-bottom:calc(20px + var(--nb))}
@@ -96,7 +96,7 @@ button:focus-visible{outline:3px solid var(--lab);outline-offset:-4px}
 <section id="cap" aria-label="Capture">
 <div class="tabs" id="tabs" hidden></div>
 <div class="pg">
-<div class="top"><button id="capback" aria-label="Back" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><h2 id="date"></h2><button id="mic" aria-label="Speak" aria-pressed="false" hidden><svg width="24" height="24" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+<div class="top"><button id="capback" aria-label="Back" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><h2 id="date"></h2><button id="out" aria-label="Share" hidden><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4"/></svg></button><button id="mic" aria-label="Speak" aria-pressed="false" hidden><svg width="24" height="24" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
 <textarea id="note" aria-label="Your thought" placeholder="Write or speak"></textarea>
 <div class="lines" id="saved" hidden></div>
 <div id="shot" hidden><img alt="Your note as a picture"></div>
@@ -137,10 +137,10 @@ const keys=()=>document.body.classList.contains('keys'), written=()=>!!(note.val
 function bar(){
   if(cur&&!S.buttons.some(n=>key(n)===cur)&&!edit)cur=null;
   const all=S.buttons.map((n,i)=>[tint(i),n,key(n)]), i=all.findIndex(b=>b[2]===cur), has=written(), plainPage=!edit&&!target;
-  const low=sharing?[folder('k','As text',()=>send(false)),...(sharing.png?[folder(look(edit.type),'As a picture',()=>send(true))]:[])]:edit?[folder(look(edit.type),'Save',()=>save('edit'))]:target?[folder('p','Add to '+target.name,()=>save('note'))]
+  const low=sharing?[folder('k','As text',()=>send(false)),...(sharing.png?[folder(look(edit.type),'As a picture',()=>send(true))]:[])]:edit?[folder(look(edit.type),'Save changes',()=>save('edit'))]:target?[folder('p','Add to '+target.name,()=>save('note'))]
     :keys()&&i>=0?[]:all.slice(i+1).map(([c,n,k])=>folder(c,n,()=>i<0&&written()?save(k):enter(k),i<0&&has?'Save':arrow));
-  low.forEach((b,k)=>b.dataset.k=sharing?'send'+k:edit?'edit':target?'note':all[i+1+k][2]);if(!plainPage)low[0].disabled=out.disabled=!has;
-  $('bar').className=edit?'two':low.length>2?'many':'';$('bar').replaceChildren(...low,...(edit&&!sharing?[out,del]:[]));
+  low.forEach((b,k)=>b.dataset.k=sharing?'send'+k:edit?'edit':target?'note':all[i+1+k][2]);if(!plainPage)low[0].disabled=!has;$('out').hidden=!edit||!!sharing||!has;
+  $('bar').className=edit?'two':low.length>2?'many':'';$('bar').replaceChildren(...low,...(edit&&!sharing?[del]:[]));
   // While the keyboard hides the folders below, every folder is a tab.
   tabs($('tabs'),i<0||target?[]:edit?[[...all[i].slice(0,2),()=>{},true]]:all.slice(0,keys()?4:i+1).map(([c,n,k])=>[c,n,()=>enter(k),k===cur]));
   const sv=[];if(plainPage&&i>=0&&has){const b=el('button',all[i][0],'Save to '+all[i][1]);b.dataset.k=cur;b.onclick=()=>save(cur);sv.push(b)}$('sv').replaceChildren(...sv);
@@ -185,8 +185,7 @@ del.onclick=()=>{
 };
 // ---- Sharing a note: what stands on the page, as text or as a picture ----
 const links=t=>t.match(/https?:\/\/[^\s<>"]+/g)||[], host=u=>{try{return new URL(u).host.replace(/^www\./,'')}catch(e){return''}};
-const out=folder('','Share');out.id='out';
-out.onclick=async()=>{
+$('out').onclick=async()=>{
   if(listening)post('stop');sure(false);hint('');note.blur();const text=note.value.trim(), e=edit;await document.fonts.ready;
   if(edit!==e)return;const png=picture(text);sharing={text,png};$('shot').firstChild.src=png||'';bar();if(!png)hint('This note is too long for one picture, so it can go only as text.');
 };
