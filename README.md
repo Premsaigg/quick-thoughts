@@ -17,7 +17,7 @@ If it's about your day, tap **Journal** and it joins today's daily note. If it's
 - **Tasks and events:** swipe up on Today for your tasks and the events of the coming week, from your phone's calendars and from Notion. Tick off both, and tap **+** to add a task with a due date.
 - **Projects:** swipe up again. Projects with no next task, or with nothing done for three weeks, come first under **Needs a look**. Open one to change its status, tick its tasks and add notes.
 - **Notifications:** a morning brief, a reminder the day before a sign-up closes, and an evening nudge if you wrote nothing. Each is off until you turn it on.
-- **Colours:** choose the background and a colour for each folder.
+- **Colours:** choose the background, and the folders take shades that match it. You can also pick a colour for each folder yourself.
 - **Widgets:** do both from your home screen.
 - **Offline:** notes are kept on your phone until they can be sent.
 

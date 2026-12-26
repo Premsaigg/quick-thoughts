@@ -48,16 +48,24 @@ final class Widgets {
     m.updateAppWidget(id, h < SHORT ? capture(c, id, h) : today ? today(c, id, h) : capture(c, id, h));
   }
 
-  // One of each for the four backgrounds, and one for each of the eight folder colours: across the lower edge (END), above another folder (OVER), or side by side (SIDE).
+  // One of each for the four backgrounds, and one for each folder colour, the eight to choose from and four that match each background: across the lower edge (END), above another folder (OVER), or side by side (SIDE).
   static final int[] COVER = {R.color.cover0, R.color.cover1, R.color.cover2, R.color.cover3};
   private static final int[] LAB = {R.color.lab0, R.color.lab1, R.color.lab2, R.color.lab3}, DIM = {R.color.dim0, R.color.dim1, R.color.dim2, R.color.dim3}, PAPER = {R.color.paper0, R.color.paper1, R.color.paper2, R.color.paper3},
       BACK = {R.drawable.w_cover0, R.drawable.w_cover1, R.drawable.w_cover2, R.drawable.w_cover3}, SHEET = {R.drawable.w_short0, R.drawable.w_short1, R.drawable.w_short2, R.drawable.w_short3}, PAGE = {R.drawable.w_page0, R.drawable.w_page1, R.drawable.w_page2, R.drawable.w_page3},
       MIC = {R.drawable.w_mic0, R.drawable.w_mic1, R.drawable.w_mic2, R.drawable.w_mic3}, LINE = {R.drawable.line0, R.drawable.line1, R.drawable.line2, R.drawable.line3},
       BOX = {R.drawable.box0, R.drawable.box1, R.drawable.box2, R.drawable.box3}, TICKED = {R.drawable.ticked0, R.drawable.ticked1, R.drawable.ticked2, R.drawable.ticked3},
-      INK = {R.color.x0, R.color.x1, R.color.x2, R.color.x3, R.color.x4, R.color.x5, R.color.x6, R.color.x7},
-      END = {R.drawable.w_e0, R.drawable.w_e1, R.drawable.w_e2, R.drawable.w_e3, R.drawable.w_e4, R.drawable.w_e5, R.drawable.w_e6, R.drawable.w_e7},
-      OVER = {R.drawable.w_t0, R.drawable.w_t1, R.drawable.w_t2, R.drawable.w_t3, R.drawable.w_t4, R.drawable.w_t5, R.drawable.w_t6, R.drawable.w_t7},
-      SIDE = {R.drawable.w_s0, R.drawable.w_s1, R.drawable.w_s2, R.drawable.w_s3, R.drawable.w_s4, R.drawable.w_s5, R.drawable.w_s6, R.drawable.w_s7};
+      INK = {R.color.x0, R.color.x1, R.color.x2, R.color.x3, R.color.x4, R.color.x5, R.color.x6, R.color.x7,
+          R.color.x8, R.color.x9, R.color.x10, R.color.x11, R.color.x12, R.color.x13, R.color.x14, R.color.x15,
+          R.color.x16, R.color.x17, R.color.x18, R.color.x19, R.color.x20, R.color.x21, R.color.x22, R.color.x23},
+      END = {R.drawable.w_e0, R.drawable.w_e1, R.drawable.w_e2, R.drawable.w_e3, R.drawable.w_e4, R.drawable.w_e5, R.drawable.w_e6, R.drawable.w_e7,
+          R.drawable.w_e8, R.drawable.w_e9, R.drawable.w_e10, R.drawable.w_e11, R.drawable.w_e12, R.drawable.w_e13, R.drawable.w_e14, R.drawable.w_e15,
+          R.drawable.w_e16, R.drawable.w_e17, R.drawable.w_e18, R.drawable.w_e19, R.drawable.w_e20, R.drawable.w_e21, R.drawable.w_e22, R.drawable.w_e23},
+      OVER = {R.drawable.w_t0, R.drawable.w_t1, R.drawable.w_t2, R.drawable.w_t3, R.drawable.w_t4, R.drawable.w_t5, R.drawable.w_t6, R.drawable.w_t7,
+          R.drawable.w_t8, R.drawable.w_t9, R.drawable.w_t10, R.drawable.w_t11, R.drawable.w_t12, R.drawable.w_t13, R.drawable.w_t14, R.drawable.w_t15,
+          R.drawable.w_t16, R.drawable.w_t17, R.drawable.w_t18, R.drawable.w_t19, R.drawable.w_t20, R.drawable.w_t21, R.drawable.w_t22, R.drawable.w_t23},
+      SIDE = {R.drawable.w_s0, R.drawable.w_s1, R.drawable.w_s2, R.drawable.w_s3, R.drawable.w_s4, R.drawable.w_s5, R.drawable.w_s6, R.drawable.w_s7,
+          R.drawable.w_s8, R.drawable.w_s9, R.drawable.w_s10, R.drawable.w_s11, R.drawable.w_s12, R.drawable.w_s13, R.drawable.w_s14, R.drawable.w_s15,
+          R.drawable.w_s16, R.drawable.w_s17, R.drawable.w_s18, R.drawable.w_s19, R.drawable.w_s20, R.drawable.w_s21, R.drawable.w_s22, R.drawable.w_s23};
   private static void fill(RemoteViews v, int id, int with) { v.setInt(id, "setBackgroundResource", with); }
   /** From Android 12 on, the colour follows a change between light and dark by itself. */
   private static void ink(Context c, RemoteViews v, int id, int color) { if (android.os.Build.VERSION.SDK_INT >= 31) v.setColor(id, "setTextColor", color); else v.setTextColor(id, c.getColor(color)); }
@@ -90,7 +98,7 @@ final class Widgets {
     v.setOnClickPendingIntent(R.id.page, open(c, "write"));
     v.setOnClickPendingIntent(R.id.mic, open(c, "speak"));
     int[] ids = {R.id.b0, R.id.b1, R.id.b2, R.id.b3};
-    List<Integer> looks = Core.get(c).looks();
+    List<Integer> looks = Core.get(c).shades();
     for (int i = 0; i < (tall ? 2 : 4); i++) {
       v.setViewVisibility(ids[i], i < names.size() ? View.VISIBLE : View.GONE);
       if (i >= names.size()) continue;
@@ -107,8 +115,8 @@ final class Widgets {
     Core core = Core.get(c);
     RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_today);
     top(c, v, id, true, false);
-    folder(c, v, R.id.tasks, OVER, core.colour("tasks"));
-    folder(c, v, R.id.projects, END, core.colour("projects"));
+    folder(c, v, R.id.tasks, OVER, core.shade("tasks"));
+    folder(c, v, R.id.projects, END, core.shade("projects"));
     int back = core.colour("cover");
     v.setOnClickPendingIntent(R.id.page, open(c, "today"));
     v.setOnClickPendingIntent(R.id.tasks, open(c, "tasks"));

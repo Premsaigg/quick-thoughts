@@ -34,4 +34,21 @@
 <color name="c5">#ac93dc</color>
 <color name="c6">#5fabab</color>
 <color name="c7">#b8a578</color>
+<!-- Four that match each background, as in index.html. -->
+<color name="c8">#b9b2e9</color>
+<color name="c9">#8b7fd0</color>
+<color name="c10">#abc0e7</color>
+<color name="c11">#7595d2</color>
+<color name="c12">#a7cec1</color>
+<color name="c13">#6ea495</color>
+<color name="c14">#a6cad0</color>
+<color name="c15">#709da9</color>
+<color name="c16">#c0b1e4</color>
+<color name="c17">#8e7cc9</color>
+<color name="c18">#aeb9e5</color>
+<color name="c19">#798bcb</color>
+<color name="c20">#c3bcd0</color>
+<color name="c21">#9289aa</color>
+<color name="c22">#b8bed4</color>
+<color name="c23">#848daf</color>
 </resources>

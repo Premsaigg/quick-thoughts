@@ -5,10 +5,10 @@
 @font-face{font-family:Newsreader;src:url(newsreader-latin-400-normal.woff2)}
 @font-face{font-family:Figtree;font-weight:400;src:url(figtree-latin-400-normal.woff2)}
 @font-face{font-family:Figtree;font-weight:600;src:url(figtree-latin-600-normal.woff2)}
-:root{--l:36px;color-scheme:light dark;--sb:0px;--nb:0px;--cover:#1f4fd8;--paper:#fff;--rule:#d3ddf7;--ink:#101b3c;--lab:#1f4fd8;--soft:#56618a;--hot:#b3200c;--dim:#b9caff;--c0:#ffc83d;--c1:#ff7a59;--c2:#a9e2c4;--c3:#b9ccff;--c4:#ffb3cb;--c5:#d7c3ff;--c6:#86d9d9;--c7:#e9d9b9}
+:root{--l:36px;color-scheme:light dark;--sb:0px;--nb:0px;--cover:#1f4fd8;--paper:#fff;--rule:#d3ddf7;--ink:#101b3c;--lab:#1f4fd8;--soft:#56618a;--hot:#b3200c;--dim:#b9caff;--c0:#ffc83d;--c1:#ff7a59;--c2:#a9e2c4;--c3:#b9ccff;--c4:#ffb3cb;--c5:#d7c3ff;--c6:#86d9d9;--c7:#e9d9b9;--c8:#d9d3ff;--c9:#bbb0f8;--c10:#c9dcff;--c11:#a3c1fb;--c12:#bdeadb;--c13:#8bcfbd;--c14:#bde5ec;--c15:#8fc6d5;--c16:#ddd0fc;--c17:#baa9f3;--c18:#cdd6fd;--c19:#a5b7f5;--c20:#ded7eb;--c21:#bab0d4;--c22:#d3d9ee;--c23:#abb5da}
 /* The other three backgrounds. Text, checks and lines go with them. */
 [data-cover="1"]{--cover:#1c6647;--rule:#d2e3da;--lab:#1c6647;--dim:#b7d8c8}[data-cover="2"]{--cover:#6a2f8f;--rule:#e3d6ea;--lab:#6a2f8f;--dim:#dcc3ea}[data-cover="3"]{--cover:#2a3148;--rule:#d9dde6;--lab:#2a3148;--dim:#bcc5dc}
-@media(prefers-color-scheme:dark){:root{--cover:#0a0e1e;--paper:#141a30;--rule:#28325a;--ink:#e6ebff;--lab:#9db5ff;--soft:#97a2c8;--hot:#ff8d75;--dim:#8e9bc9;--c0:#d9a21f;--c1:#d9674a;--c2:#74b593;--c3:#8aa2e0;--c4:#d98aa3;--c5:#ac93dc;--c6:#5fabab;--c7:#b8a578}
+@media(prefers-color-scheme:dark){:root{--cover:#0a0e1e;--paper:#141a30;--rule:#28325a;--ink:#e6ebff;--lab:#9db5ff;--soft:#97a2c8;--hot:#ff8d75;--dim:#8e9bc9;--c0:#d9a21f;--c1:#d9674a;--c2:#74b593;--c3:#8aa2e0;--c4:#d98aa3;--c5:#ac93dc;--c6:#5fabab;--c7:#b8a578;--c8:#b9b2e9;--c9:#8b7fd0;--c10:#abc0e7;--c11:#7595d2;--c12:#a7cec1;--c13:#6ea495;--c14:#a6cad0;--c15:#709da9;--c16:#c0b1e4;--c17:#8e7cc9;--c18:#aeb9e5;--c19:#798bcb;--c20:#c3bcd0;--c21:#9289aa;--c22:#b8bed4;--c23:#848daf}
 [data-cover="1"]{--cover:#07140e;--paper:#10211a;--rule:#234034;--lab:#8fd3b0;--dim:#84b39c}[data-cover="2"]{--cover:#150a1c;--paper:#23152d;--rule:#432a54;--lab:#d3a6ee;--dim:#b08fc4}[data-cover="3"]{--cover:#0b0d13;--paper:#171a22;--rule:#2e3442;--lab:#aebbdc;--dim:#939db8}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -55,6 +55,8 @@ textarea:focus,input:focus{outline:0}::placeholder{color:var(--soft);opacity:1}
 footer{flex:none;display:flex;flex-direction:column}
 /* The eight folder colours: Yellow, Coral, Mint, Sky, Pink, Lilac, Teal, Sand. */
 .c0{--c:var(--c0);--x:#3a2a00}.c1{--c:var(--c1);--x:#3d0f02}.c2{--c:var(--c2);--x:#06351f}.c3{--c:var(--c3);--x:#0f2560}.c4{--c:var(--c4);--x:#4a0d26}.c5{--c:var(--c5);--x:#2d1457}.c6{--c:var(--c6);--x:#04343a}.c7{--c:var(--c7);--x:#3b2c0c}
+/* Four that match each background, 8 to 23: for Capture's folders from the first on, for Tasks and events the third, for Projects the fourth. */
+.c8{--c:var(--c8);--x:#0c1f55}.c9{--c:var(--c9);--x:#0c1f55}.c10{--c:var(--c10);--x:#0c1f55}.c11{--c:var(--c11);--x:#0c1f55}.c12{--c:var(--c12);--x:#052a18}.c13{--c:var(--c13);--x:#052a18}.c14{--c:var(--c14);--x:#052a18}.c15{--c:var(--c15);--x:#052a18}.c16{--c:var(--c16);--x:#280f4f}.c17{--c:var(--c17);--x:#280f4f}.c18{--c:var(--c18);--x:#280f4f}.c19{--c:var(--c19);--x:#280f4f}.c20{--c:var(--c20);--x:#141b2e}.c21{--c:var(--c21);--x:#141b2e}.c22{--c:var(--c22);--x:#141b2e}.c23{--c:var(--c23);--x:#141b2e}
 .go{color:var(--x);background:var(--c);height:68px;margin-bottom:-20px;border-radius:20px 20px 0 0;padding:0 20px 20px;font-size:18px;display:flex;align-items:center;gap:12px}
 .go span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.go small{font:600 16px Figtree}
 .go:last-child{height:calc(50px + var(--nb));margin:0;padding-bottom:var(--nb)}
@@ -105,6 +107,7 @@ footer{flex:none;display:flex;flex-direction:column}
 .grip{flex:none;width:44px;height:calc(1.5*var(--l));margin:0 -13px 0 -12px;display:grid;place-items:center;color:var(--soft);touch-action:none}.fold>i{flex:none;width:16px;height:16px;border-radius:5px;background:var(--c)}
 .dot{flex:none;width:22px;height:22px;border-radius:50%;background:var(--c);align-self:center}
 .set .head{border:0}.set .head .n{height:var(--l);line-height:var(--l);padding:0;top:8px}.set .head{min-height:calc(1.2*var(--l))}
+.days.two{justify-content:flex-start;gap:28px}
 .pal{display:flex;justify-content:space-between}.pal button{width:44px;height:54px;margin:0 -5px;display:grid;place-items:center}.pal i{width:30px;height:30px;border-radius:50%;background:var(--c)}.pal [aria-checked=true] i{outline:2px solid var(--lab);outline-offset:3px}
 .set .days{height:calc(1.5*var(--l))}.set .tick{height:calc(1.5*var(--l))}.set .tick+.n{text-decoration:none!important;color:inherit!important}
 .fold small{color:var(--lab)!important;font-weight:600!important}
@@ -150,7 +153,8 @@ const full=()=>new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeri
 // A saved note keeps the name of its folder in small letters; the folder may be gone by now.
 const key=n=>n.toLowerCase(), nameOf=t=>S.buttons.find(n=>key(n)===t)||(t?t[0].toUpperCase()+t.slice(1):'');
 // A folder keeps its colour when it moves.
-const tint=i=>'c'+((S.looks||[])[i]??i), T=()=>'c'+S.colours.tasks, P=()=>'c'+S.colours.projects, look=t=>tint(Math.max(0,S.buttons.findIndex(n=>key(n)===t)));
+// The sections match the background, unless a person chose their colours.
+const match=i=>'c'+(8+S.colours.cover*4+i), tint=i=>S.colours.own?'c'+((S.looks||[])[i]??i):match(i), T=()=>S.colours.own?'c'+S.colours.tasks:match(2), P=()=>S.colours.own?'c'+S.colours.projects:match(3), look=t=>tint(Math.max(0,S.buttons.findIndex(n=>key(n)===t)));
 const arrow='<svg width="18" height="11" viewBox="0 0 18 11" aria-hidden="true"><path d="M2 9l7-7 7 7"/></svg>';
 // One folder at the bottom: an arrow opens it, and "Save" puts the note in it.
 function folder(c,t,fn,side){const b=el('button','go '+c),x=el('small','');if(side===arrow)x.innerHTML=arrow;else x.textContent=side||'';b.append(el('span','',t),x);b.onclick=fn;return b}
@@ -222,7 +226,7 @@ function send(asPicture){
 // Draws the note on a page above a folder, 1080 wide. Null if it does not fit.
 function picture(text){
   const style=getComputedStyle(document.documentElement), c=el('canvas'), g=c.getContext('2d'), W=1080, side=132, url=links(text)[0];
-  const words=text.replace(/https?:\/\/[^\s<>"]+/g,'').replace(/[ \t]+$/gm,'').replace(/\n{3,}/g,'\n\n').trim()||host(url)||text, fill=['#ffc83d','#ff7a59','#a9e2c4','#b9ccff','#ffb3cb','#d7c3ff','#86d9d9','#e9d9b9'], t=look(edit.type)[1], cover=S.colours.cover;
+  const words=text.replace(/https?:\/\/[^\s<>"]+/g,'').replace(/[ \t]+$/gm,'').replace(/\n{3,}/g,'\n\n').trim()||host(url)||text, fill=['#ffc83d','#ff7a59','#a9e2c4','#b9ccff','#ffb3cb','#d7c3ff','#86d9d9','#e9d9b9','#d9d3ff','#bbb0f8','#c9dcff','#a3c1fb','#bdeadb','#8bcfbd','#bde5ec','#8fc6d5','#ddd0fc','#baa9f3','#cdd6fd','#a5b7f5','#ded7eb','#bab0d4','#d3d9ee','#abb5da'], t=look(edit.type).slice(1), cover=S.colours.cover;
   const wrap=size=>{
     g.font=size+'px Newsreader,Georgia,serif';const max=W-2*side, lines=[];
     for(const p of words.split('\n')){let line='';for(let w of p.split(/ +/)){
@@ -378,7 +382,10 @@ const pages={
     const row=(k,name,cls,now,all,pick)=>{const r=link(name,()=>{more.dot=more.dot===k?null:k;draw()},'',(k==='cover'?covers:shades)[now]), i=el('i','dot '+cls);if(k==='cover')i.style.background='var(--cover)';r.prepend(i);if(more.dot!==k)return[r];
       const d=el('div','pal');d.setAttribute('role','radiogroup');d.append(...all.map(c=>{const b=el('button'),i=el('i',k==='cover'?'':'c'+c);if(k==='cover')i.style.background=['#1f4fd8','#1c6647','#6a2f8f','#2a3148'][c];b.append(i);b.setAttribute('role','radio');b.setAttribute('aria-checked',c===now);b.setAttribute('aria-label',(k==='cover'?covers:shades)[c]);b.onclick=()=>pick(c);return b}));return[r,d]};
     const eight=[0,1,4,5,3,6,2,7], other={tasks:'projects',projects:'tasks'};
-    return[...row('cover','Background','',S.colours.cover,[0,1,2,3],c=>set({cover:c})),
+    const own=!!S.colours.own, d=el('div','days two');for(const[x,v]of[['Match the background',false],['My own',true]]){const b=el('button','',x);b.setAttribute('aria-pressed',own===v);b.onclick=()=>{if(own!==v)set({own:v})};d.append(b)}
+    const top=[...row('cover','Background','',S.colours.cover,[0,1,2,3],c=>set({cover:c})),head('Sections'),d], show=(n,c)=>{const r=plain(n);r.prepend(el('i','dot '+c));return r};
+    if(!own)return[...top,...S.buttons.map((n,i)=>show(n,tint(i))),show(names.tasks,T()),show(names.projects,P())];
+    return[...top,
       ...S.buttons.flatMap((n,i)=>row('b'+i,n,tint(i),looks[i],eight,c=>set({},looks.map((x,k)=>k===i?c:x===c?looks[i]:x)))),
       ...['tasks','projects'].flatMap(k=>row(k,names[k],'c'+S.colours[k],S.colours[k],eight,c=>set({[k]:c,...(S.colours[other[k]]===c?{[other[k]]:S.colours[k]}:{})}))),
       link('Back to the first colours',()=>{more.dot=null;set({cover:0,tasks:3,projects:2},looks.map((_,i)=>i))})]},

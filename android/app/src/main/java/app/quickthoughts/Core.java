@@ -446,11 +446,20 @@ final class Core {
     tell();
   }
 
-  /** What a person chose on the Colours page: cover (0 to 3), tasks and projects (0 to 7). */
+  /** The colours that show. They match the background (8 to 23, four for each), unless a person chose their own. */
+  synchronized List<Integer> shades() {
+    if (own()) return looks();
+    List<Integer> l = new ArrayList<>();
+    for (int i = 0; i < list("buttons").length(); i++) l.add(8 + colour("cover") * 4 + i);
+    return l;
+  }
+  synchronized int shade(String of) { return own() ? colour(of) : 8 + colour("cover") * 4 + (of.equals("tasks") ? 2 : 3); }
+  synchronized boolean own() { return s.optJSONObject("colours").optBoolean("own"); }
+  /** What a person chose on the Colours page: cover (0 to 3), and for My own tasks and projects (0 to 7). */
   synchronized int colour(String of) { return s.optJSONObject("colours").optInt(of, switch (of) { case "tasks" -> 3; case "projects" -> 2; default -> 0; }); }
   void colours(JSONObject c, JSONArray looks) {
     synchronized (this) {
-      try { s.put("colours", new JSONObject().put("cover", c.optInt("cover") & 3).put("tasks", c.optInt("tasks", 3) & 7).put("projects", c.optInt("projects", 2) & 7)).put("looks", new JSONArray(looks(looks, list("buttons").length()))); } catch (JSONException e) { throw new IllegalStateException(e); }
+      try { s.put("colours", new JSONObject().put("cover", c.optInt("cover") & 3).put("tasks", c.optInt("tasks", 3) & 7).put("projects", c.optInt("projects", 2) & 7).put("own", c.optBoolean("own"))).put("looks", new JSONArray(looks(looks, list("buttons").length()))); } catch (JSONException e) { throw new IllegalStateException(e); }
       keep();
     }
     tell();
@@ -562,7 +571,7 @@ final class Core {
         for (int i = 0; i < list("queue").length(); i++) q.put(list("queue").get(i));
         return new JSONObject().put("buttons", list("buttons")).put("looks", new JSONArray(looks())).put("db", choices()).put("queue", q).put("recent", recent).put("tasks", list("tasks")).put("projects", new JSONArray(projects()))
             .put("events", new JSONArray(events())).put("others", list("events")).put("brief", brief()).put("calendars", calendars()).put("alerts", s.get("alerts"))
-            .put("colours", new JSONObject().put("cover", colour("cover")).put("tasks", colour("tasks")).put("projects", colour("projects"))).put("inbox", !s.optString("inbox").isEmpty()).put("notion", s.has("key")).put("calendar", calendar())
+            .put("colours", new JSONObject().put("cover", colour("cover")).put("tasks", colour("tasks")).put("projects", colour("projects")).put("own", own())).put("inbox", !s.optString("inbox").isEmpty()).put("notion", s.has("key")).put("calendar", calendar())
             .put("message", message).put("saved", saved).put("refreshing", refreshing).put("read", s.optLong("read")).toString();
       } catch (JSONException e) { throw new IllegalStateException(e); }
     }

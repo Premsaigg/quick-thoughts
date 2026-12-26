@@ -45,4 +45,37 @@
 <color name="x6">#04343a</color>
 <color name="c7">#e9d9b9</color>
 <color name="x7">#3b2c0c</color>
+<!-- Four that match each background, as in index.html. -->
+<color name="c8">#d9d3ff</color>
+<color name="x8">#0c1f55</color>
+<color name="c9">#bbb0f8</color>
+<color name="x9">#0c1f55</color>
+<color name="c10">#c9dcff</color>
+<color name="x10">#0c1f55</color>
+<color name="c11">#a3c1fb</color>
+<color name="x11">#0c1f55</color>
+<color name="c12">#bdeadb</color>
+<color name="x12">#052a18</color>
+<color name="c13">#8bcfbd</color>
+<color name="x13">#052a18</color>
+<color name="c14">#bde5ec</color>
+<color name="x14">#052a18</color>
+<color name="c15">#8fc6d5</color>
+<color name="x15">#052a18</color>
+<color name="c16">#ddd0fc</color>
+<color name="x16">#280f4f</color>
+<color name="c17">#baa9f3</color>
+<color name="x17">#280f4f</color>
+<color name="c18">#cdd6fd</color>
+<color name="x18">#280f4f</color>
+<color name="c19">#a5b7f5</color>
+<color name="x19">#280f4f</color>
+<color name="c20">#ded7eb</color>
+<color name="x20">#141b2e</color>
+<color name="c21">#bab0d4</color>
+<color name="x21">#141b2e</color>
+<color name="c22">#d3d9ee</color>
+<color name="x22">#141b2e</color>
+<color name="c23">#abb5da</color>
+<color name="x23">#141b2e</color>
 </resources>
