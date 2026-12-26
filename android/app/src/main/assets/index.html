@@ -70,6 +70,10 @@ footer{flex:none;display:flex;flex-direction:column}
 .row{display:flex;min-height:var(--l);padding:0 20px;gap:13px}
 .row .n{flex:1;font:inherit;padding-top:2px;height:var(--l);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row small{font:15px/38px Figtree;height:var(--l);color:var(--soft);white-space:nowrap}
+/* A long project name gives way to the task's name, down to a width that can still be read. */
+.row small{flex:none}.row:has(.of) .n{flex:1 1 auto;min-width:0}.row small.of{flex:0 99 auto;min-width:72px;max-width:36%;text-align:right;font-size:13px;overflow:hidden;text-overflow:ellipsis}.of+small::before{content:"·";margin:0 5px 0 -8px}
+/* An open task shows its whole name. */
+.row.whole:has(.n) .n{flex:1 1 0;white-space:normal;height:auto;margin-bottom:-2px}
 .tick{flex:none;width:48px;height:var(--l);margin:0 -13px;display:grid;place-items:center}
 .tick i{width:22px;height:22px;border:2px solid var(--lab);border-radius:6px;color:var(--paper);display:grid;place-items:center}.tick svg{width:14px;height:14px;stroke-width:4;opacity:0}
 .tick[aria-checked=true] i{background:var(--lab)}.tick[aria-checked=true] svg{opacity:1}.tick[aria-checked=true]+.n{text-decoration:line-through;color:var(--soft)}
@@ -270,9 +274,12 @@ function tickRow(name,on,tick,open,side){
   r.append(b,n);if(side)r.append(el('small','',side));return r;
 }
 const event=e=>{const r=tickRow(e.name,e.done,()=>post('attend',{event:e.id,day:e.day,done:!e.done}),()=>post('see',{id:e.id}),e.day===iso(new Date())?e.time:say(e.day));r.dataset.id=e.id;return r};
-function task(t,side=true,under=false){
+// On the page with all tasks, a task also says which project it is part of.
+function task(t,under=false,of=''){
   const r=tickRow(t.name,isDone(t),()=>post('finish',{task:t.id,done:!isDone(t)}),()=>{openTask=openTask===t.id?null:t.id;draw()});
-  if(under)r.classList.add('under');r.dataset.id=t.id;if(side&&dayOf(t)&&dayOf(t)!==iso(new Date()))r.append(el('small','',say(dayOf(t))));
+  if(under)r.classList.add('under');r.dataset.id=t.id;const day=dayOf(t)&&dayOf(t)!==iso(new Date())?say(dayOf(t)):'';
+  if(of)r.append(el('small','of',of));if(day)r.append(el('small','',day));
+  r.classList.toggle('whole',openTask===t.id);
   if(openTask!==t.id||isDone(t))return[r];
   const d=el('div','days'),set=day=>{openTask=null;post('add',{item:{kind:'due',task:t.id,day}})};
   if(!S.db.due||more.sub===t.id)return[r,...sub(t)];
@@ -284,8 +291,9 @@ function task(t,side=true,under=false){
 // Adding a sub-task, if the database has them.
 const sub=t=>!S.db.sub||t.parent?[]:more.sub===t.id?taskForm('New sub-task',(text,day)=>{more.sub=null;openTask=null;post('add',{item:{kind:'task',text,day,project:t.projects[0]||'',parent:t.id}})},'sub'):[link('Add a sub-task',()=>{more.sub=t.id;draw();$('sub')?.focus();post('keyboard')},'lk under')];
 // Sub-tasks stand under their task if it is in the same list.
-function tree(l){
-  const seen=new Set(),out=[],put=(t,under)=>{if(seen.has(t.id))return;seen.add(t.id);out.push(...task(t,true,under));l.filter(c=>c.parent===t.id).forEach(c=>put(c,true))};
+function tree(l,named=false){
+  const of=t=>named?S.projects.find(p=>t.projects.includes(p.id))?.name||'':'';
+  const seen=new Set(),out=[],put=(t,under,above='')=>{if(seen.has(t.id))return;seen.add(t.id);const n=of(t);out.push(...task(t,under,n===above?'':n));l.filter(c=>c.parent===t.id).forEach(c=>put(c,true,n))};
   l.filter(t=>!t.parent||!l.some(p=>p.id===t.parent)).forEach(t=>put(t,false));l.forEach(t=>put(t,false));return out;
 }
 const form=(ph,btn,fn,id='new')=>{const f=el('form','new'),i=el('input');i.placeholder=ph;i.maxLength=200;i.autocomplete='off';i.id=id;i.setAttribute('aria-label',ph);f.append(i,el('button','',btn));f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v){i.value='';i.blur();fn(v)}};return f};
@@ -333,8 +341,8 @@ const pages={
     if(!has)out.push(missing('tasks'));
     else{
       const all=open(), dated=all.filter(t=>dayOf(t)&&!late(t)).sort(byDay), over=all.filter(late).sort(byDay), none=all.filter(t=>!dayOf(t));
-      if(over.length)out.push(link(over.length+' overdue',()=>{more.late=!more.late;draw()},'hot'),...(more.late?tree(over):[]));
-      out.push(head('Tasks'),...tree(dated),...(none.length?more.none?tree(none):[link(none.length+' with no day',()=>{more.none=true;draw()})]:dated.length?[]:[plain('Nothing to do','','soft')]));
+      if(over.length)out.push(link(over.length+' overdue',()=>{more.late=!more.late;draw()},'hot'),...(more.late?tree(over,true):[]));
+      out.push(head('Tasks'),...tree(dated,true),...(none.length?more.none?tree(none,true):[link(none.length+' with no day',()=>{more.none=true;draw()})]:dated.length?[]:[plain('Nothing to do','','soft')]));
     }
     if(S.calendar||S.db.events)out.push(head('Events'),...(S.events.length?S.events.map(event):[plain('Nothing this week','','soft')]));
     else out.push(link('Show my events',()=>push('connect')));
