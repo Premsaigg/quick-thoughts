@@ -1,21 +1,48 @@
 <resources>
-<color name="cover">#1f4fd8</color>
-<color name="paper">#ffffff</color>
-<color name="rule">#d3ddf7</color>
 <color name="ink">#101b3c</color>
-<color name="lab">#1f4fd8</color>
 <color name="soft">#56618a</color>
 <color name="hot">#b3200c</color>
-<color name="dim">#b9caff</color>
 <color name="white">#ffffff</color>
-<color name="micbg">#1f4fd8</color>
 <color name="micfg">#ffffff</color>
-<color name="j">#ffc83d</color>
-<color name="t">#ff7a59</color>
-<color name="p">#a9e2c4</color>
-<color name="k">#b9ccff</color>
-<color name="jx">#3a2a00</color>
-<color name="tx">#3d0f02</color>
-<color name="px">#06351f</color>
-<color name="kx">#0f2560</color>
-<color name="icon_bg">#1f4fd8</color></resources>
+<color name="icon_bg">#1f4fd8</color>
+<!-- The first background; the app paints the chosen one over it. -->
+<color name="cover">#1f4fd8</color>
+<!-- The four backgrounds: Blue, Forest, Plum and Ink. -->
+<color name="cover0">#1f4fd8</color>
+<color name="rule0">#d3ddf7</color>
+<color name="lab0">#1f4fd8</color>
+<color name="dim0">#b9caff</color>
+<color name="paper0">#ffffff</color>
+<color name="cover1">#1c6647</color>
+<color name="rule1">#d2e3da</color>
+<color name="lab1">#1c6647</color>
+<color name="dim1">#b7d8c8</color>
+<color name="paper1">#ffffff</color>
+<color name="cover2">#6a2f8f</color>
+<color name="rule2">#e3d6ea</color>
+<color name="lab2">#6a2f8f</color>
+<color name="dim2">#dcc3ea</color>
+<color name="paper2">#ffffff</color>
+<color name="cover3">#2a3148</color>
+<color name="rule3">#d9dde6</color>
+<color name="lab3">#2a3148</color>
+<color name="dim3">#bcc5dc</color>
+<color name="paper3">#ffffff</color>
+<!-- The eight folder colours, as in index.html: Yellow, Coral, Mint, Sky, Pink, Lilac, Teal and Sand; x is the ink on each. -->
+<color name="c0">#ffc83d</color>
+<color name="x0">#3a2a00</color>
+<color name="c1">#ff7a59</color>
+<color name="x1">#3d0f02</color>
+<color name="c2">#a9e2c4</color>
+<color name="x2">#06351f</color>
+<color name="c3">#b9ccff</color>
+<color name="x3">#0f2560</color>
+<color name="c4">#ffb3cb</color>
+<color name="x4">#4a0d26</color>
+<color name="c5">#d7c3ff</color>
+<color name="x5">#2d1457</color>
+<color name="c6">#86d9d9</color>
+<color name="x6">#04343a</color>
+<color name="c7">#e9d9b9</color>
+<color name="x7">#3b2c0c</color>
+</resources>

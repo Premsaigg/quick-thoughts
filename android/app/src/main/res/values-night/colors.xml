@@ -1,16 +1,37 @@
 <resources>
-<color name="cover">#0a0e1e</color>
-<color name="paper">#141a30</color>
-<color name="rule">#28325a</color>
 <color name="ink">#e6ebff</color>
-<color name="lab">#9db5ff</color>
 <color name="soft">#97a2c8</color>
 <color name="hot">#ff8d75</color>
-<color name="dim">#8e9bc9</color>
-<color name="micbg">#9db5ff</color>
 <color name="micfg">#141a30</color>
-<color name="j">#d9a21f</color>
-<color name="t">#d9674a</color>
-<color name="p">#74b593</color>
-<color name="k">#8aa2e0</color>
+<color name="cover">#0a0e1e</color>
+<!-- The four backgrounds: Blue, Forest, Plum and Ink. -->
+<color name="cover0">#0a0e1e</color>
+<color name="rule0">#28325a</color>
+<color name="lab0">#9db5ff</color>
+<color name="dim0">#8e9bc9</color>
+<color name="paper0">#141a30</color>
+<color name="cover1">#07140e</color>
+<color name="rule1">#234034</color>
+<color name="lab1">#8fd3b0</color>
+<color name="dim1">#84b39c</color>
+<color name="paper1">#10211a</color>
+<color name="cover2">#150a1c</color>
+<color name="rule2">#432a54</color>
+<color name="lab2">#d3a6ee</color>
+<color name="dim2">#b08fc4</color>
+<color name="paper2">#23152d</color>
+<color name="cover3">#0b0d13</color>
+<color name="rule3">#2e3442</color>
+<color name="lab3">#aebbdc</color>
+<color name="dim3">#939db8</color>
+<color name="paper3">#171a22</color>
+<!-- The eight folder colours, as in index.html: Yellow, Coral, Mint, Sky, Pink, Lilac, Teal and Sand; x is the ink on each. -->
+<color name="c0">#d9a21f</color>
+<color name="c1">#d9674a</color>
+<color name="c2">#74b593</color>
+<color name="c3">#8aa2e0</color>
+<color name="c4">#d98aa3</color>
+<color name="c5">#ac93dc</color>
+<color name="c6">#5fabab</color>
+<color name="c7">#b8a578</color>
 </resources>

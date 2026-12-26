@@ -17,9 +17,9 @@ final class Notion {
 
   private final Http http;
   private final long pause;
-  private final JSONObject tasks, projects; // as Schema.use returns them; empty if none is chosen
-  Notion(Http h, JSONObject tasks, JSONObject projects) { this(h, tasks, projects, 1200); }
-  Notion(Http h, JSONObject tasks, JSONObject projects, long pause) { http = h; this.tasks = tasks; this.projects = projects; this.pause = pause; }
+  private final JSONObject tasks, projects, events; // as Schema.use returns them; empty if none is chosen
+  Notion(Http h, JSONObject tasks, JSONObject projects, JSONObject events) { this(h, tasks, projects, events, 1200); }
+  Notion(Http h, JSONObject tasks, JSONObject projects, JSONObject events, long pause) { http = h; this.tasks = tasks; this.projects = projects; this.events = events; this.pause = pause; }
 
   private JSONObject call(String method, String path, JSONObject body) throws IOException, Refused, JSONException {
     Http.Reply r = http.send(method, path, body == null ? null : body.toString());
@@ -116,7 +116,7 @@ final class Notion {
     String st = kind.equals("checkbox") ? value(page, tasks.getString("status")).optBoolean("checkbox") ? "Done" : "Not started" : option(page, tasks.getString("status"), kind);
     return o("id", page.getString("id"), "name", name.isEmpty() ? "Untitled" : name, "due", due == null ? "" : due.optString("start"),
         "status", st, "doing", Schema.has(tasks.optJSONArray("doing"), st), "priority", option(page, tasks.optString("priority"), tasks.optString("priorityKind")),
-        "projects", links(page, tasks.optString("project")), "parent", links(page, tasks.optString("parent")).optString(0));
+        "projects", links(page, tasks.optString("project")), "parent", links(page, tasks.optString("parent")).optString(0), "edited", page.optString("last_edited_time"));
   }
 
   /** Every project: {id, name, status, old, order}. */
@@ -125,16 +125,87 @@ final class Notion {
     for (JSONObject x : query(projects.getString("id"), null, null, 500)) {
       String name = plain(value(x, projects.getString("title")).optJSONArray("title")).trim(), kind = projects.optString("kind");
       String st = kind.equals("checkbox") ? value(x, projects.getString("status")).optBoolean("checkbox") ? "Done" : "Not started" : option(x, projects.optString("status"), kind);
-      if (!name.isEmpty()) out.put(project(x.getString("id"), name, st));
+      if (!name.isEmpty()) out.put(project(o("id", x.getString("id"), "name", name, "edited", x.optString("last_edited_time")), st));
     }
     return out;
   }
-  JSONObject project(String id, String name, String status) throws JSONException {
-    boolean old = Schema.old(projects, status);
+  /** Gives a project its status, and what follows from it: stage, old (folded away) and order. */
+  JSONObject project(JSONObject p, String status) throws JSONException { return project(projects, p, status); }
+  static JSONObject project(JSONObject use, JSONObject p, String status) throws JSONException {
+    boolean old = Schema.old(use, status);
     int at = 0;
-    JSONArray order = projects.optJSONArray("order");
+    JSONArray order = use.optJSONArray("order");
     for (int i = 0; order != null && i < order.length(); i++) if (order.getString(i).equals(status)) at = i;
-    return o("id", id, "name", name, "status", status, "old", old, "order", old ? 10 + at : Schema.has(projects.optJSONArray("doing"), status) ? 0 : 1);
+    String stage = Schema.stage(use, status);
+    return p.put("status", status).put("old", old).put("stage", stage).put("order", old ? 10 + at : stage.equals("active") ? 0 : 1);
+  }
+  /** When a task of each project was last finished, from the latest hundred: {project: time}. */
+  JSONObject finished() throws IOException, Refused, JSONException {
+    JSONObject to = new JSONObject();
+    if (tasks.optString("project").isEmpty() || tasks.getJSONArray("closed").length() == 0) return to;
+    String st = tasks.getString("status"), kind = tasks.getString("kind");
+    JSONArray any = new JSONArray(), closed = tasks.getJSONArray("closed");
+    if (kind.equals("checkbox")) any.put(o("property", st, "checkbox", o("equals", true)));
+    else for (int i = 0; i < closed.length(); i++) any.put(o("property", st, kind, o("equals", closed.getString(i))));
+    for (JSONObject p : query(tasks.getString("id"), o("or", any), a(o("timestamp", "last_edited_time", "direction", "descending")), 100)) {
+      JSONArray in = links(p, tasks.getString("project"));
+      for (int i = 0; i < in.length(); i++) if (!to.has(in.getString(i))) to.put(in.getString(i), p.optString("last_edited_time"));
+    }
+    return to;
+  }
+
+  /** Events of the coming weeks, those still running, and those whose sign-up is still open: {id, name, start, end, status, state, by}. */
+  JSONArray events(java.time.LocalDate today) throws IOException, Refused, JSONException {
+    String date = events.getString("date"), by = events.optString("by"), st = events.optString("status"), kind = events.optString("kind");
+    // Notion compares the first day of an event, so one that began up to a month ago is asked for too.
+    JSONObject soon = o("and", a(o("property", date, "date", o("on_or_after", today.minusDays(31).toString())), o("property", date, "date", o("on_or_before", today.plusDays(14).toString()))));
+    JSONObject f = by.isEmpty() ? soon : o("or", a(soon, o("property", by, "date", o("on_or_after", today.toString()))));
+    JSONArray out = new JSONArray();
+    for (JSONObject p : query(events.getString("id"), f, a(o("property", date, "direction", "ascending")), 300)) {
+      JSONObject d = value(p, date).optJSONObject("date"), r = value(p, by).optJSONObject("date");
+      String name = plain(value(p, events.getString("title")).optJSONArray("title")).trim();
+      String is = kind.equals("checkbox") ? value(p, st).optBoolean("checkbox") ? "Done" : "Not started" : kind.isEmpty() ? "" : option(p, st, kind);
+      out.put(o("id", p.getString("id"), "name", name.isEmpty() ? "Untitled" : name, "start", d == null ? "" : d.optString("start"), "end", d == null || d.isNull("end") ? "" : d.optString("end"),
+          "status", is, "state", Schema.event(events, is), "by", r == null ? "" : r.optString("start")));
+    }
+    return out;
+  }
+
+  /** Pages that may hold a daily brief: {id, name}. */
+  JSONArray briefs() throws IOException, Refused, JSONException {
+    JSONArray out = new JSONArray(), x = call("POST", "search", o("query", "brief", "filter", o("property", "object", "value", "page"), "page_size", 50)).getJSONArray("results");
+    for (int i = 0; i < x.length() && out.length() < 20; i++) {
+      JSONObject p = x.getJSONObject(i), props = p.optJSONObject("properties");
+      String name = "";
+      for (Iterator<String> k = props == null ? Collections.emptyIterator() : props.keys(); k.hasNext(); ) { JSONObject v = props.optJSONObject(k.next()); if (v != null && v.optString("type").equals("title")) name = plain(v.optJSONArray("title")).trim(); }
+      if (!p.optBoolean("in_trash") && name.toLowerCase(Locale.ROOT).contains("brief")) out.put(o("id", p.getString("id"), "name", name));
+    }
+    return out;
+  }
+  private static final Pattern PAGE = Pattern.compile("([0-9a-f]{8})-?([0-9a-f]{4})-?([0-9a-f]{4})-?([0-9a-f]{4})-?([0-9a-f]{12})(?:$|[?#])");
+  /** The text of a brief: {day, paras: [[{t, id}]]}. A run has an id if it links to a page. The first line can be the day, as 2026-12-26; else it is the day of the last change. */
+  JSONObject brief(String page, java.time.ZoneId z) throws IOException, Refused, JSONException {
+    JSONArray paras = new JSONArray();
+    String day = "", edited = "";
+    for (JSONObject b : children(page)) {
+      JSONObject body = b.optJSONObject(b.optString("type"));
+      JSONArray rich = body == null ? null : body.optJSONArray("rich_text"), runs = new JSONArray();
+      String all = plain(rich).trim();
+      if (all.isEmpty() || paras.length() >= 12) continue;
+      if (b.optString("last_edited_time").compareTo(edited) > 0) edited = b.optString("last_edited_time");
+      if (paras.length() == 0 && day.isEmpty() && all.matches("\\d{4}-\\d\\d-\\d\\d")) { day = all; continue; }
+      for (int i = 0; i < rich.length(); i++) {
+        JSONObject r = rich.getJSONObject(i), m = r.optJSONObject("mention"), an = r.optJSONObject("annotations"), run = o("t", r.optString("plain_text"));
+        java.util.regex.Matcher to = PAGE.matcher(r.isNull("href") ? "" : r.optString("href"));
+        if (m != null && m.optJSONObject("page") != null) run.put("id", m.getJSONObject("page").getString("id"));
+        else if (to.find()) run.put("id", String.join("-", to.group(1), to.group(2), to.group(3), to.group(4), to.group(5)));
+        else if (an != null && an.optBoolean("bold")) run.put("named", true); // the name of something without a page, such as an event on the phone's calendar
+        runs.put(run);
+      }
+      paras.put(runs);
+    }
+    if (day.isEmpty() && !edited.isEmpty()) day = java.time.Instant.parse(edited).atZone(z).toLocalDate().toString();
+    return o("day", day, "paras", paras);
   }
 
   private static Object status(JSONObject db, String to) throws JSONException {
@@ -142,6 +213,12 @@ final class Notion {
   }
   void setStatus(String task, String to) throws IOException, Refused, JSONException {
     call("PATCH", "pages/" + task, o("properties", o(tasks.getString("status"), status(tasks, to))));
+  }
+  void setStage(String project, String to) throws IOException, Refused, JSONException {
+    call("PATCH", "pages/" + project, o("properties", o(projects.getString("status"), status(projects, to))));
+  }
+  void setEvent(String event, String to) throws IOException, Refused, JSONException {
+    call("PATCH", "pages/" + event, o("properties", o(events.getString("status"), status(events, to))));
   }
   void setDue(String task, String day) throws IOException, Refused, JSONException {
     call("PATCH", "pages/" + task, o("properties", o(tasks.getString("due"), o("date", day.isEmpty() ? JSONObject.NULL : o("start", day)))));

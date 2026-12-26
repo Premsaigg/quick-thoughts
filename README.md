@@ -8,12 +8,16 @@ For example, you're walking home and think, "That book was really about patience
 
 If it's about your day, tap **Journal** and it joins today's daily note. If it's something to do, add it under **Today** and it goes to your task list in Notion.
 
-![Writing a thought, the same with the keyboard open, the Journal folder with its old entries, today's tasks, and the home screen widgets](docs/folders.png)
+![Writing a thought, the day as a short brief, tasks and events with checks, projects that need a look, and the home screen widgets](docs/today.png)
 
 - **Capture:** speak or type, then tap where it goes. You can correct or delete a note later.
 - **Folders:** swipe up to open the first folder and read what you saved from this phone. Swipe up again for the next one, and down to go back.
 - **Share:** share an article or some text from another app to Quick thoughts, and add your thought above the link, which stays in the note. Open a saved note and tap the share icon to send it to any app on your phone, as text or as a picture.
-- **Today:** see today's tasks and your next calendar event, tick tasks off, and add new ones with a due date.
+- **Today:** read the day as a short brief: what to do first, how the day runs and what to plan for. Tap a name in it to open that task, event or project. The app writes the brief from your lists, or shows one that Claude or anything else writes in Notion each morning.
+- **Tasks and events:** swipe up on Today for your tasks and the events of the coming week, from your phone's calendars and from Notion. Tick off both, and tap **+** to add a task with a due date.
+- **Projects:** swipe up again. Projects with no next task, or with nothing done for three weeks, come first under **Needs a look**. Open one to change its status, tick its tasks and add notes.
+- **Notifications:** a morning brief, a reminder the day before a sign-up closes, and an evening nudge if you wrote nothing. Each is off until you turn it on.
+- **Colours:** choose the background and a colour for each folder.
 - **Widgets:** do both from your home screen.
 - **Offline:** notes are kept on your phone until they can be sent.
 
@@ -53,7 +57,7 @@ It needs Obsidian on a computer. The app and Google Drive are free to use, and G
 
 ## How to set up Notion
 
-The app works with two databases, one for tasks and one for projects. You can use both, or only one. This is a good structure if you're starting fresh:
+The app works with a database for tasks, one for projects and one for events. You can use all of them, or only one. This is a good structure if you're starting fresh:
 
 **Tasks**
 
@@ -73,6 +77,17 @@ The app works with two databases, one for tasks and one for projects. You can us
 | Project name | Title | Yes | Shows it |
 | Status | Status: Planned, Active, Paused, Completed | No | Lists active projects first, and folds away paused and finished ones |
 
+**Events**
+
+| Property | Type | Needed | What the app does with it |
+| --- | --- | --- | --- |
+| Event name | Title | Yes | Shows it |
+| Date | Date, with a time or an end if it has one | Yes | Shows the event today or in the coming week |
+| Status | Status: Interested, Registered, Attended, Skipped | No | Shows events you go to, leaves out Interested and Skipped, and sets it to Attended when you tick the event off |
+| Register by | Date | No | Reminds you the day before, while the event is still on Interested |
+
+An event that is in Notion and in your phone's calendar, with the same name and day, shows once. The app never changes your phone's calendar: a tick on an event from there stays in the app.
+
 ```
 Projects                        Tasks
 └─ Paint the kitchen   ◄─────   ├─ Choose the colour
@@ -90,9 +105,21 @@ Keep them. The names above are only examples, and extra properties do no harm. T
 - **Due date** is a date, best with "due" or "deadline" in its name.
 - **Priority** is a select called priority, importance or urgency.
 - **Project** is any relation from tasks to the projects database.
+- **Events** need a date. Its status can use other words: the closed one that means attended, done or finished is set by a tick, and events on words like maybe or idea are left out.
+- **Register by** is a date with a word like register, RSVP, sign-up or deadline in its name.
 - **Sub-tasks** need a relation from tasks to themselves with "parent" in its name.
 
-If one database is plainly for tasks and one for projects, the app picks them. Otherwise you choose. If you have several dates or statuses, you can choose which one counts.
+If one database is plainly for tasks, one for projects and one for events, the app picks them. Otherwise you choose. If you have several dates or statuses, you can choose which one counts.
+
+### A brief written by Claude
+
+Without any setup, the app writes the brief from ready-made sentences. For one in better prose, let Claude, or anything else that can write to Notion, replace the text of one page each morning:
+
+1. Make a page called **Daily brief**, and give the app's key access to it.
+2. Schedule a daily task in Claude that has your Notion and calendar connectors, and ask it to replace the page's text. The first line is the date alone, such as `2026-12-31`. Two or three short paragraphs follow.
+3. In them, the name of a task, event or project is a link to its Notion page. The name of an event that is only in your calendar is in bold. The app makes both tappable, and crosses them out once they are done.
+
+The app shows the page only on the day in its first line. On any other day, it writes the brief itself.
 
 ## Set it up
 
@@ -113,6 +140,7 @@ Here is the whole setup in a minute:
 4. **App:** on your phone (Android 10 or later), download [quick-thoughts.apk](https://github.com/Premsaigg/quick-thoughts/raw/main/download/quick-thoughts.apk) and tap it. Android asks you to allow installs from your browser, since the app isn't in the Play Store. In **Today**, open the settings icon at the top left.
    - **Obsidian notes:** save the file in the captures folder itself, not in a subfolder.
    - **Folders:** give them the same names as your routes. You can have up to four. Hold and drag to change their order, and the first one opens first.
+   - **Calendar, colours and notifications:** all optional, in the same place.
    - **Notion:** create a connection in Notion with an API token that can read, update and insert content, and give it access to your databases. Paste the token, then choose the databases.
 
 You can use Obsidian without Notion, or Notion without Obsidian.
@@ -121,7 +149,7 @@ If notes take long to arrive, look at **Transfer files only over Wi-Fi** in the 
 
 ## Privacy
 
-The app has no server of its own and no third-party libraries. It talks directly only to Notion, with your own key, which is encrypted by the phone's secure store. Notes for Obsidian go through the Google Drive app on your phone. Speech is turned into text by the phone's own speech service.
+The app has no server of its own and no third-party libraries. It talks directly only to Notion, with your own key, which is encrypted by the phone's secure store. It reads your phone's calendars only if you allow it, and what it reads there never leaves the phone. Notes for Obsidian go through the Google Drive app on your phone. Speech is turned into text by the phone's own speech service.
 
 ## Build the app yourself
 

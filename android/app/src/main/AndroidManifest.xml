@@ -5,6 +5,10 @@
   <uses-permission android:name="android.permission.RECORD_AUDIO"/>
   <uses-permission android:name="android.permission.READ_CALENDAR"/>
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <!-- For the morning brief and the reminders to come on time. -->
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
   <uses-feature android:name="android.hardware.microphone" android:required="false"/>
   <queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>
   <application android:label="@string/app_name" android:icon="@drawable/icon" android:theme="@style/App"
@@ -25,6 +29,10 @@
     <receiver android:name=".Widgets$Today" android:exported="true" android:label="@string/w_today">
       <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today"/>
+    </receiver>
+    <!-- The notifications, and setting their times again after a restart, an update or a new time zone. -->
+    <receiver android:name=".Alerts" android:exported="false">
+      <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.intent.action.TIME_SET"/></intent-filter>
     </receiver>
     <!-- Taps inside the widgets. Not exported, so no other app can finish a task. -->
     <receiver android:name=".Widgets$Taps" android:exported="false"/>

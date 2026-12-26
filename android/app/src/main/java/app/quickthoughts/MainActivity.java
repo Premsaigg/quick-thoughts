@@ -1,7 +1,7 @@
 package app.quickthoughts;
 
 import android.Manifest;
-import android.app.Activity;
+import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -19,7 +19,8 @@ import org.json.*;
 
 /** Shows the page (assets/index.html) and does for it what a page can't: speech, files, permissions. */
 public final class MainActivity extends Activity {
-  private static final int FILE = 1, MIC = 2, CALENDAR = 3;
+  private static final int FILE = 1, MIC = 2, CALENDAR = 3, ALERTS = 4;
+  private static final String NO_ALERTS = "Allow notifications for Quick thoughts in your phone's settings.";
   private WebView web;
   private Core core;
   private SpeechRecognizer ear;
@@ -30,7 +31,6 @@ public final class MainActivity extends Activity {
     super.onCreate(b);
     core = Core.get(this);
     web = new WebView(this);
-    web.setBackgroundColor(getColor(R.color.cover));
     WebSettings w = web.getSettings();
     w.setJavaScriptEnabled(true);
     w.setDomStorageEnabled(true); // keeps the draft
@@ -45,8 +45,8 @@ public final class MainActivity extends Activity {
     web.addJavascriptInterface(this, "Native");
     // A plain root takes the keyboard's room; the page gets the bars as CSS values and paints behind them.
     android.widget.FrameLayout root = new android.widget.FrameLayout(this);
-    root.setBackgroundColor(getColor(R.color.cover));
     root.addView(web);
+    paint();
     setContentView(root);
     if (Build.VERSION.SDK_INT >= 30) {
       getWindow().setDecorFitsSystemWindows(false);
@@ -66,6 +66,23 @@ public final class MainActivity extends Activity {
     if (b == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) shared = sharedIn(getIntent());
     web.loadUrl("file:///android_asset/index.html");
     SyncJob.often(this);
+    Alerts.set(this);
+  }
+  /** The background that the person chose, behind the page and the bars. */
+  private void paint() {
+    int c = getColor(Widgets.COVER[core.colour("cover")]);
+    web.setBackgroundColor(c);
+    ((View) web.getParent()).setBackgroundColor(c);
+    getWindow().getDecorView().setBackgroundColor(c);
+    if (Build.VERSION.SDK_INT < 35) getWindow().setStatusBarColor(c);
+  }
+  static PendingIntent open(Context c, String go) {
+    return PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class).setData(Uri.parse("qt://open/" + go)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+  }
+  /** Opens an event where it lives: in Notion, or in the phone's calendar app. */
+  private void see(String id) {
+    Uri u = id.startsWith("cal-") ? ContentUris.withAppendedId(android.provider.CalendarContract.Events.CONTENT_URI, Long.parseLong(id.substring(4))) : Uri.parse("https://www.notion.so/" + id.replaceAll("[^0-9a-fA-F]", ""));
+    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException e) { say("This phone has no app that opens it."); }
   }
   private String insets = "";
 
@@ -82,6 +99,7 @@ public final class MainActivity extends Activity {
   private void open() {
     if (!ready) return;
     if (!shared.isEmpty()) { js("qt.shared(" + JSONObject.quote(shared) + ")"); shared = ""; go = ""; return; }
+    if (go.startsWith("event-")) { js("qt.open('tasks')"); see(go.substring(6)); go = ""; return; }
     js("qt.open(" + JSONObject.quote(go) + ")");
     if (go.equals("speak")) speak();
     go = "";
@@ -117,6 +135,15 @@ public final class MainActivity extends Activity {
         case "look" -> core.lookAgain();
         case "buttons" -> core.setButtons(m.getJSONArray("names"), m.optJSONArray("looks"));
         case "file" -> runOnUiThread(this::choose);
+        case "stage" -> core.stage(m.getString("project"), m.getString("stage"));
+        case "attend" -> core.attend(m.getString("event"), m.getString("day"), m.getBoolean("done"));
+        case "see" -> { String e = m.getString("id"); runOnUiThread(() -> see(e)); }
+        case "show" -> core.showCalendar(m.getString("calendar"), m.getBoolean("on"));
+        case "colours" -> { core.colours(m.getJSONObject("colours"), m.getJSONArray("looks")); runOnUiThread(this::paint); }
+        case "alert" -> {
+          core.alert(m.getString("what"), m.getString("at"));
+          if (!m.getString("at").isEmpty() && !Alerts.allowed(this)) runOnUiThread(() -> { if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ALERTS); else { core.message = NO_ALERTS; show(); } });
+        }
         case "calendar" -> runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, CALENDAR));
         case "speak" -> runOnUiThread(this::speak);
         case "stop" -> runOnUiThread(this::stop);
@@ -158,7 +185,8 @@ public final class MainActivity extends Activity {
   @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) {
     boolean yes = g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED;
     if (q == MIC) { if (yes) speak(); else say("Allow the microphone in your phone's settings to speak a note."); }
-    if (q == CALENDAR) { if (!yes) core.message = "Allow the calendar in your phone's settings to see your next event."; show(); Widgets.update(this); }
+    if (q == CALENDAR) { if (!yes) core.message = "Allow the calendar in your phone's settings to see your events."; show(); Widgets.update(this); }
+    if (q == ALERTS && !yes) { core.message = NO_ALERTS; show(); }
   }
 
   // ---- Speech ----

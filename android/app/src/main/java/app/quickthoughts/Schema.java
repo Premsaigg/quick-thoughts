@@ -5,12 +5,13 @@ import java.util.regex.Pattern;
 import org.json.*;
 
 /**
- * Finds out what a Notion database calls its status, due date, priority, project and parent task. Plain Java.
+ * Finds out what a Notion database calls its status, due date, priority, project and parent task, or an event's date and sign-up deadline. Plain Java.
  * A "base" is what the app keeps of a data source: {id, name, props: [{name, type, options: [{name, group}], first, to, limit}]}.
  */
 final class Schema {
   private static final Pattern CLOSED = Pattern.compile("\\b(done|completed?|finished|closed|shipped|dropped|cancell?ed|archived?)\\b", Pattern.CASE_INSENSITIVE),
-      RESTING = Pattern.compile("paused?|on hold|someday|dropped|cancell?ed|archived?", Pattern.CASE_INSENSITIVE), DOING = Pattern.compile("progress|doing|active|started", Pattern.CASE_INSENSITIVE);
+      RESTING = Pattern.compile("paused?|on hold|someday|dropped|cancell?ed|archived?", Pattern.CASE_INSENSITIVE), DOING = Pattern.compile("progress|doing|active|started", Pattern.CASE_INSENSITIVE),
+      MAYBE = Pattern.compile("\\b(interested|maybe|ideas?|wish ?list|tentative|consider(ing)?|to consider)\\b", Pattern.CASE_INSENSITIVE);
 
   static JSONObject o(Object... kv) throws JSONException { JSONObject j = new JSONObject(); for (int i = 0; i < kv.length; i += 2) j.put((String) kv[i], kv[i + 1]); return j; }
   private static List<JSONObject> each(JSONArray a) { List<JSONObject> l = new ArrayList<>(); for (int i = 0; a != null && i < a.length(); i++) l.add(a.optJSONObject(i)); return l; }
@@ -56,6 +57,8 @@ final class Schema {
         case "title" -> t.equals("title") ? 9 : 0;
         case "status" -> t.equals("status") ? 9 : t.equals("select") && like(n, "status|state|stage") && closes(p) ? 8 : t.equals("checkbox") ? like(n, "done|complete|finished") ? 7 : 1 : 0;
         case "due" -> !t.equals("date") ? 0 : like(n, "due|deadline") ? 9 : like(n, "\\b(do|when|date|day)\\b") ? 5 : 1;
+        case "date" -> !t.equals("date") ? 0 : like(n, DEADLINE) ? 0 : like(n, "\\b(event )?(date|when|day)\\b") ? 9 : 5;
+        case "by" -> t.equals("date") && like(n, DEADLINE) ? 9 : 0;
         case "priority" -> (t.equals("select") || t.equals("status")) && like(n, "priority|importance|urgency") ? 9 : 0;
         case "parent" -> !t.equals("relation") || !same(p.optString("to"), base.optString("id")) ? 0 : like(n, "parent") ? 9 : 0;
         default -> 0;
@@ -65,8 +68,10 @@ final class Schema {
     l.sort((a, b) -> b.optInt("score") - a.optInt("score"));
     return l;
   }
+  private static final String DEADLINE = "register|registration|rsvp|sign.?up|deadline|closes|\\bdue\\b|\\bby\\b";
   private static boolean closes(JSONObject p) { for (JSONObject x : each(p.optJSONArray("options"))) if (x.optString("group").equals("closed")) return true; return false; }
   static boolean forTasks(JSONObject base) { return !fit(base, "status").isEmpty(); }
+  static boolean forEvents(JSONObject base) { return !fit(base, "date").isEmpty(); }
 
   private static JSONObject chosen(JSONObject base, String part, String pick) {
     List<JSONObject> l = fit(base, part);
@@ -81,7 +86,7 @@ final class Schema {
     JSONObject st = chosen(base, "status", picks.optString("status"));
     JSONArray closed = group(st, "closed"), todo = group(st, "todo");
     String done = "", first = st == null ? "" : st.optString("first");
-    for (int i = 0; i < closed.length(); i++) if (like(closed.getString(i), "done|complete|finished") && done.isEmpty()) done = closed.getString(i);
+    for (int i = 0; i < closed.length(); i++) if (like(closed.getString(i), "done|complete|finished|attended|went") && done.isEmpty()) done = closed.getString(i);
     if (done.isEmpty() && closed.length() > 0) done = closed.getString(0);
     if (first.isEmpty() && todo.length() > 0) first = todo.getString(0);
     if (st != null && st.optString("type").equals("checkbox")) { done = "Done"; first = "Not started"; closed = new JSONArray().put(done); }
@@ -92,24 +97,47 @@ final class Schema {
     JSONObject pr = chosen(base, "priority", "");
     return o("id", base.getString("id"), "name", base.getString("name"), "title", name(chosen(base, "title", "")), "status", name(st), "kind", st == null ? "" : st.optString("type"),
         "closed", closed, "doing", group(st, "doing"), "order", order, "done", done, "first", first, "due", name(chosen(base, "due", picks.optString("due"))),
-        "priority", name(pr), "priorityKind", pr == null ? "" : pr.optString("type"), "project", project, "parent", name(chosen(base, "parent", "")));
+        "priority", name(pr), "priorityKind", pr == null ? "" : pr.optString("type"), "project", project, "parent", name(chosen(base, "parent", "")),
+        "date", name(chosen(base, "date", "")), "by", name(chosen(base, "by", "")), "stages", stages(st, done, first));
+  }
+
+  /** The four stages of a project, each with the status that the database has for it. One without a status is left out. */
+  private static JSONObject stages(JSONObject st, String done, String first) throws JSONException {
+    JSONObject to = new JSONObject();
+    if (st == null) return to;
+    if (st.optString("type").equals("checkbox")) return to.put("active", first).put("finished", done);
+    for (JSONObject x : each(st.optJSONArray("options"))) {
+      String n = x.optString("name"), g = x.optString("group"), k = g.equals("closed") ? "" : like(n, "paused?|on hold") ? "paused" : RESTING.matcher(n).find() ? "" : g.equals("doing") ? "active" : "planned";
+      if (!k.isEmpty() && (!to.has(k) || k.equals("planned") && n.equals(first))) to.put(k, n);
+    }
+    return done.isEmpty() ? to : to.put("finished", done);
+  }
+  /** Which of the four a status belongs to. */
+  static String stage(JSONObject use, String status) {
+    return has(use.optJSONArray("closed"), status) ? "finished" : RESTING.matcher(status).find() ? "paused" : has(use.optJSONArray("doing"), status) || use.optString("kind").equals("checkbox") ? "active" : "planned";
+  }
+  /** What a status says of an event: done, skip, maybe (not decided yet) or open. */
+  static String event(JSONObject use, String status) {
+    return status.isEmpty() ? "open" : status.equals(use.optString("done")) ? "done" : has(use.optJSONArray("closed"), status) ? "skip" : MAYBE.matcher(status).find() ? "maybe" : "open";
   }
 
   /** A paused or finished project is folded away. */
   static boolean old(JSONObject use, String status) { return has(use.optJSONArray("closed"), status) || RESTING.matcher(status).find(); }
   static boolean has(JSONArray a, String s) { for (int i = 0; a != null && i < a.length(); i++) if (a.optString(i).equals(s)) return true; return false; }
 
-  /** The database that is plainly meant for tasks or projects, or "" if a person has to say. */
-  static String guess(List<JSONObject> bases, boolean tasks) {
-    String exact = tasks ? "^\\W*(my |all )?(tasks?|to-?dos?|to do( list)?)\\W*$" : "^\\W*(my |all )?projects?\\W*$", near = tasks ? "\\btasks?\\b|to-?do" : "\\bprojects?\\b";
+  /** The database that is plainly meant for tasks, projects or events, or "" if a person has to say. */
+  static String guess(List<JSONObject> bases, String what) {
+    String exact = switch (what) { case "tasks" -> "^\\W*(my |all )?(tasks?|to-?dos?|to do( list)?)\\W*$"; case "events" -> "^\\W*(my |all )?events?\\W*$"; default -> "^\\W*(my |all )?projects?\\W*$"; },
+        near = switch (what) { case "tasks" -> "\\btasks?\\b|to-?do"; case "events" -> "\\bevents?\\b"; default -> "\\bprojects?\\b"; };
     for (String words : new String[]{exact, near}) {
       String id = ""; int n = 0;
-      for (JSONObject b : bases) if ((!tasks || forTasks(b)) && like(b.optString("name"), words)) { id = b.optString("id"); n++; }
+      for (JSONObject b : bases) if (fits(b, what) && like(b.optString("name"), words)) { id = b.optString("id"); n++; }
       if (n == 1) return id;
       if (n > 1) return "";
     }
     return "";
   }
+  static boolean fits(JSONObject base, String what) { return what.equals("tasks") ? forTasks(base) : !what.equals("events") || forEvents(base); }
 
   /** 0 is high. Unknown words stand between medium and low. */
   static int rank(String p) { return like(p, "urgent|immediate|critical|asap|highest|\\bp0\\b") ? -1 : like(p, "lowest|low|minor|\\bp[3-9]\\b") ? 3 : like(p, "high|\\bp1\\b") ? 0 : like(p, "medium|normal|\\bp2\\b") ? 1 : 2; }

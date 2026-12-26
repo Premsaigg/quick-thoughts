@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
-import java.util.List; import java.util.ArrayList; import java.util.Set; import java.util.HashSet; import java.util.Map; import java.util.HashMap; import java.util.Random; import java.util.Locale;
+import java.util.List; import java.util.Iterator; import java.util.ArrayList; import java.util.Set; import java.util.HashSet; import java.util.Map; import java.util.HashMap; import java.util.Random; import java.util.Locale;
 import java.util.concurrent.*;
 import javax.crypto.*;
 import javax.crypto.spec.GCMParameterSpec;
@@ -46,7 +46,8 @@ final class Core {
       s = new JSONObject();
     }
     try {
-      for (String k : new String[]{"queue", "entries", "tasks", "projects", "bases"}) if (!s.has(k)) s.put(k, new JSONArray());
+      for (String k : new String[]{"queue", "entries", "tasks", "projects", "bases", "events", "briefs", "away"}) if (!s.has(k)) s.put(k, new JSONArray());
+      for (String k : new String[]{"ticks", "finished", "alerts", "colours"}) if (!s.has(k)) s.put(k, new JSONObject());
       if (!s.has("buttons")) s.put("buttons", new JSONArray().put("Journal").put("Thought"));
       if (!s.has("picks")) s.put("picks", new JSONObject());
       // Up to version 1.5, the kind was the button's name.
@@ -67,7 +68,7 @@ final class Core {
 
   // ---- What a person does ----
 
-  /** kind: capture (with the name of its button as type), note, task, project, status or due. */
+  /** kind: capture (with the name of its button as type), note, task, project, status, due, stage (of a project) or event. */
   boolean add(JSONObject item) {
     boolean ok;
     synchronized (this) {
@@ -76,7 +77,7 @@ final class Core {
         item.put("id", at + "-" + Integer.toHexString(new Random().nextInt(0xffff))).put("at", at).put("state", "waiting");
         String kind = item.getString("kind");
         // A second change to the same thing replaces the first one if that is still waiting.
-        if (kind.equals("status") || kind.equals("due")) for (int i = list("queue").length() - 1; i >= 0; i--) {
+        if (kind.matches("status|due|stage|event")) for (int i = list("queue").length() - 1; i >= 0; i--) {
           JSONObject q = list("queue").getJSONObject(i);
           if (q.optString("kind").equals(kind) && q.optString("task").equals(item.optString("task")) && !q.optBoolean("tried")) list("queue").remove(i);
         }
@@ -84,7 +85,7 @@ final class Core {
         if (kind.equals("capture"))
           list("entries").put(new JSONObject().put("id", item.getString("id")).put("type", item.getString("type"))
               .put("created", LocalDateTime.ofInstant(Instant.ofEpochMilli(at), ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"))).put("text", item.getString("text")));
-        overlay(list("tasks"), item);
+        overlay(item);
       } catch (JSONException e) { throw new IllegalStateException(e); }
       ok = keep();
     }
@@ -131,9 +132,34 @@ final class Core {
         JSONObject t = by(list("tasks"), task);
         if (t == null || done == !t.optString("doneOn").isEmpty()) return;
         String was = t.optString("status");
-        to = done ? use(true).optString("done", "Done") : was.isEmpty() ? use(true).optString("first", "Not started") : was;
+        to = done ? use("tasks").optString("done", "Done") : was.isEmpty() ? use("tasks").optString("first", "Not started") : was;
       }
       add(new JSONObject().put("kind", "status").put("task", task).put("status", to).put("done", done));
+    } catch (JSONException e) { throw new IllegalStateException(e); }
+  }
+  /** Moves a project to one of the four stages, if its database has a status for it. */
+  void stage(String project, String stage) {
+    String to = use("projects").optJSONObject("stages") == null ? "" : use("projects").optJSONObject("stages").optString(stage);
+    if (!to.isEmpty()) try { add(new JSONObject().put("kind", "stage").put("task", project).put("status", to)); } catch (JSONException e) { throw new IllegalStateException(e); }
+  }
+  /** Ticks an event for one of its days. The last day of one in Notion also sets its status there; the phone's calendar is never changed. */
+  void attend(String id, String day, boolean done) {
+    try {
+      String to = "";
+      synchronized (this) {
+        JSONObject ticks = s.getJSONObject("ticks"), was = ticks.optJSONObject(id + "/" + day), e = by(list("events"), id), db = use("events");
+        boolean last = false;
+        for (JSONObject r : events()) if (r.optString("id").equals(id) && r.optString("day").equals(day)) last = r.optBoolean("last");
+        if (done) ticks.put(id + "/" + day, new JSONObject().put("was", e == null || e.optString("state").equals("done") ? "" : e.optString("status"))); else ticks.remove(id + "/" + day);
+        for (Iterator<String> k = ticks.keys(); k.hasNext(); ) if (k.next().replaceAll(".*/", "").compareTo(LocalDate.now().minusDays(60).toString()) < 0) k.remove();
+        if (e != null && last && !db.optString("status").isEmpty()) {
+          String before = was == null ? "" : was.optString("was");
+          if (before.isEmpty()) before = db.getJSONArray("doing").length() > 0 ? db.getJSONArray("doing").getString(0) : db.optString("first");
+          to = done ? db.optString("done") : before;
+        }
+        keep();
+      }
+      if (!to.isEmpty()) add(new JSONObject().put("kind", "event").put("task", id).put("status", to)); else tell();
     } catch (JSONException e) { throw new IllegalStateException(e); }
   }
   void retry(String id) {
@@ -149,14 +175,17 @@ final class Core {
     tell(); WORK.execute(this::refresh);
   }
 
-  /** Shows a waiting change in the task list before Notion has it. */
-  private static void overlay(JSONArray tasks, JSONObject i) throws JSONException {
+  /** Shows a waiting change in the lists before Notion has it. */
+  private void overlay(JSONObject i) throws JSONException {
+    JSONArray tasks = list("tasks");
     JSONObject t = by(tasks, i.optString("task"));
     switch (i.getString("kind")) {
       case "status" -> { if (t != null) t.put("doneOn", i.optBoolean("done", i.getString("status").equals("Done")) ? LocalDate.now().toString() : ""); }
       case "due" -> { if (t != null) t.put("due", i.getString("day")); }
       case "task" -> { if (by(tasks, "new-" + i.getString("id")) == null) tasks.put(new JSONObject().put("id", "new-" + i.getString("id")).put("name", i.getString("text")).put("due", i.optString("day")).put("status", "").put("priority", "").put("parent", i.optString("parent"))
           .put("projects", i.optString("project").isEmpty() ? new JSONArray() : new JSONArray().put(i.getString("project")))); }
+      case "stage" -> { JSONObject p = by(list("projects"), i.getString("task")); if (p != null) Notion.project(use("projects"), p, i.getString("status")); }
+      case "event" -> { JSONObject e = by(list("events"), i.getString("task")); if (e != null) e.put("status", i.getString("status")).put("state", Schema.event(use("events"), i.getString("status"))); }
       default -> { }
     }
   }
@@ -211,6 +240,8 @@ final class Core {
     String zone = ZoneId.systemDefault().getId();
     switch (i.getString("kind")) {
       case "status" -> n.setStatus(i.getString("task"), i.getString("status"));
+      case "stage" -> n.setStage(i.getString("task"), i.getString("status"));
+      case "event" -> n.setEvent(i.getString("task"), i.getString("status"));
       case "due" -> n.setDue(i.getString("task"), i.getString("day"));
       case "task" -> {
         String id = n.newTask(i.getString("text"), i.optString("day"), i.optString("project"), i.optString("parent"), at, again), was = "new-" + i.getString("id");
@@ -233,7 +264,7 @@ final class Core {
     }
   }
   private synchronized void addProject(String id, String name) throws JSONException {
-    if (by(list("projects"), id) == null) list("projects").put(new JSONObject().put("id", id).put("name", name).put("status", "").put("old", false).put("order", 1));
+    if (by(list("projects"), id) == null) list("projects").put(Notion.project(use("projects"), new JSONObject().put("id", id).put("name", name).put("edited", Instant.now().toString()), use("projects").optString("first")));
   }
   static String when(long at) {
     ZonedDateTime d = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault());
@@ -291,20 +322,22 @@ final class Core {
     refreshing = true; changed.run();
     try {
       if (!known()) { look(n); n = notion(); flush(); }
-      JSONArray t, p;
-      try { t = tasks(n); p = projects(n); }
+      Read r;
+      try { r = new Read(n); }
       catch (Notion.Refused e) {
         // A property may have a new name, or a database may be gone.
         if (e.status != 400 && e.status != 404) throw e;
-        look(n); n = notion(); t = tasks(n); p = projects(n);
+        look(n); n = notion(); r = new Read(n);
       }
+      JSONArray t = r.tasks;
       synchronized (this) {
         JSONArray old = list("tasks");
         String today = LocalDate.now().toString();
         // Tasks ticked today stay on show, crossed out, until tomorrow.
         for (int i = 0; i < old.length(); i++) { JSONObject o = old.getJSONObject(i); if (o.optString("doneOn").equals(today) && by(t, o.getString("id")) == null && !o.getString("id").startsWith("new-")) t.put(o); }
-        for (int i = 0; i < list("queue").length(); i++) overlay(t, list("queue").getJSONObject(i));
-        s.put("tasks", t).put("projects", p).put("read", System.currentTimeMillis());
+        s.put("tasks", t).put("projects", r.projects).put("events", r.events).put("finished", r.finished).put("read", System.currentTimeMillis());
+        if (r.brief == null) s.remove("brief"); else s.put("brief", r.brief);
+        for (int i = 0; i < list("queue").length(); i++) overlay(list("queue").getJSONObject(i));
         keep();
       }
       message = "";
@@ -313,46 +346,62 @@ final class Core {
     catch (JSONException e) { Log.w("QuickThoughts", e); message = "Notion's answer was not understood. Has a database changed?"; }
     finally { refreshing = false; tell(); }
   }
-  private JSONArray tasks(Notion n) throws IOException, Notion.Refused, JSONException { return use(true).has("id") ? n.tasks() : new JSONArray(); }
-  private JSONArray projects(Notion n) throws IOException, Notion.Refused, JSONException { return use(false).has("id") ? n.projects() : new JSONArray(); }
+  /** One reading of everything that the app shows from Notion. */
+  private final class Read {
+    final JSONArray tasks, projects, events; JSONObject finished = new JSONObject(), brief;
+    Read(Notion n) throws IOException, Notion.Refused, JSONException {
+      boolean t = use("tasks").has("id"), p = use("projects").has("id");
+      tasks = t ? n.tasks() : new JSONArray();
+      projects = p ? n.projects() : new JSONArray();
+      events = use("events").has("id") ? n.events(LocalDate.now()) : new JSONArray();
+      if (t && p) finished = n.finished();
+      String page; synchronized (Core.this) { page = s.optJSONObject("picks").optString("brief"); }
+      // Without its page, the app writes the brief itself.
+      if (!page.isEmpty()) try { brief = n.brief(page, ZoneId.systemDefault()); } catch (Notion.Refused e) { if (e.later || e.status == 401) throw e; }
+    }
+  }
 
   // ---- Which databases ----
 
-  /** Databases change, so the app looks again after a day. */
-  private synchronized boolean known() { return System.currentTimeMillis() - s.optLong("looked") < 24 * 3600 * 1000L; }
+  /** Databases change, so the app looks again after a day, and after an hour while there is no events database or brief yet. */
+  private synchronized boolean known() {
+    JSONObject p = s.optJSONObject("picks");
+    return s.optInt("schema") == 3 && System.currentTimeMillis() - s.optLong("looked") < (p.has("events") && p.has("brief") ? 24 : 1) * 3600 * 1000L;
+  }
   /** Asks Notion which databases the key can open. The first time, it picks the ones plainly meant. */
   private void look(Notion n) throws IOException, Notion.Refused, JSONException {
-    JSONArray b = n.bases();
+    JSONArray b = n.bases(), briefs = n.briefs();
     synchronized (this) {
-      s.put("bases", b);
+      s.put("bases", b).put("briefs", briefs).put("schema", 3);
       List<JSONObject> l = new ArrayList<>();
       for (int i = 0; i < b.length(); i++) l.add(b.getJSONObject(i));
       JSONObject picks = s.getJSONObject("picks");
-      for (String k : new String[]{"tasks", "projects"}) if (!picks.has(k) || !picks.getString(k).isEmpty() && by(b, picks.getString(k)) == null) {
-        String id = Schema.guess(l, k.equals("tasks"));
+      for (String k : new String[]{"tasks", "projects", "events"}) if (!picks.has(k) || !picks.getString(k).isEmpty() && by(b, picks.getString(k)) == null) {
+        String id = Schema.guess(l, k);
         if (id.isEmpty()) picks.remove(k); else picks.put(k, id);
       }
+      if (!picks.has("brief")) for (int i = 0; i < briefs.length(); i++) if (briefs.getJSONObject(i).getString("name").toLowerCase(Locale.ROOT).matches("\\W*daily brief\\W*")) { picks.put("brief", briefs.getJSONObject(i).getString("id")); break; }
       s.put("looked", System.currentTimeMillis());
       keep();
     }
   }
-  /** What the app uses of the chosen database for tasks or projects. Empty if none is chosen. */
-  private synchronized JSONObject use(boolean tasks) {
-    JSONObject picks = s.optJSONObject("picks"), b = by(list("bases"), picks.optString(tasks ? "tasks" : "projects"));
-    try { return b == null ? new JSONObject() : Schema.use(b, picks.optString("projects"), tasks ? picks : new JSONObject()); } catch (JSONException e) { throw new IllegalStateException(e); }
+  /** What the app uses of the chosen database for tasks, projects or events. Empty if none is chosen. */
+  private synchronized JSONObject use(String what) {
+    JSONObject picks = s.optJSONObject("picks"), b = by(list("bases"), picks.optString(what));
+    try { return b == null ? new JSONObject() : Schema.use(b, picks.optString("projects"), what.equals("tasks") ? picks : new JSONObject()); } catch (JSONException e) { throw new IllegalStateException(e); }
   }
   /** Whether the database that a waiting change needs is known. */
   private boolean ready(JSONObject q) {
-    return switch (q.optString("kind")) { case "task", "status", "due" -> use(true).has("id"); case "project" -> use(false).has("id"); case "note" -> !q.optString("project").isEmpty() || use(false).has("id"); default -> true; };
+    return switch (q.optString("kind")) { case "task", "status", "due" -> use("tasks").has("id"); case "project", "stage" -> use("projects").has("id"); case "event" -> use("events").has("id"); case "note" -> !q.optString("project").isEmpty() || use("projects").has("id"); default -> true; };
   }
-  boolean choosing() { synchronized (this) { return s.has("looked") && !use(true).has("id"); } }
-  /** what: tasks or projects, with a database's id or "" for none; or status or due, with a property's name. */
+  boolean choosing() { synchronized (this) { return s.has("looked") && !use("tasks").has("id"); } }
+  /** what: tasks, projects, events or brief, with an id or "" for none; or status or due, with a property's name. */
   void pick(String what, String value) {
     synchronized (this) {
       try {
         JSONObject p = s.getJSONObject("picks").put(what, value);
         if (what.equals("tasks")) { p.remove("status"); p.remove("due"); }
-        if (what.equals("projects")) s.put("projects", new JSONArray()); else s.put("tasks", new JSONArray());
+        if (what.equals("brief")) s.remove("brief"); else s.put(what.matches("projects|events") ? what : "tasks", new JSONArray());
         keep();
       } catch (JSONException e) { throw new IllegalStateException(e); }
     }
@@ -360,15 +409,17 @@ final class Core {
   }
   void lookAgain() { WORK.execute(() -> { synchronized (this) { s.remove("looked"); } refresh(); }); }
   private JSONObject choices() throws JSONException {
-    JSONObject t = use(true), p = use(false), r = new JSONObject().put("looked", s.has("looked")).put("sub", !t.optString("parent").isEmpty()).put("due", !t.optString("due").isEmpty());
+    JSONObject t = use("tasks"), p = use("projects"), r = new JSONObject().put("looked", s.has("looked")).put("sub", !t.optString("parent").isEmpty()).put("due", !t.optString("due").isEmpty());
     JSONArray all = new JSONArray(), parts = new JSONArray();
-    for (int i = 0; i < list("bases").length(); i++) { JSONObject b = list("bases").getJSONObject(i); all.put(new JSONObject().put("id", b.getString("id")).put("name", b.getString("name")).put("tasks", Schema.forTasks(b))); }
+    for (int i = 0; i < list("bases").length(); i++) { JSONObject b = list("bases").getJSONObject(i); all.put(new JSONObject().put("id", b.getString("id")).put("name", b.getString("name")).put("tasks", Schema.forTasks(b)).put("events", Schema.forEvents(b))); }
     if (t.has("id")) for (String part : new String[]{"status", "due"}) {
       JSONArray names = new JSONArray();
       for (JSONObject x : Schema.fit(by(list("bases"), t.getString("id")), part)) names.put(x.getString("name"));
       if (names.length() > 1) parts.put(new JSONObject().put("part", part).put("value", t.optString(part)).put("options", names));
     }
-    return r.put("all", all).put("parts", parts).put("tasks", t.optString("name")).put("projects", p.optString("name"));
+    JSONObject brief = by(list("briefs"), s.getJSONObject("picks").optString("brief"));
+    return r.put("all", all).put("parts", parts).put("tasks", t.optString("name")).put("projects", p.optString("name")).put("events", use("events").optString("name"))
+        .put("briefs", list("briefs")).put("brief", brief == null ? "" : brief.optString("name")).put("stages", p.has("stages") ? p.get("stages") : new JSONObject());
   }
 
   // ---- The capture buttons ----
@@ -376,13 +427,13 @@ final class Core {
   synchronized List<String> buttons() { List<String> l = new ArrayList<>(); for (int i = 0; i < list("buttons").length(); i++) l.add(list("buttons").optString(i)); return l; }
   /** An entry's type is its button's name in small letters. */
   private String button(String type) { for (String b : buttons()) if (b.toLowerCase(Locale.ROOT).equals(type)) return b; return type.isEmpty() ? type : type.substring(0, 1).toUpperCase(Locale.ROOT) + type.substring(1); }
-  /** A colour for each button, 0 to 3. It stays with the button when the order changes. */
+  /** A colour for each button, 0 to 7. It stays with the button when the order changes. */
   synchronized List<Integer> looks() { return looks(s.optJSONArray("looks"), list("buttons").length()); }
   private static List<Integer> looks(JSONArray from, int n) {
     List<Integer> l = new ArrayList<>();
     for (int i = 0; i < n; i++) {
       int c = from == null ? i : from.optInt(i, -1);
-      if (c < 0 || c > 3 || l.contains(c)) for (c = 0; l.contains(c); ) c++;
+      if (c < 0 || c > 7 || l.contains(c)) for (c = 0; l.contains(c); ) c++;
       l.add(c);
     }
     return l;
@@ -395,6 +446,29 @@ final class Core {
     tell();
   }
 
+  /** What a person chose on the Colours page: cover (0 to 3), tasks and projects (0 to 7). */
+  synchronized int colour(String of) { return s.optJSONObject("colours").optInt(of, switch (of) { case "tasks" -> 3; case "projects" -> 2; default -> 0; }); }
+  void colours(JSONObject c, JSONArray looks) {
+    synchronized (this) {
+      try { s.put("colours", new JSONObject().put("cover", c.optInt("cover") & 3).put("tasks", c.optInt("tasks", 3) & 7).put("projects", c.optInt("projects", 2) & 7)).put("looks", new JSONArray(looks(looks, list("buttons").length()))); } catch (JSONException e) { throw new IllegalStateException(e); }
+      keep();
+    }
+    tell();
+  }
+
+  // ---- Notifications ----
+
+  /** When each one comes, as 07:00, or "" while it is off: brief, closing or nudge. */
+  synchronized String alert(String what) { return s.optJSONObject("alerts").optString(what); }
+  void alert(String what, String at) {
+    synchronized (this) { try { s.getJSONObject("alerts").put(what, at.matches("\\d\\d:\\d\\d") ? at : ""); } catch (JSONException e) { throw new IllegalStateException(e); } keep(); }
+    Alerts.set(ctx); tell();
+  }
+  /** Whether nothing was written since midnight. */
+  synchronized boolean quiet() { JSONArray e = list("entries"); for (int i = 0; i < e.length(); i++) if (e.optJSONObject(i).optString("created").startsWith(LocalDate.now().toString())) return false; return true; }
+  /** Events whose sign-up closes tomorrow. */
+  synchronized List<JSONObject> closing() { LocalDate d = LocalDate.now().plusDays(1); return Day.closing(list("events"), d, d, ZoneId.systemDefault()); }
+
   JSONObject notes(String project) {
     JSONObject r = new JSONObject();
     try {
@@ -405,20 +479,49 @@ final class Core {
     return r;
   }
 
-  /** The next event left today, from the phone's own calendar. */
-  JSONObject event() {
-    if (!calendar()) return null;
-    long now = System.currentTimeMillis(), end = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
-    Uri.Builder u = CalendarContract.Instances.CONTENT_URI.buildUpon();
-    ContentUris.appendId(u, now); ContentUris.appendId(u, end - 1);
-    String where = "visible=1 AND allDay=0 AND begin>=" + now + " AND begin<" + end + " AND eventStatus IS NOT 2 AND selfAttendeeStatus IS NOT 2";
-    try (Cursor c = ctx.getContentResolver().query(u.build(), new String[]{"title", "begin"}, where, null, "begin ASC")) {
-      if (c == null || !c.moveToFirst()) return null;
-      String t = c.getString(0);
-      ZonedDateTime d = Instant.ofEpochMilli(c.getLong(1)).atZone(ZoneId.systemDefault());
-      return new JSONObject().put("name", t == null || t.isEmpty() ? "Busy" : t).put("time", d.format(DateTimeFormatter.ofPattern("h:mm ", Locale.ENGLISH)) + (d.getHour() < 12 ? "am" : "pm"));
-    } catch (Exception e) { Log.w("QuickThoughts", e); return null; }
+  // ---- Events ----
+
+  /** The phone's own calendars: {id, name, account, on}. */
+  private JSONArray calendars() {
+    JSONArray to = new JSONArray();
+    if (!calendar()) return to;
+    try (Cursor c = ctx.getContentResolver().query(CalendarContract.Calendars.CONTENT_URI, new String[]{"_id", "calendar_displayName", "account_name"}, "visible=1", null, "account_name ASC, calendar_displayName ASC")) {
+      while (c != null && c.moveToNext()) { String id = c.getString(0); to.put(new JSONObject().put("id", id).put("name", c.getString(1)).put("account", c.getString(2)).put("on", !Schema.has(list("away"), id))); }
+    } catch (Exception e) { Log.w("QuickThoughts", e); }
+    return to;
   }
+  void showCalendar(String id, boolean on) {
+    synchronized (this) {
+      JSONArray away = new JSONArray();
+      for (int i = 0; i < list("away").length(); i++) if (!list("away").optString(i).equals(id)) away.put(list("away").optString(i));
+      if (!on) away.put(id);
+      try { s.put("away", away); } catch (JSONException e) { throw new IllegalStateException(e); }
+      keep();
+    }
+    tell();
+  }
+  /** What the phone's calendars have from today to a week ahead. */
+  private JSONArray phone() {
+    JSONArray to = new JSONArray();
+    if (!calendar()) return to;
+    ZoneId z = ZoneId.systemDefault();
+    long begin = LocalDate.now().atStartOfDay(z).toInstant().toEpochMilli(), end = LocalDate.now().plusDays(Day.AHEAD + 1).atStartOfDay(z).toInstant().toEpochMilli() - 1;
+    Uri.Builder u = CalendarContract.Instances.CONTENT_URI.buildUpon();
+    ContentUris.appendId(u, begin); ContentUris.appendId(u, end);
+    String where = "visible=1 AND eventStatus IS NOT 2 AND selfAttendeeStatus IS NOT 2";
+    try (Cursor c = ctx.getContentResolver().query(u.build(), new String[]{"event_id", "title", "begin", "end", "allDay", "calendar_id"}, where, null, "begin ASC")) {
+      while (c != null && c.moveToNext()) {
+        if (Schema.has(list("away"), c.getString(5))) continue;
+        String t = c.getString(1);
+        to.put(new JSONObject().put("event", c.getString(0)).put("name", t == null || t.isEmpty() ? "Busy" : t).put("begin", c.getLong(2)).put("end", c.getLong(3)).put("allDay", c.getInt(4) == 1));
+      }
+    } catch (Exception e) { Log.w("QuickThoughts", e); }
+    return to;
+  }
+  /** What stands under Events. */
+  synchronized List<JSONObject> events() { return Day.events(list("events"), phone(), s.optJSONObject("ticks"), LocalDate.now(), ZoneId.systemDefault()); }
+  /** The next event left today that has a time. */
+  JSONObject event() { return Day.next(events(), LocalDate.now(), System.currentTimeMillis()); }
   boolean calendar() { return ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED; }
   boolean connected() { synchronized (this) { return s.has("key"); } }
   List<JSONObject> today(int max) {
@@ -432,19 +535,34 @@ final class Core {
   }
   int overdue() { synchronized (this) { return Day.overdue(list("tasks"), LocalDate.now(), ZoneId.systemDefault()); } }
 
+  /** The projects, each with the reason why it needs a look. */
+  private List<JSONObject> projects() throws JSONException {
+    List<JSONObject> l = new ArrayList<>();
+    boolean linked = !use("tasks").optString("project").isEmpty();
+    for (int i = 0; i < list("projects").length(); i++) { JSONObject p = new JSONObject(list("projects").getJSONObject(i).toString()); l.add(p.put("look", Day.look(p, list("tasks"), linked, s.getJSONObject("finished"), Instant.now()))); }
+    return l;
+  }
+  /** Today's brief from Notion, or else the app's own: {paras, own}. */
+  synchronized JSONObject brief() {
+    try {
+      JSONObject b = s.optJSONObject("brief");
+      if (b != null && b.optString("day").equals(LocalDate.now().toString()) && b.getJSONArray("paras").length() > 0) return new JSONObject().put("paras", b.get("paras")).put("own", false);
+      return new JSONObject().put("own", true).put("paras", Brief.write(list("tasks"), events(), list("events"), projects(), LocalDate.now(), ZoneId.systemDefault()));
+    } catch (JSONException e) { throw new IllegalStateException(e); }
+  }
+
   /** What the page shows. The Notion key is never in it. */
   String view() {
-    JSONObject ev = event();
     synchronized (this) {
       try {
-        JSONArray ids = new JSONArray(), q = new JSONArray(), recent = new JSONArray(), e = list("entries");
+        JSONArray q = new JSONArray(), recent = new JSONArray(), e = list("entries");
         // The last 50 of each folder.
         Map<String, Integer> shown = new HashMap<>();
         for (int i = e.length() - 1; i >= 0 && recent.length() < 250; i--) if (shown.merge(e.getJSONObject(i).optString("type"), 1, Integer::sum) <= 50) recent.put(e.get(i));
-        for (JSONObject t : Day.tasks(list("tasks"), LocalDate.now(), ZoneId.systemDefault(), 3)) ids.put(t.getString("id"));
         for (int i = 0; i < list("queue").length(); i++) q.put(list("queue").get(i));
-        return new JSONObject().put("buttons", list("buttons")).put("looks", new JSONArray(looks())).put("db", choices()).put("queue", q).put("recent", recent).put("tasks", list("tasks")).put("projects", list("projects")).put("today", ids).put("overdue", Day.overdue(list("tasks"), LocalDate.now(), ZoneId.systemDefault()))
-            .put("event", ev == null ? JSONObject.NULL : ev).put("inbox", !s.optString("inbox").isEmpty()).put("notion", s.has("key")).put("calendar", calendar())
+        return new JSONObject().put("buttons", list("buttons")).put("looks", new JSONArray(looks())).put("db", choices()).put("queue", q).put("recent", recent).put("tasks", list("tasks")).put("projects", new JSONArray(projects()))
+            .put("events", new JSONArray(events())).put("others", list("events")).put("brief", brief()).put("calendars", calendars()).put("alerts", s.get("alerts"))
+            .put("colours", new JSONObject().put("cover", colour("cover")).put("tasks", colour("tasks")).put("projects", colour("projects"))).put("inbox", !s.optString("inbox").isEmpty()).put("notion", s.has("key")).put("calendar", calendar())
             .put("message", message).put("saved", saved).put("refreshing", refreshing).put("read", s.optLong("read")).toString();
       } catch (JSONException e) { throw new IllegalStateException(e); }
     }
@@ -455,7 +573,7 @@ final class Core {
   /** Null if the key works; else what is wrong. */
   String setKey(String key) {
     try {
-      JSONArray b = new Notion(Http.notion(key), new JSONObject(), new JSONObject()).bases();
+      JSONArray b = new Notion(Http.notion(key), new JSONObject(), new JSONObject(), new JSONObject()).bases();
       if (b.length() == 0) return "The key works, but it can't open a database yet. Give it access to yours in Notion.";
       Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
       c.init(Cipher.ENCRYPT_MODE, secret());
@@ -466,7 +584,7 @@ final class Core {
     catch (IOException e) { return "Could not reach Notion."; }
     catch (Exception e) { Log.w("QuickThoughts", "The key could not be stored"); return "Your phone could not store the key."; }
   }
-  void forgetKey() { synchronized (this) { s.remove("key"); keep(); } tell(); }
+  void forgetKey() { synchronized (this) { s.remove("key"); s.remove("brief"); keep(); } tell(); }
   private Notion notion() {
     String v;
     synchronized (this) { v = s.optString("key"); }
@@ -475,7 +593,7 @@ final class Core {
       String[] p = v.split(":");
       Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
       c.init(Cipher.DECRYPT_MODE, secret(), new GCMParameterSpec(128, Base64.decode(p[0], 0)));
-      return new Notion(Http.notion(new String(c.doFinal(Base64.decode(p[1], 0)), StandardCharsets.UTF_8)), use(true), use(false));
+      return new Notion(Http.notion(new String(c.doFinal(Base64.decode(p[1], 0)), StandardCharsets.UTF_8)), use("tasks"), use("projects"), use("events"));
     } catch (Exception e) { message = "Connect Notion again."; forgetKey(); return null; }
   }
   private static SecretKey secret() throws Exception {
