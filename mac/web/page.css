@@ -17,18 +17,18 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 #line:focus-visible{outline:none}
 
 /* The shape that hangs from the notch */
-#n{position:absolute;top:0;left:50%;transform:translateX(-50%);transition:width .2s cubic-bezier(.2,.8,.2,1),height .2s cubic-bezier(.2,.8,.2,1);--t:#000}
+#n{position:absolute;top:0;left:50%;transform:translateX(-50%);transition:width .28s cubic-bezier(.2,.9,.25,1),height .28s cubic-bezier(.2,.9,.25,1);--t:#000}
 #n.open{--t:var(--top)}
 #n::before,#n::after{content:"";position:absolute;top:0;width:10px;height:10px;background:radial-gradient(circle at 0 100%,transparent 9.6px,var(--t) 10px)}#n::before{left:-10px}#n::after{right:-10px;transform:scaleX(-1)}
 #n.bare::before,#n.bare::after{display:none}
-#clip{position:absolute;inset:0;overflow:hidden;background:var(--t);border-radius:0 0 12px 12px}
+#clip{position:absolute;inset:0;overflow:hidden;background:var(--t);border-radius:0 0 12px 12px;transition:background-color .15s,border-radius .28s,box-shadow .28s}
 #n.open #clip{border-radius:0 0 26px 26px;box-shadow:0 14px 34px #0007}
 #strip{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 14px;font-weight:500;font-size:12.5px;color:#eef1ff}
-#n.open #strip{display:none}
+#strip{animation:in .16s .08s both}@keyframes in{from{opacity:0}}#n.open #strip{display:none}
 #strip>span{display:flex;gap:7px;align-items:center;min-width:0;max-width:calc((100% - var(--nw,0px))/2 - 8px)}#strip .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#right{color:#a9b3d6}#right button{padding:4px 2px;margin:-4px 0}#strip svg{width:14px;height:14px}
 .dot{width:8px;height:8px;border-radius:50%;flex:none}
-#open{position:absolute;top:0;left:50%;transform:translateX(-50%);opacity:0;pointer-events:none}
-#n.open #open{opacity:1;pointer-events:auto;transition:opacity .16s .04s}
+#open{position:absolute;top:0;left:50%;transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .1s}
+#n.open #open{opacity:1;pointer-events:auto;transition:opacity .14s}
 #top{position:relative;height:var(--th,34px);display:flex;justify-content:flex-end;align-items:center;gap:4px;padding:0 10px;color:#c9d6ff}#top[hidden]{display:none}
 #cut{position:absolute;top:0;left:50%;transform:translateX(-50%);width:var(--nw,0px);height:var(--nh,0px);background:#000;border-radius:0 0 10px 10px}
 #tabs{margin-right:auto;display:flex;gap:4px}#tabs button{font-size:13px;font-weight:500;padding:4px 6px}#tabs button span{border-bottom:2px solid transparent;padding-bottom:2px}#top #tabs [aria-pressed=true]{background:none}#tabs [aria-pressed=true] span{border-color:#fff}
@@ -44,6 +44,9 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 #ln .pl{margin-top:8px;height:24px;flex:none;max-width:190px;overflow:hidden;text-overflow:ellipsis;display:block;line-height:24px}#mic{color:var(--s);height:40px;padding:0 2px;flex:none}#mic.on{color:var(--hot)}
 .side #ln .pl{margin:0;height:19px;line-height:19px;font-size:12px;padding:0 8px;max-width:140px}.side #mic{height:25px;color:#ffffffd0}.side #mic.on{color:#ff8d75}
 .side #line{height:25px!important;padding:3.5px 0;line-height:18px;caret-color:#fff;overflow:hidden}.side #line::placeholder{color:#ffffffb8}
+/* A click on it gives it the whole notch. */
+.tall #ln{font-size:18px;padding:4px 16px}.tall #line{line-height:26px;max-height:244px}.tall #mic svg{width:20px;height:20px}
+.cd.as{margin-top:8px;padding:4px 0}
 #places{display:flex;gap:4px;align-items:center;padding:8px 2px 0;white-space:nowrap}#hint{margin-left:auto;color:var(--s);font-size:12px;padding-right:4px}
 .pl{height:26px;border-radius:13px;padding:0 9px;display:flex;align-items:center;gap:6px;font-weight:500;font-size:12.5px;color:var(--s);white-space:nowrap}.pl kbd{font:600 12px -apple-system,Inter,sans-serif}
 .pl.on{background:var(--c,var(--a));color:var(--x,var(--on))}.pl.on kbd{color:inherit!important}

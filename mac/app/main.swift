@@ -83,7 +83,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
     let panel = Panel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     var web: Web!
     var open = false, asking = 0, inside = false, ready = false
-    var shape = NSSize(width: 200, height: 32), seen = NSSize(width: 176, height: 32), middle = NSPoint.zero, watch: Timer?
+    var room = NSSize(width: 1000, height: 640), seen = NSSize(width: 176, height: 32), middle = NSPoint.zero, watch: Timer?
     let files = DispatchQueue(label: "files"), store = Store(), days = Days(), voice = Voice(), keys = Keys()
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -150,22 +150,25 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         place()
         tell("screen({nw:\(nw),nh:\(nh),w:\(s.frame.width),h:\(s.frame.height),real:\(real)})")
     }
+    /// The window always has room for the open shape. A window that changed its size with it would stop the page for a moment.
     func place() {
-        panel.setFrame(NSRect(x: (middle.x - shape.width / 2).rounded(), y: middle.y - shape.height, width: shape.width, height: shape.height), display: true)
+        room = NSSize(width: max(room.width, seen.width + 96), height: max(room.height, seen.height + 60))
+        let f = NSRect(x: (middle.x - room.width / 2).rounded(), y: middle.y - room.height, width: room.width, height: room.height)
+        if panel.frame != f { panel.setFrame(f, display: true) }
         mouse()
     }
-    /// The mouse on the shape, or gone from it. Outside the open shape, the window lets every click through.
+    /// The mouse on the shape, or gone from it. Outside the shape, the window lets every click through.
     func mouse() {
-        if asking > 0 { return } // a question of macOS stands in front
+        if asking > 0 { panel.ignoresMouseEvents = true; return } // a question of macOS stands in front
         let slack = inside ? 8.0 : 2.0
         let on = NSRect(x: middle.x - seen.width / 2, y: middle.y - seen.height, width: seen.width, height: seen.height + 4).insetBy(dx: -slack, dy: -slack).contains(NSEvent.mouseLocation)
-        let through = open && !on
-        if panel.ignoresMouseEvents != through || !solid { panel.ignoresMouseEvents = through; solid = true }
+        if panel.ignoresMouseEvents == on || !solid { panel.ignoresMouseEvents = !on; solid = true }
         if on != inside { inside = on; tell("hover(\(on))") }
-        // Some moves are never reported, as when a menu is open.
-        if (open || inside) != (watch != nil) {
+        // Some moves are never reported, as when a menu is open or something is dragged here.
+        let follow = open || inside || NSEvent.pressedMouseButtons != 0
+        if follow != (watch != nil) {
             watch?.invalidate()
-            watch = open || inside ? Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.mouse() } : nil
+            watch = follow ? Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.mouse() } : nil
         }
     }
     /// Said once, even to say no: then macOS gives the window every click on it, on its clear parts too.
@@ -182,11 +185,12 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         open = on
         defer { mouse() }
         if on { panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(web) }
-        else if panel.isKeyWindow {
+        else if panel.isKeyWindow { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [self] in // once the shape is small again, since the window is gone for a moment
+            if open || !panel.isKeyWindow { return }
             // This gives the keyboard back to the app in use. After a dialog this app is in front itself, and has to step back.
             if NSWorkspace.shared.frontmostApplication == .current { NSApp.hide(nil); NSApp.unhideWithoutActivation() }
             panel.orderOut(nil); panel.orderFrontRegardless()
-        }
+        } }
     }
 
     // ---- What the page asks for ----
@@ -223,8 +227,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
             reply(true, nil)
         case "focus": focus(on ?? false); reply(true, nil)
         case "shape":
-            shape = NSSize(width: a["w"] as? Double ?? 200, height: a["h"] as? Double ?? 32)
-            seen = NSSize(width: a["seenW"] as? Double ?? shape.width, height: a["seenH"] as? Double ?? shape.height)
+            seen = NSSize(width: a["w"] as? Double ?? 176, height: a["h"] as? Double ?? 32)
             place(); reply(true, nil)
         case "open":
             var u = URL(string: text("url")).flatMap { ["https", "http"].contains($0.scheme) ? $0 : nil }

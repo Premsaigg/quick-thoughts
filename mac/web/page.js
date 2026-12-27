@@ -30,7 +30,7 @@ async function save() {
   line.value = ''; day = null; core.set('draft', '');
   if (card === 'projects' && i.kind === 'note' && i.project === sel) (notes[sel] ||= []).unshift?.({ when: 'Just now', text: i.text });
   const at = saves;
-  if (mode === 'line') close();
+  if (mode === 'line') more.tall ? mode = 'board' : close();
   await core.add(i);
   draw();
   // Without a connection it stays here, and says so.
@@ -49,7 +49,7 @@ function open(to, { place: p = -1 } = {}) {
   if (mode === 'closed') { flash = null; card = ''; page = ''; sel = ''; openTask = ''; more = {}; edit = null; line.value = core.s.draft || ''; if (!line.value) place = -1; }
   if (p >= 0) place = p;
   mode = to; typed(); native('focus', { on: true }); line.focus(); line.setSelectionRange(line.value.length, line.value.length);
-  if (Date.now() - fresh > 60000) { fresh = Date.now(); core.calendar(); core.look(); core.refresh(); }
+  if (Date.now() - fresh > 60000) { fresh = Date.now(); setTimeout(() => { core.calendar(); core.look(); core.refresh(); }, 400); } // once the shape stands still
 }
 let fresh = 0, leaving;
 function close() {
@@ -62,6 +62,7 @@ function close() {
 function escape() {
   if (listening) { hush(); return; }
   if (edit) { stopEdit(); return; }
+  if (mode === 'line' && more.tall) { mode = 'board'; draw(true); return; }
   if (mode === 'settings' && page) { page = ''; draw(); return; }
   if (mode === 'settings') { more.done = true; close(); return; }
   if (mode === 'board' && card) { grow(''); return; }
@@ -70,15 +71,15 @@ function escape() {
 /** The mouse is over the shape, or left it. Leaving closes it, also with words on the line: they stay as a draft. */
 function hover(on) {
   over = on; clearTimeout(leaving);
-  if (on && mode === 'closed' && S?.hover) leaving = setTimeout(() => open('board'), 140);
-  else if (!on && mode !== 'closed') leaving = setTimeout(leave, 400);
-  if (mode === 'closed') strip();
+  if (on && mode === 'closed' && S?.hover) leaving = setTimeout(() => open('board'), 70);
+  else if (!on && mode !== 'closed') leaving = setTimeout(leave, 180);
+  if (mode === 'closed' && !(on && S?.hover)) strip(); // it opens in one move, without the strip growing first
 }
 /** Not in the middle of a word, a recording, a change to an entry, or a field that is being filled in. */
 function leave() {
   if (over || mode === 'closed') return;
   const at = document.activeElement, busy = listening || edit || Date.now() - lastKey < 1500 || $('body').contains(at) && at.tagName === 'INPUT' && at.value;
-  if (busy) leaving = setTimeout(leave, 400); else close();
+  if (busy) leaving = setTimeout(leave, 300); else close();
 }
 let lastKey = 0;
 const grow = c => { card = c; openTask = ''; more.sure = more.sub = false; if (c !== 'projects') sel = ''; draw(); };
@@ -115,16 +116,13 @@ setInterval(() => { if (timer && !timer.paused) { if (!left() && !timer.rung) { 
 function focusOn(name) { timer = { name, end: Date.now() + core.s.minutes * 60000 }; close(); }
 function pause() { if (timer.paused) timer = { name: timer.name, end: Date.now() + timer.left }; else timer = { name: timer.name, paused: true, left: timer.end - Date.now() }; strip(); }
 
-// ---- The size of the window: at once to what is needed on the way, and at the end to what it is ----
-let was = [0, 0], settle;
+// ---- The size of the shape. The window around it keeps its size, so nothing jumps while the shape grows ----
+let was = [0, 0];
 function size(w, h) {
   w = Math.round(w); h = Math.round(h);
-  const n = $('n'), openNow = mode !== 'closed', fit = (a, b) => native('shape', { w: a + (openNow ? 96 : 24), h: b + (openNow ? 60 : 0), seenW: w, seenH: h });
-  if (was[0] === w && was[1] === h && size.open === openNow) return;
-  const grown = [Math.max(w, was[0]), Math.max(h, was[1])]; was = [w, h]; size.open = openNow;
-  native('shape', { w: grown[0] + 96, h: grown[1] + 60, seenW: w, seenH: h });
-  n.style.width = w + 'px'; n.style.height = h + 'px';
-  clearTimeout(settle); settle = setTimeout(() => fit(w, h), 240);
+  if (was[0] === w && was[1] === h) return;
+  was = [w, h]; $('n').style.width = w + 'px'; $('n').style.height = h + 'px';
+  native('shape', { w, h });
 }
 
 // ---- Drawing ----
@@ -359,17 +357,18 @@ function draw(typing) {
   if (!S) return;
   const o = mode !== 'closed'; $('n').classList.toggle('open', o);
   if (!o) { strip(); return; }
-  const l = places(), words = !!line.value.trim(), w = Math.min(mode === 'line' ? 620 + 90 * Math.max(0, l.length - 6) : 880, screen.w - 60);
+  const l = places(), words = !!line.value.trim(), tall = mode === 'line' && more.tall, w = Math.min(mode === 'line' && !tall ? 620 + 90 * Math.max(0, l.length - 6) : 880, screen.w - 60);
   $('open').style.width = w + 'px'; $('gear').setAttribute('aria-pressed', mode === 'settings');
   $('tabs').replaceChildren(...TABS.map(k => { const on = mode === 'board' && card === k, b = button('', undefined, () => tab(on ? '' : k)); b.append(el('span', '', cards[k].name)); b.setAttribute('aria-pressed', on); return b; }));
   $('ln').hidden = mode === 'settings';
   // On the board a short text stands beside the notch; a longer one gets a line of its own.
   $('open').classList.toggle('side', mode === 'board');
   if (mode === 'board' && (line.value.includes('\n') || line.scrollHeight > 30)) $('open').classList.remove('side');
-  line.style.height = '40px'; line.style.height = Math.min(130, Math.max(40, line.scrollHeight)) + 'px';
+  $('open').classList.toggle('tall', !!tall); line.placeholder = listening ? 'Listening…' : 'Write or speak';
+  const [low, high] = tall ? [148, 244] : [40, 130]; line.style.height = low + 'px'; line.style.height = Math.min(high, Math.max(low, line.scrollHeight)) + 'px';
  $('places').hidden = mode !== 'line';
   if (mode === 'line') {
-    const on = words ? Math.max(0, place) : place, h = el('span', '', words ? '↩ Save' : '↓ more'); h.id = 'hint';
+    const on = words ? Math.max(0, place) : place, of = card === 'projects' && /^(task|jot)$/.test(now().kind) && S.projects.find(x => x.id === sel), h = el('span', '', words ? '↩ Save' + (of ? ' in ' + of.name : '') : tall ? 'esc Back' : '↓ more'); h.id = 'hint';
     $('places').replaceChildren(...l.map((p, i) => { const b = button('pl ' + (p.cls || '') + (i === on ? ' on' : ''), undefined, () => choose(i)), k = el('kbd', '', '⌘' + (i + 1)); k.style.color = p.cls ? `color-mix(in srgb, var(--${p.cls}) var(--mix, 100%), var(--tx))` : 'var(--a)'; b.setAttribute('aria-pressed', i === on); b.append(k, p.name); return b; }), h);
   }
   const p = now(), of = card === 'projects' && /^(task|jot)$/.test(p.kind) && S.projects.find(x => x.id === sel); $('pill').hidden = mode !== 'board' || !words && place < 0 && !edit; $('pill').className = 'pl on ' + (edit ? 'c0' : p.cls || ''); $('pill').textContent = edit ? '↩ Save changes' : p.name + (of ? ' in ' + of.name : '');
@@ -378,7 +377,7 @@ function draw(typing) {
   const at = document.activeElement, busy = $('body').contains(at) && at.tagName === 'INPUT' && !typing && draw.mode === mode + card + page + more.pick && !(at.type !== 'password' && at.type !== 'text');
   if (!busy) {
     const key = mode + card + page, keep = draw.key === key ? [...$('body').querySelectorAll('.bd,.two>div')].map(x => x.scrollTop) : [];
-    $('body').replaceChildren(...(mode === 'board' ? [board()] : mode === 'settings' ? [settings()] : []));
+    $('body').replaceChildren(...(mode === 'board' ? [board()] : mode === 'settings' ? [settings()] : tall ? asTask() : []));
     draw.key = key; [...$('body').querySelectorAll('.bd,.two>div')].forEach((x, i) => { if (keep[i]) x.scrollTop = keep[i]; });
     if (typing) { const n = $('body').querySelector('.new'), b = n?.closest('.two>div,.bd'); if (b) { const y = n.getBoundingClientRect(), z = b.getBoundingClientRect(); if (y.bottom > z.bottom) b.scrollTop += y.bottom - z.bottom + 4; else if (y.top < z.top) b.scrollTop -= z.top - y.top; } }
   }
@@ -400,13 +399,18 @@ $('gear').innerHTML = ICON.gear; $('gear').onclick = () => { if (mode === 'setti
 const TABS = ['capture', 'today', 'projects'];
 function tab(k) { if (mode === 'settings') more.done = true; mode = 'board'; page = ''; more.pick = ''; grow(k); line.focus(); }
 function gearOpen() { if (mode === 'closed') open('settings'); mode = 'settings'; page = ''; more.pick = ''; draw(); native('login', {}).then(on => { more.login = on; draw(); }); }
-$('mic').innerHTML = ICON.mic; $('mic').onclick = () => listening ? hush() : speak();
+$('mic').innerHTML = ICON.mic; $('mic').onclick = () => { if (listening) hush(); else { write(); speak(); } };
+/** Under the writing, a task with its day. */
+function asTask() { const i = item(); if (i.kind !== 'task' || !i.text) return []; const d = el('div', 'cd as'); d.append(...task({ id: 'draft', draft: true, name: i.text, due: i.day, projects: i.project ? [i.project] : [] })); return [d]; }
+/** A click on the text bar or the microphone gives the whole notch to writing. */
+function write() { if (mode !== 'board' || edit) return; mode = 'line'; more.tall = true; draw(true); line.focus(); }
+line.onclick = write;
 $('pill').onclick = () => { if (edit) save(); else step(1); line.focus(); };
 $('strip').onmousedown = e => { if (e.button || e.target.closest('button')) return; e.preventDefault(); open('board'); };
 document.body.onmousedown = e => { if (e.target === document.body || e.target === document.documentElement) mode === 'closed' ? e.button || open('board') : close(); else if (mode !== 'closed' && e.target.closest('#in') && !e.target.closest('textarea,input,button,.br [role=button]')) e.preventDefault(); }; // the line keeps the keyboard
 let before = '';
-function speak() { before = line.value ? line.value.replace(/\s*$/, ' ') : ''; heard = 0; listening = true; $('mic').classList.add('on'); native('speak', { on: true }); }
-async function hush() { listening = false; $('mic').classList.remove('on'); await native('speak', { on: false }); }
+function speak() { before = line.value ? line.value.replace(/\s*$/, ' ') : ''; heard = 0; listening = true; $('mic').classList.add('on'); draw(true); native('speak', { on: true }); }
+async function hush() { listening = false; $('mic').classList.remove('on'); draw(true); await native('speak', { on: false }); }
 async function keys() { const ok = await native('keys', { hot: core.s.hot || 0, places: places().length }); if (ok === false !== !!more.taken) { more.taken = ok === false; draw(); } }
 
 const qt = {

@@ -104,14 +104,20 @@ func test(_ p: Page) {
         await point(10, 740, press)
         await until("and closes with a click outside") { await js("mode") == "closed" }
         _ = await js("(back = false, core.set('hover', true), 1)")
-        await point(x, 740); await wait(300); await point(x, 8)
+        await point(x, 740); await wait(300)
+        _ = await js("(window.frames_ = [], (function f(t) { const w = document.getElementById('n').getBoundingClientRect(); frames_.push([Math.round(t), Math.round(w.width), Math.round(w.height)]); if (frames_.length < 90) requestAnimationFrame(f); })(performance.now()), 1)")
+        let frame = p.panel.frame
+        await point(x, 8)
+        // How evenly it grows: the gaps between the frames that the page draws, from the first to the last size
         await until("resting on the notch opens the board") { await js("mode") == "board" }
-        await wait(400); await point(x, 200); await wait(200); await point(x, 740)
+        await wait(400); print("frames", await js("JSON.stringify(frames_.filter((f, i, l) => !i || f[1] !== l[i - 1][1] || f[2] !== l[i - 1][2]))"))
+        await until("the window keeps its size") { p.panel.frame == frame }
+        await point(x, 200); await wait(200); await point(x, 740)
         await until("leaving closes it") { await js("mode") == "closed" }
         await point(x, 8); await point(300, 600); await wait(500)
         await until("brushing past does nothing") { await js("mode") == "closed" }
         await point(x, 8); await until("open once more") { await js("mode") == "board" }
-        await wait(400); await point(x, 60); await point(x, 60, press); for c in "Stay" { key(String(c)) }
+        await wait(400); await point(x, 60); for c in "Stay" { key(String(c)) }
         await until("words on the line") { await js("line.value") == "Stay" }
         await point(x, 740)
         await until("leaving closes it, and keeps the draft") { let m = await js("mode"), d = await js("core.s.draft"); return m == "closed" && d == "Stay" }

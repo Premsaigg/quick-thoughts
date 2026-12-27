@@ -70,6 +70,10 @@ const STATE = { met: true, inbox: '/x/Obsidian captures', looked: Date.UTC(2026,
   for (const [n, c] of [['Notes', 'notes'], ['Coming up', 'soon'], ['Today', 'today']]) { await p.locator(`[data-mini=${c}]`).click(); await shot(p, c); await fits(p, c); }
   await p.keyboard.press('Escape'); eq(await p.locator('.board').count(), 1);
   // the settings
+  // a click on the text bar gives the whole notch to writing; Escape and saving go back to the board
+  await p.click('#tabs button:nth-child(2)'); await p.click('#line'); eq(await p.evaluate(() => [mode, document.querySelectorAll('.cd').length]), ['line', 0]); await p.keyboard.type('Look up how bees find home'); await p.evaluate(() => qt.key(3)); await shot(p, 'write'); await fits(p, 'write');
+  await p.keyboard.press('Escape'); eq(await p.evaluate(() => [mode, line.value]), ['board', 'Look up how bees find home']); await p.click('#line'); await p.keyboard.press('Enter'); await p.clock.runFor(100); eq((await queue(p)).pop(), { kind: 'jot', text: 'Look up how bees find home' }); eq(await p.evaluate(() => mode), 'board');
+  await p.click('#mic'); eq(await p.evaluate(() => [mode, listening]), ['line', true]); await p.evaluate(() => qt.heard('Buy a lamp', false)); eq(await p.inputValue('#line'), 'Buy a lamp'); await shot(p, 'speak'); await p.click('#mic'); eq(await p.evaluate(() => [mode, listening]), ['line', false]); await p.fill('#line', ''); await p.keyboard.press('Escape'); await p.evaluate(() => grow(''));
   const at = () => p.locator('#tabs [aria-pressed=true]').allInnerTexts();
   eq(await p.locator('#tabs button').allInnerTexts(), ['Capture', 'Today', 'Projects']); eq(await at(), []);
   await p.locator('#tabs button', { hasText: 'Capture' }).click(); eq(await at(), ['Capture']); eq(await p.locator('.big').getAttribute('data-card'), 'capture');
