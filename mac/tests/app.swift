@@ -46,7 +46,7 @@ func test(_ p: Page) {
         await until("Finder is in front") {
             // macOS may refuse a program that is not in front itself, so the system is asked too.
             finder?.activate(options: .activateIgnoringOtherApps); let t = Process(); t.executableURL = URL(fileURLWithPath: "/usr/bin/open"); t.arguments = ["-b", "com.apple.finder"]; try? t.run(); t.waitUntilExit(); await wait(300)
-            return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" && !NSApp.isActive }
+            return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" } // macOS 15 can still call this app active, though Finder has the menu bar
         let space = CGEvent(keyboardEventSource: nil, virtualKey: 49, keyDown: true)!; space.flags = .maskAlternate; space.post(tap: .cghidEventTap)
         await wait(800)
         if await js("mode") == "closed" { print("note: this Mac lets no program press keys, so the shortcut is called by hand"); p.keys.pressed(-1) }
