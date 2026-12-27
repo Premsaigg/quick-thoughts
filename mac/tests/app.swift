@@ -25,6 +25,7 @@ func test(_ p: Page) {
             guard at.count == 2 else { fail("no " + sel) }
             for t in [NSEvent.EventType.leftMouseDown, .leftMouseUp] { NSApp.postEvent(NSEvent.mouseEvent(with: t, location: NSPoint(x: at[0], y: p.panel.frame.height - at[1]), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: p.panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!, atStart: false) }
         }
+        CGWarpMouseCursorPosition(CGPoint(x: 300, y: 600))
         let folder = env["QT_HOME"]! + "/captures", mine = folder + "/Phone captures Mac.txt"
         @MainActor func written() -> String { (try? String(contentsOfFile: mine, encoding: .utf8)) ?? "" }
 
@@ -81,6 +82,39 @@ func test(_ p: Page) {
         await until("it opens while this app is in front") { let m = await js("mode"); return m == "line" && p.panel.isKeyWindow && front() != "com.apple.finder" }
         key("\u{1b}", 53)
         await until("and steps back when it closes") { front() == "com.apple.finder" && p.panel.isVisible }
+
+        // A real pointer, through the whole of macOS
+        @MainActor func point(_ x: Double, _ y: Double, _ kinds: [CGEventType] = [.mouseMoved]) async { for k in kinds { CGEvent(mouseEventSource: nil, mouseType: k, mouseCursorPosition: CGPoint(x: x, y: y), mouseButton: .left)?.post(tap: .cghidEventTap); await wait(60) } }
+        let x = Double(p.middle.x), press: [CGEventType] = [.mouseMoved, .leftMouseDown, .leftMouseUp]
+        _ = await js("(core.set('hover', false), 1)")
+        await point(300, 600); await wait(300)
+        await until("the pointer is seen on the notch") { await point(x, 8); return await js("over") == "true" }
+        await point(x, 8, press)
+        await until("a real click opens the board") { await js("mode") == "board" }
+        await wait(500); await shot("pointer")
+        await point(x, 200); await wait(700)
+        await until("it stays while the pointer is on it") { await js("mode") == "board" }
+        await point(x, 740, press)
+        await until("a click outside closes it") { await js("mode") == "closed" }
+        p.tell("settings()"); await until("the settings again") { await js("mode") == "settings" }
+        await point(x, 200); await wait(200); await point(x, 740)
+        await until("they close when the pointer leaves") { await js("mode") == "closed" }
+        p.keys.pressed(-1); await until("the shortcut, with the pointer elsewhere") { await js("mode") == "line" }
+        await wait(900); await until("stays open") { await js("mode") == "line" }
+        await point(10, 740, press)
+        await until("and closes with a click outside") { await js("mode") == "closed" }
+        _ = await js("(back = false, core.set('hover', true), 1)")
+        await point(x, 740); await wait(300); await point(x, 8)
+        await until("resting on the notch opens the board") { await js("mode") == "board" }
+        await wait(400); await point(x, 200); await wait(200); await point(x, 740)
+        await until("leaving closes it") { await js("mode") == "closed" }
+        await point(x, 8); await point(300, 600); await wait(500)
+        await until("brushing past does nothing") { await js("mode") == "closed" }
+        await point(x, 8); await until("open once more") { await js("mode") == "board" }
+        await wait(400); await point(x, 60); await point(x, 60, press); for c in "Stay" { key(String(c)) }
+        await until("words on the line") { await js("line.value") == "Stay" }
+        await point(x, 740)
+        await until("leaving closes it, and keeps the draft") { let m = await js("mode"), d = await js("core.s.draft"); return m == "closed" && d == "Stay" }
 
         // What the page asks the Mac for
         await until("the key is kept in the keychain") { let a = await ask("key", ["do": "set", "key": "made-up"]) as? Bool; Secret.known = nil; let b = await ask("key", ["do": "has"]) as? Bool; return a == true && b == true }

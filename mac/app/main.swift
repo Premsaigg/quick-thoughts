@@ -83,7 +83,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
     let panel = Panel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     var web: Web!
     var open = false, asking = 0, inside = false, ready = false
-    var shape = NSSize(width: 200, height: 32), middle = NSPoint.zero
+    var shape = NSSize(width: 200, height: 32), seen = NSSize(width: 176, height: 32), middle = NSPoint.zero, watch: Timer?
     let files = DispatchQueue(label: "files"), store = Store(), days = Days(), voice = Voice(), keys = Keys()
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -108,9 +108,14 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         panel.animationBehavior = .none
         let box = NSView()
         box.addSubview(web)
-        box.addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
         panel.contentView = box
         web.frame = box.bounds
+
+        // The mouse is followed everywhere, since the window is mostly clear and macOS sends clicks on clear parts to what is below.
+        let moves: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
+        NSEvent.addGlobalMonitorForEvents(matching: moves) { [weak self] _ in self?.mouse() }
+        NSEvent.addLocalMonitorForEvents(matching: moves) { [weak self] e in self?.mouse(); return e }
+        NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] e in self?.pressed(e) }
 
         let mid = NotificationCenter.default
         mid.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.look() }
@@ -148,18 +153,32 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         panel.setFrame(NSRect(x: (middle.x - shape.width / 2).rounded(), y: middle.y - shape.height, width: shape.width, height: shape.height), display: true)
         mouse()
     }
-    /// The page hears of the mouse only when it really came or left: a change of size reports both.
+    /// The mouse on the shape, or gone from it. Outside the open shape, the window lets every click through.
     func mouse() {
-        let now = panel.frame.insetBy(dx: -1, dy: -1).contains(NSEvent.mouseLocation)
-        if now != inside { inside = now; tell("hover(\(now))") }
+        let slack = inside ? 8.0 : 2.0
+        let on = NSRect(x: middle.x - seen.width / 2, y: middle.y - seen.height, width: seen.width, height: seen.height + 4).insetBy(dx: -slack, dy: -slack).contains(NSEvent.mouseLocation)
+        let through = asking > 0 ? panel.ignoresMouseEvents : open && !on
+        if panel.ignoresMouseEvents != through || !solid { panel.ignoresMouseEvents = through; solid = true }
+        if on != inside { inside = on; tell("hover(\(on))") }
+        // Some moves are never reported, as when a menu is open.
+        if (open || inside) != (watch != nil) {
+            watch?.invalidate()
+            watch = open || inside ? Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.mouse() } : nil
+        }
     }
-    @objc func mouseEntered(with e: NSEvent) { mouse() }
-    @objc func mouseExited(with e: NSEvent) { mouse() }
+    /// Said once, even to say no: then macOS gives the window every click on it, on its clear parts too.
+    var solid = false
+    /// A click that went to another app, the desktop or the menu bar.
+    func pressed(_ e: NSEvent) {
+        mouse()
+        if open, !inside, asking == 0 { tell("close()") } else if !open, inside, e.type == .leftMouseDown { tell("press()") }
+    }
 
     func windowDidResignKey(_ n: Notification) { if open, asking == 0 { tell("close()") } }
 
     func focus(_ on: Bool) {
         open = on
+        defer { mouse() }
         if on { panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(web) }
         else if panel.isKeyWindow {
             // This gives the keyboard back to the app in use. After a dialog this app is in front itself, and has to step back.
@@ -203,6 +222,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         case "focus": focus(on ?? false); reply(true, nil)
         case "shape":
             shape = NSSize(width: a["w"] as? Double ?? 200, height: a["h"] as? Double ?? 32)
+            seen = NSSize(width: a["seenW"] as? Double ?? shape.width, height: a["seenH"] as? Double ?? shape.height)
             place(); reply(true, nil)
         case "open":
             var u = URL(string: text("url")).flatMap { ["https", "http"].contains($0.scheme) ? $0 : nil }
@@ -216,7 +236,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
             asking += 1; panel.alphaValue = 0; panel.ignoresMouseEvents = true
             NSApp.activate(ignoringOtherApps: true)
             p.begin { r in
-                self.asking -= 1; self.panel.alphaValue = 1; self.panel.ignoresMouseEvents = false
+                self.asking -= 1; self.panel.alphaValue = 1; self.mouse()
                 if self.open { self.focus(true) }
                 reply(r == .OK ? p.url?.path ?? "" : "", nil)
             }

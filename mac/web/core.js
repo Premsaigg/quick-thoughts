@@ -18,7 +18,9 @@ class Core {
     let s = {};
     // Never overwrite a file that can't be read: it may hold notes that are not saved yet.
     if (raw) try { s = JSON.parse(raw); } catch (e) { await this.native('aside'); }
-    this.s = Object.assign({ queue: [], entries: [], tasks: [], projects: [], bases: [], events: [], briefs: [], jots: [], notePages: [], away: [], ticks: {}, finished: {}, alerts: {}, picks: {}, buttons: ['Journal', 'Thought'], cover: 0, inbox: '', draft: '', next: true, hover: false, minutes: 25 }, s);
+    this.s = Object.assign({ queue: [], entries: [], tasks: [], projects: [], bases: [], events: [], briefs: [], jots: [], notePages: [], away: [], ticks: {}, finished: {}, alerts: {}, picks: {}, buttons: ['Journal', 'Thought'], cover: 0, inbox: '', draft: '', next: true, hover: true, minutes: 25 }, s);
+    // The first version opened by a click alone.
+    if (!this.s.two) { this.s.two = true; this.s.hover = true; }
     this.key = await this.native('key', { do: 'has' });
   }
   /** False if the Mac could not store it. */

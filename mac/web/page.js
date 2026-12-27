@@ -8,7 +8,7 @@ const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, ICON 
 const core = new Core(native, () => show());
 const line = $('line');
 let S = null, screen = { nw: 0, nh: 32, w: 1440, h: 900, real: false };
-let mode = 'closed', byKey = false, card = '', page = '', place = -1, edit = null, sel = '', folder = 0, openTask = '', more = {}, notes = {}, flash = null, timer = null, over = false, listening = false, heard = 0, back = false;
+let mode = 'closed', card = '', page = '', place = -1, edit = null, sel = '', folder = 0, openTask = '', more = {}, notes = {}, flash = null, timer = null, over = false, listening = false, heard = 0, back = false;
 
 // ---- The places a thought can go: the folders, and then Task, Note, Idea and Project ----
 const places = () => [...S.buttons.map((name, i) => ({ name, kind: 'capture', type: name.toLowerCase(), cls: 'c' + (i % 2), card: 'capture' })), { name: 'Task', kind: 'task' }, { name: 'Note', kind: 'jot', cls: 'c3', card: 'notes' }, { name: 'Idea', kind: 'idea', cls: 'c2', card: 'projects' }, { name: 'Project', kind: 'project', card: 'projects' }];
@@ -42,8 +42,8 @@ function choose(i) { if (edit || i < 0 || i >= places().length) return; place = 
 function stopEdit() { edit = null; more.sure = false; line.value = S.draft || ''; typed(); }
 
 // ---- Opening and closing ----
-function open(to, { place: p = -1, key = false } = {}) {
-  clearTimeout(leaving); byKey = key; more.used = false;
+function open(to, { place: p = -1 } = {}) {
+  clearTimeout(leaving); more.used = false;
   if (to === 'board' && back) to = 'settings';
   back = false;
   if (mode === 'closed') { flash = null; card = ''; page = ''; sel = ''; openTask = ''; more = {}; edit = null; line.value = core.s.draft || ''; if (!line.value) place = -1; }
@@ -67,13 +67,20 @@ function escape() {
   if (mode === 'board' && card) { grow(''); return; }
   close();
 }
-/** The mouse is over the shape, or left it. A board that a click opened closes by itself, but never with words on the line. */
+/** The mouse is over the shape, or left it. Leaving closes it, also with words on the line: they stay as a draft. */
 function hover(on) {
   over = on; clearTimeout(leaving);
-  if (on && mode === 'closed' && S?.hover) leaving = setTimeout(() => open('board'), 180);
-  else if (!on && mode === 'board' && !byKey) leaving = setTimeout(() => { if (mode === 'board' && !line.value.trim() && !edit && !listening) close(); }, 500);
+  if (on && mode === 'closed' && S?.hover) leaving = setTimeout(() => open('board'), 140);
+  else if (!on && mode !== 'closed') leaving = setTimeout(leave, 400);
   if (mode === 'closed') strip();
 }
+/** Not in the middle of a word, a recording, a change to an entry, or a field that is being filled in. */
+function leave() {
+  if (over || mode === 'closed') return;
+  const at = document.activeElement, busy = listening || edit || Date.now() - wrote < 1500 || $('body').contains(at) && at.tagName === 'INPUT' && at.value;
+  if (busy) leaving = setTimeout(leave, 400); else close();
+}
+let wrote = 0;
 const grow = c => { card = c; openTask = ''; more.sure = false; if (c !== 'projects') sel = ''; draw(); };
 
 // ---- The strip beside the notch ----
@@ -102,7 +109,7 @@ function strip() {
   $('n').classList.toggle('bare', bare);
   // Both sides are as wide as the wider one, since the notch stands in the middle.
   let wing = 0; if (!bare) { $('strip').style.width = '900px'; wing = Math.min(190, Math.max(56, L.scrollWidth, R.scrollWidth) + 24); $('strip').style.width = ''; }
-  size(screen.nw + 2 * wing, screen.nh + (over && !bare ? 3 : 0));
+  size(screen.nw + 2 * wing, screen.nh + (over && !bare ? 6 : 0));
 }
 setInterval(() => { if (timer && !timer.paused) { if (!left() && !timer.rung) { timer.rung = true; native('alert', { id: 'timer', title: 'Time is up', body: timer.name, sound: true }); setTimeout(() => { if (timer?.rung) { timer = null; strip(); } }, 60000); } strip(); } }, 1000);
 function focusOn(name) { timer = { name, end: Date.now() + core.s.minutes * 60000 }; close(); }
@@ -112,10 +119,10 @@ function pause() { if (timer.paused) timer = { name: timer.name, end: Date.now()
 let was = [0, 0], settle;
 function size(w, h) {
   w = Math.round(w); h = Math.round(h);
-  const n = $('n'), openNow = mode !== 'closed', fit = (w, h) => native('shape', { w: w + (openNow ? 96 : 24), h: h + (openNow ? 60 : 0) });
+  const n = $('n'), openNow = mode !== 'closed', fit = (a, b) => native('shape', { w: a + (openNow ? 96 : 24), h: b + (openNow ? 60 : 0), seenW: w, seenH: h });
   if (was[0] === w && was[1] === h && size.open === openNow) return;
   const grown = [Math.max(w, was[0]), Math.max(h, was[1])]; was = [w, h]; size.open = openNow;
-  native('shape', { w: grown[0] + 96, h: grown[1] + 60 });
+  native('shape', { w: grown[0] + 96, h: grown[1] + 60, seenW: w, seenH: h });
   n.style.width = w + 'px'; n.style.height = h + 'px';
   clearTimeout(settle); settle = setTimeout(() => fit(w, h), 240);
 }
@@ -355,7 +362,7 @@ function draw(typing) {
 }
 
 // ---- What the person and the Mac do ----
-line.oninput = () => { if (listening) heard = -1; typed(); };
+line.oninput = () => { wrote = Date.now(); if (listening) heard = -1; typed(); };
 line.onkeydown = e => {
   if (e.isComposing || e.keyCode === 229) return;
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); }
@@ -367,8 +374,8 @@ $('gear').innerHTML = ICON.gear; $('gear').onclick = () => { if (mode === 'setti
 function gearOpen() { if (mode === 'closed') open('settings'); mode = 'settings'; page = ''; more.pick = ''; draw(); native('login', {}).then(on => { more.login = on; draw(); }); }
 $('mic').innerHTML = ICON.mic; $('mic').onclick = () => listening ? hush() : speak();
 $('pill').onclick = () => { if (edit) save(); else step(1); line.focus(); };
-$('strip').onclick = () => open('board');
-document.body.onmousedown = e => { if (e.target === document.body || e.target === document.documentElement) close(); else if (mode !== 'closed' && e.target.closest('#in') && !e.target.closest('textarea,input,button,.br [role=button]')) e.preventDefault(); }; // the line keeps the keyboard
+$('strip').onmousedown = e => { if (e.button || e.target.closest('button')) return; e.preventDefault(); open('board'); };
+document.body.onmousedown = e => { if (e.target === document.body || e.target === document.documentElement) mode === 'closed' ? e.button || open('board') : close(); else if (mode !== 'closed' && e.target.closest('#in') && !e.target.closest('textarea,input,button,.br [role=button]')) e.preventDefault(); }; // the line keeps the keyboard
 let before = '';
 function speak() { before = line.value ? line.value.replace(/\s*$/, ' ') : ''; heard = 0; listening = true; $('mic').classList.add('on'); native('speak', { on: true }); }
 async function hush() { listening = false; $('mic').classList.remove('on'); await native('speak', { on: false }); }
@@ -379,14 +386,15 @@ const qt = {
   /** The notch, and the screen that it is on. */
   screen(s) { screen = s; const r = document.documentElement.style; r.setProperty('--nw', (s.real ? s.nw : 0) + 'px'); r.setProperty('--nh', (s.real ? s.nh : 0) + 'px'); r.setProperty('--th', Math.max(34, s.nh) + 'px'); was = [0, 0]; draw(); },
   hover, close, escape,
-  hot(i) { if (mode !== 'closed' && (i < 0 || i === place)) close(); else open(mode === 'board' ? 'board' : 'line', { place: i, key: true }); },
+  press() { if (mode === 'closed') open('board'); },
+  hot(i) { if (mode !== 'closed' && (i < 0 || i === place)) close(); else open(mode === 'board' ? 'board' : 'line', { place: i }); },
   key: i => choose(i),
   settings: () => gearOpen(),
   heard(t, end) { if (heard < 0 || !t && !end) return; line.value = before + t; if (end) before = line.value; typed(); },
   deaf(why) { listening = false; $('mic').classList.remove('on'); if (why) { core.message = why; mode === 'line' ? (mode = 'board', show()) : show(); } },
-  drop(t) { open(mode === 'closed' ? 'line' : mode === 'settings' ? 'board' : mode, { key: true }); line.value = (line.value.trim() ? line.value.trimEnd() + '\n' : '') + t; typed(); },
+  drop(t) { open(mode === 'closed' ? 'line' : mode === 'settings' ? 'board' : mode); line.value = (line.value.trim() ? line.value.trimEnd() + '\n' : '') + t; typed(); },
   /** A click on a notification. */
-  tapped(id) { if (id.startsWith('event-')) see(id.slice(6)); else if (id === 'nudge') open('line', { key: true }); else open('board', { key: true }); },
+  tapped(id) { if (id.startsWith('event-')) see(id.slice(6)); else if (id === 'nudge') open('line'); else open('board'); },
   calendar: () => core.calendar(),
   wake() { fresh = Date.now(); core.calendar(); core.look(); core.refresh(); },
 };
