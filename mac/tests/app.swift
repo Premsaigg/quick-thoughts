@@ -3,29 +3,30 @@ import Cocoa
 import WebKit
 
 func test(_ p: Page) {
+    print("key stored:", Secret.write("made-up")); Secret.known = nil; fflush(stdout)
     Task { @MainActor in
-        func fail(_ why: String) -> Never { print("FAILED:", why); fflush(stdout); exit(1) }
-        func wait(_ ms: Int) async { try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000) }
-        func js(_ s: String) async -> String { await withCheckedContinuation { c in p.web.evaluateJavaScript("String(" + s + ")") { v, e in c.resume(returning: v as? String ?? "\(e as Any)") } } }
-        func until(_ what: String, _ ok: () async -> Bool) async { for _ in 0..<100 { if await ok() { print("ok", what); fflush(stdout); return }; await wait(100) }; await shot("failed"); fail(what + " | " + (await js("JSON.stringify({mode,page,line:line.value,message:core.message,queue:core.s.queue})"))) }
-        func ask(_ op: String, _ a: [String: Any] = [:]) async -> Any? { await withCheckedContinuation { c in p.answer(op, a) { v, e in c.resume(returning: e.map { "error " + $0 } ?? v) } } }
-        func shot(_ name: String) async {
+        @MainActor func fail(_ why: String) -> Never { print("FAILED:", why); fflush(stdout); exit(1) }
+        @MainActor func wait(_ ms: Int) async { try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000) }
+        @MainActor func js(_ s: String) async -> String { await withCheckedContinuation { c in p.web.evaluateJavaScript("String(" + s + ")") { v, e in c.resume(returning: v as? String ?? "\(e as Any)") } } }
+        @MainActor func until(_ what: String, _ ok: () async -> Bool) async { for _ in 0..<100 { if await ok() { print("ok", what); fflush(stdout); return }; await wait(100) }; await shot("failed"); fail(what + " | " + (await js("JSON.stringify({mode,page,line:line.value,message:core.message,queue:core.s.queue})"))) }
+        @MainActor func ask(_ op: String, _ a: [String: Any] = [:]) async -> Any? { await withCheckedContinuation { c in p.answer(op, a) { v, e in c.resume(returning: e.map { "error " + $0 } ?? v) } } }
+        @MainActor func shot(_ name: String) async {
             guard let dir = env["SHOTS"] else { return }
             await wait(450)
             let t = Process(); t.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); t.arguments = ["-x", dir + "/" + name + ".png"]
             try? t.run(); for _ in 0..<50 where t.isRunning { await wait(100) }; if t.isRunning { t.terminate() }
             if let i = try? await p.web.takeSnapshot(configuration: nil), let d = i.tiffRepresentation, let b = NSBitmapImageRep(data: d) { try? b.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/" + name + "-page.png")) }
         }
-        func key(_ s: String, _ code: UInt16 = 0, _ f: NSEvent.ModifierFlags = []) {
+        @MainActor func key(_ s: String, _ code: UInt16 = 0, _ f: NSEvent.ModifierFlags = []) {
             for t in [NSEvent.EventType.keyDown, .keyUp] { NSApp.postEvent(NSEvent.keyEvent(with: t, location: .zero, modifierFlags: f, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: p.panel.windowNumber, context: nil, characters: s, charactersIgnoringModifiers: s, isARepeat: false, keyCode: code)!, atStart: false) }
         }
-        func click(_ sel: String) async {
+        @MainActor func click(_ sel: String) async {
             let at = (await js("(r => (r.x + r.width / 2) + ',' + (r.y + r.height / 2))(document.querySelector('\(sel)').getBoundingClientRect())")).split(separator: ",").compactMap { Double($0) }
             guard at.count == 2 else { fail("no " + sel) }
             for t in [NSEvent.EventType.leftMouseDown, .leftMouseUp] { NSApp.postEvent(NSEvent.mouseEvent(with: t, location: NSPoint(x: at[0], y: p.panel.frame.height - at[1]), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: p.panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!, atStart: false) }
         }
         let folder = env["QT_HOME"]! + "/captures", mine = folder + "/Phone captures Mac.txt"
-        func written() -> String { (try? String(contentsOfFile: mine, encoding: .utf8)) ?? "" }
+        @MainActor func written() -> String { (try? String(contentsOfFile: mine, encoding: .utf8)) ?? "" }
 
         await until("the page starts") { p.ready }
         await until("it reads Notion through the app") { await js("core.s.tasks.map(t => t.name)") == "Call the bank" }
@@ -61,7 +62,7 @@ func test(_ p: Page) {
         await until("command A and V work") { await js("line.value") == "pasted words" }
         key("\u{1b}", 53)
         await until("Escape closes, and keeps a draft") { let m = await js("mode"), d = await js("core.s.draft"); return m == "closed" && d == "pasted words" }
-        await js("core.set('draft', '')")
+        _ = await js("core.set('draft', '')")
         p.tell("settings()")
         await until("the settings open") { await js("mode") == "settings" }
         await shot("settings")

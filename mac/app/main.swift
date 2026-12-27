@@ -178,8 +178,10 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         case "save": reply(store.save(text("text")), nil)
         case "aside": store.aside(); reply(nil, nil)
         case "key":
-            switch text("do") { case "has": reply(Secret.read() != nil, nil); case "set": reply(Secret.write(text("key")), nil); default: Secret.forget(); reply(true, nil) }
-        case "http": Net.send(text("method"), text("path"), a["body"], a["key"] as? String ?? Secret.read() ?? "", reply)
+            files.async { // macOS may ask the person first, and waits
+                switch text("do") { case "has": reply(Secret.read() != nil, nil); case "set": reply(Secret.write(text("key")), nil); default: Secret.forget(); reply(true, nil) }
+            }
+        case "http": files.async { Net.send(text("method"), text("path"), a["body"], a["key"] as? String ?? Secret.read() ?? "", reply) }
         case "capture": files.async { reply(Captures.write(text("dir"), text("name"), text("text")), nil) }
         case "captures": files.async { reply(Captures.others(text("dir"), text("not")), nil) }
         case "guess": files.async { reply(Captures.guess(), nil) }

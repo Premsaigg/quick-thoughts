@@ -3,7 +3,7 @@ on:
   push:
     paths: ['mac/**', '.github/workflows/mac.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-15
@@ -17,10 +17,9 @@ jobs:
         if: always()
       - run: cd mac/out && ditto -c -k --keepParent "Quick thoughts.app" quick-thoughts-mac.zip
         if: always()
-      - uses: actions/upload-artifact@v4
+      - name: Put the build and the pictures on the branch mac-build
         if: always()
-        with:
-          name: mac
-          path: |
-            mac/out/quick-thoughts-mac.zip
-            shots
+        run: |
+          mkdir /tmp/b && cp mac/out/*.zip /tmp/b/ && cp -R shots /tmp/b/ && cd /tmp/b && git init -q -b mac-build && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Build of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" mac-build

@@ -13,7 +13,6 @@ json.dump({'met': True, 'inbox': h + '/captures', 'looked': time.time() * 1000, 
 P
 python3 tests/notion.py & n=$!
 trap 'kill $n; security delete-generic-password -s app.quickthoughts.mac.test >/dev/null 2>&1 || true' EXIT
-security add-generic-password -s app.quickthoughts.mac.test -a notion -w made-up -A
 sleep 1
 "out/Test.app/Contents/MacOS/Quick thoughts" & a=$!
 ( sleep 120; kill $a 2>/dev/null ) & 
