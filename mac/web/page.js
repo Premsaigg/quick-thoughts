@@ -102,8 +102,8 @@ function strip() {
   if (flash) put(mark(flash.icon, flash.icon === 'ok' ? '#5fd39a' : '#ffc83d'), flash.words);
   else if (timer) {
     const s = left();
-    if (!s && !timer.paused) put(mark('ok', '#5fd39a'), timer.name, [el('span', '', 'Time is up'), small('x', 'Close', () => { timer = null; strip(); })]);
-    else put(dot(), timer.name, [el('span', '', Math.floor(s / 60) + ':' + pad(s % 60)), small(timer.paused ? 'play' : 'pause', timer.paused ? 'Go on' : 'Pause', pause), ...(over ? [small('x', 'Stop the timer', () => { timer = null; strip(); })] : [])]);
+    if (!s && !timer.paused) put(mark('ok', '#5fd39a'), timer.name, [el('span', '', 'Time is up'), small('x', 'Close', stop)]);
+    else put(dot(), timer.name, [el('span', '', Math.floor(s / 60) + ':' + pad(s % 60)), small(timer.paused ? 'play' : 'pause', timer.paused ? 'Go on' : 'Pause', pause), small('x', 'Stop the timer', stop)]);
   } else if (core.s.draft) put(mark('pen', '#ffc83d'), 'Draft', n ? [el('span', '', clock(new Date(n.at)))] : []);
   else if (n) put(dot(), n.name, [el('span', '', clock(new Date(n.at)))]);
   else if (over) { const t = S.tasks.filter(t => !t.doneOn && dayOf(t.due) && dayOf(t.due) <= today()).length; put(dot(), 'Today', [el('span', '', t === 1 ? '1 task' : t + ' tasks')]); }
@@ -113,9 +113,18 @@ function strip() {
   let wing = 0; if (!bare) { $('strip').style.width = '900px'; wing = Math.min(190, Math.max(56, L.scrollWidth, R.scrollWidth) + 24); $('strip').style.width = ''; }
   size(screen.nw + 2 * wing, screen.nh + (over && !bare ? 6 : 0));
 }
-setInterval(() => { if (timer && !timer.paused) { if (!left() && !timer.rung) { timer.rung = true; native('alert', { id: 'timer', title: 'Time is up', body: timer.name, sound: true }); setTimeout(() => { if (timer?.rung) { timer = null; strip(); } }, 60000); } strip(); } }, 1000);
+setInterval(() => { if (timer && !timer.paused) { if (!left() && !timer.rung) { timer.rung = true; native('alert', { id: 'timer', title: 'Time is up', body: timer.name, sound: true }); setTimeout(() => { if (timer?.rung) stop(); }, 60000); } strip(); clockRow(); } }, 1000);
 function focusOn(name) { timer = { name, end: Date.now() + core.s.minutes * 60000 }; close(); }
-function pause() { if (timer.paused) timer = { name: timer.name, end: Date.now() + timer.left }; else timer = { name: timer.name, paused: true, left: timer.end - Date.now() }; strip(); }
+function pause() { if (timer.paused) timer = { name: timer.name, end: Date.now() + timer.left }; else timer = { name: timer.name, paused: true, left: timer.end - Date.now() }; strip(); draw(); }
+function stop() { timer = null; strip(); draw(); }
+/** The running timer also stands on the open board, since the strip gives way to it. */
+function clockRow() {
+  const c = $('timer'), s = timer && left(); c.hidden = !timer || !/board|settings/.test(mode);
+  if (c.hidden) return;
+  const words = s || timer.paused ? Math.floor(s / 60) + ':' + pad(s % 60) : 'Time is up', state = timer.name + !!timer.paused;
+  if (c.dataset.state !== state || !c.firstChild) { c.dataset.state = state; c.replaceChildren(el('span', 'n', timer.name), el('b', '', words), button('', timer.paused ? 'Go on' : 'Pause', pause), button('', 'Stop', stop)); }
+  c.querySelector('b').textContent = words;
+}
 
 // ---- The size of the shape. The window around it keeps its size, so nothing jumps while the shape grows ----
 let was = [0, 0];
@@ -374,6 +383,7 @@ function draw(typing) {
   }
   const p = now(), of = card === 'projects' && /^(task|jot)$/.test(p.kind) && S.projects.find(x => x.id === sel); $('pill').hidden = mode !== 'board' || !words && place < 0 && !edit; $('pill').className = 'pl on ' + (edit ? 'c0' : p.cls || ''); $('pill').textContent = edit ? '↩ Save changes' : p.name + (of ? ' in ' + of.name : '');
   const bad = S.queue.filter(q => q.state === 'failed').length, m = $('msg'), t = S.message || (bad ? bad + ' not saved' : ''); m.hidden = !t || mode === 'line' && !bad; m.replaceChildren(t); if (bad) m.append(' ', button('', 'Show', () => { mode = 'board'; folder = 0; grow('capture'); }));
+  clockRow();
   // A list that was scrolled stays where it was, and a field that is being written in stays too.
   const at = document.activeElement, busy = $('body').contains(at) && at.tagName === 'INPUT' && !typing && draw.mode === mode + card + page + more.pick && !(at.type !== 'password' && at.type !== 'text');
   if (!busy) {
