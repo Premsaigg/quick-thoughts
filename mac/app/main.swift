@@ -129,13 +129,15 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
     var ears: [Any?] = []
     var open = false, asking = 0, inside = false, ready = false
     var room = NSSize(width: 1000, height: 640), seen = NSSize(width: 176, height: 32), middle = NSPoint.zero, watch: Timer?
-    let files = DispatchQueue(label: "files"), store = Store(), days = Days(), voice = Voice(), keys = Keys()
+    let files = DispatchQueue(label: "files"), locks = DispatchQueue(label: "key"), store = Store(), days = Days(), voice = Voice(), keys = Keys()
 
     func applicationDidFinishLaunching(_ n: Notification) {
         Log.once("version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] ?? "")", ProcessInfo.processInfo.operatingSystemVersionString)
         UserDefaults.standard.register(defaults: ["WebContinuousSpellCheckingEnabled": true])
         let c = WKWebViewConfiguration()
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "mac")
+        // Else macOS puts the page to sleep while its window is hidden or covered, and an answer that comes later never reaches it.
+        if #available(macOS 14.0, *) { c.preferences.inactiveSchedulingPolicy = .none }
         web = Web(frame: .zero, configuration: c)
         web.page = self
         web.navigationDelegate = self
@@ -176,6 +178,8 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         keys.pressed = { [weak self] i in self?.tell("hot(\(i))") }
         voice.heard = { [weak self] t, end in self?.tell("heard(\(quoted(t)),\(end))") }
         voice.deaf = { [weak self] why in self?.tell("deaf(\(quoted(why)))") }
+        panel.ignoresMouseEvents = true
+        look(); panel.orderFrontRegardless() // clear until the page is ready, and on screen so that the page runs
         web.loadFileURL(folder.appendingPathComponent("index.html"), allowingReadAccessTo: folder)
     }
     let folder = Bundle.main.resourceURL!.appendingPathComponent("web")
@@ -193,7 +197,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
 
     /// Finds the notch. A screen without one gets a small shape in the middle of the menu bar.
     func look() {
-        guard ready, let s = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.screens.first else { return }
+        guard let s = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.screens.first else { return }
         var nw = 180.0, nh = max(24, s.frame.maxY - s.visibleFrame.maxY), x = s.frame.midX, real = false
         if s.safeAreaInsets.top > 0, let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea { nw = r.minX - l.maxX; nh = s.safeAreaInsets.top; x = (l.maxX + r.minX) / 2; real = true }
         middle = NSPoint(x: x, y: s.frame.maxY)
@@ -211,6 +215,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
     }
     /// The mouse on the shape, or gone from it. Outside the shape, the window lets every click through.
     func mouse() {
+        guard ready else { return }
         if asking > 0 { panel.ignoresMouseEvents = true; return } // a question of macOS stands in front
         let slack = inside ? 8.0 : 2.0
         let on = NSRect(x: middle.x - seen.width / 2, y: middle.y - seen.height, width: seen.width, height: seen.height + 4).insetBy(dx: -slack, dy: -slack).contains(NSEvent.mouseLocation)
@@ -261,7 +266,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         case "save": reply(store.save(text("text")), nil)
         case "aside": store.aside(); reply(nil, nil)
         case "key":
-            files.async { // macOS may ask the person first, and waits
+            locks.async { // macOS may ask the person first, and waits
                 switch text("do") { case "has": reply(Secret.read() != nil, nil); case "set": reply(Secret.write(text("key")), nil); default: Secret.forget(); reply(true, nil) }
             }
         case "http": files.async { Net.send(text("method"), text("path"), a["body"], a["key"] as? String ?? Secret.read() ?? "", reply) }
@@ -353,6 +358,9 @@ enum Secret {
     static func read() -> String? {
         if let known { return known }
         var out: CFTypeRef?
+        #if TEST
+        Thread.sleep(forTimeInterval: 8) // as when macOS asks the person first
+        #endif
         guard SecItemCopyMatching(item.merging([kSecReturnData: true]) { a, _ in a } as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
         known = String(decoding: d, as: UTF8.self)
         return known

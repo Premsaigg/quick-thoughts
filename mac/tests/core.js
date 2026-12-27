@@ -85,7 +85,7 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
     http: () => { if (!net) throw new Error('offline'); return a.key === 'bad' ? { status: 401, body: '{}' } : a.path === 'pages/t1' && !pages.t1 ? { status: 404, body: '{}' } : { status: 200, body: JSON.stringify(answer(a)) }; },
     capture: () => folder === 'gone' ? 'gone' : (disk[a.name] = a.text, ''), captures: () => ['{"id":"9","type":"thought","created":"2026-12-20T10:00:00","text":"From the phone"}\n{"cut'], calendar: () => ({ allowed: false, calendars: [], events: [] }), alert: () => { (disk.alerts ||= []).push(a); },
   })[op]();
-  const mk = async () => { const c = new Core(native, () => views++); c.pause = 1; await c.start(); return c; };
+  const mk = async () => { const c = new Core(native, () => views++); c.pause = 1; await c.start(); await c.asked; return c; };
   let c = await mk();
   // a note waits for a folder, and a restart does not lose it
   await c.add({ kind: 'capture', type: 'journal', text: 'First\nline' }); await c.line; eq(c.s.queue.length, 1); c = await mk(); eq(c.s.queue[0].text, 'First\nline');

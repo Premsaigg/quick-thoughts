@@ -432,7 +432,7 @@ const qt = {
   wake() { fresh = Date.now(); core.calendar(); core.look(); core.refresh(); },
 };
 core.start().then(async () => {
-  show(); qt.ready = true; keys(); await native('ready'); qt.wake();
+  show(); qt.ready = true; keys(); await native('ready'); qt.wake(); core.asked.then(() => core.refresh());
   // The first time, the settings show what is left to connect.
   if (!core.s.met) { core.set('met', true); if (!core.s.inbox) { const d = await native('guess'); if (d) core.setInbox(d); } gearOpen(); page = 'connect'; draw(); }
   setInterval(() => { core.ring(); if (mode === 'closed') strip(); if (core.s.queue.some(q => q.state === 'waiting') || core.s.rewrite) core.work(() => core.flush()); }, 60000);

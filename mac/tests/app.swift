@@ -29,7 +29,11 @@ func test(_ p: Page) {
         let folder = env["QT_HOME"]! + "/captures", mine = folder + "/Phone captures Mac.txt"
         @MainActor func written() -> String { (try? String(contentsOfFile: mine, encoding: .utf8)) ?? "" }
 
-        await until("the page starts") { p.ready }
+        // The page is not spoken to here, since that would wake it.
+        for _ in 0..<60 where !p.ready { await wait(100) }
+        if !p.ready || Secret.known != nil { fail("the page waits for the key") }
+        print("ok the page starts before macOS hands out the key"); fflush(stdout)
+        await until("and goes on once it has the key") { ((try? String(contentsOf: home.appendingPathComponent("state.json"), encoding: .utf8)) ?? "").contains("Call the bank") }
         await until("it reads Notion through the app") { await js("core.s.tasks.map(t => t.name)") == "Call the bank" }
         let screen = NSScreen.screens[0].frame
         await until("the window stands at the top, in the middle") { abs(p.panel.frame.maxY - screen.maxY) < 1 && abs(p.panel.frame.midX - p.middle.x) <= 1 && p.panel.isVisible }

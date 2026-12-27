@@ -14,14 +14,20 @@ class Core {
     this.line = Promise.resolve(); this.writing = Promise.resolve();
   }
   async start() {
-    const raw = await this.native('load');
-    let s = {};
+    let raw = '', s = {};
+    try { raw = await this.native('load'); } catch (e) { await this.native('aside'); }
     // Never overwrite a file that can't be read: it may hold notes that are not saved yet.
     if (raw) try { s = JSON.parse(raw); } catch (e) { await this.native('aside'); }
     this.s = Object.assign({ queue: [], entries: [], tasks: [], projects: [], bases: [], events: [], briefs: [], jots: [], notePages: [], away: [], ticks: {}, finished: {}, alerts: {}, picks: {}, buttons: ['Journal', 'Thought'], cover: 0, inbox: '', draft: '', next: true, hover: true, theme: '', minutes: 25 }, s);
     // The first version opened by a click alone.
     if (!this.s.two) { this.s.two = true; this.s.hover = true; }
-    this.key = await this.native('key', { do: 'has' });
+    // macOS may ask the person before it hands out the key, for every new version of the app. Nothing waits for that answer.
+    const hint = "macOS asks if this app may use your Notion key. Choose Always Allow.";
+    const late = setTimeout(() => { this.message = hint; this.tell(); }, 1500);
+    this.asking = true;
+    this.asked = this.native('key', { do: 'has' }).catch(() => false).then(k => {
+      clearTimeout(late); this.asking = false; if (k) this.key = true; if (this.message === hint) this.message = ''; this.tell();
+    });
   }
   /** False if the Mac could not store it. */
   keep() {
@@ -287,7 +293,7 @@ class Core {
   view() {
     const s = this.s, t = this.use('tasks'), p = this.use('projects'), name = (l, id) => l.find(x => x.id === id)?.name || '';
     return { buttons: s.buttons, queue: s.queue, recent: this.recent(), tasks: s.tasks, projects: this.projects(), events: this.events(), others: s.events, jots: s.jots, brief: this.brief(), calendars: this.mac.calendars.map(c => ({ ...c, on: !s.away.includes(c.id) })), calendar: this.mac.allowed,
-      alerts: s.alerts, cover: s.cover, theme: s.theme, inbox: s.inbox, notion: this.key, looked: !!s.looked, next: s.next, hover: s.hover, minutes: s.minutes, message: this.message, saved: this.saved, refreshing: this.refreshing,
+      alerts: s.alerts, cover: s.cover, theme: s.theme, inbox: s.inbox, notion: this.key || !!(this.asking && s.looked), looked: !!s.looked, next: s.next, hover: s.hover, minutes: s.minutes, message: this.message, saved: this.saved, refreshing: this.refreshing,
       db: { tasks: t.name || '', projects: p.name || '', events: this.use('events').name || '', brief: name(s.briefs, s.picks.brief), notes: name(s.notePages, s.picks.notes), due: !!t.due, sub: !!t.parent, stages: p.stages || {}, briefs: s.briefs, notePages: s.notePages,
         all: s.bases.map(b => ({ id: b.id, name: b.name, tasks: Schema.forTasks(b), events: Schema.forEvents(b), projects: true })),
         parts: t.id ? ['status', 'due'].map(part => ({ part, value: t[part], options: Schema.fit(s.bases.find(b => b.id === t.id), part).map(x => x.name) })).filter(x => x.options.length > 1) : [] } };
