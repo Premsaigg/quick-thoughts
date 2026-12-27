@@ -177,7 +177,6 @@ The Mac app sits at the notch, or in the middle of the menu bar on a Mac without
 - **⌃⌥1 to ⌃⌥6** open the line straight in one place.
 - **Rest the pointer on the notch**, or click it, to open the board: Today, Notes, Capture, Projects and Coming up. It closes when the pointer leaves, and keeps what you were writing.
 - **Drop** a link or some text on the notch, or select text in another app and choose **Services, Add to Quick thoughts**.
-- **Share** a saved note as text or as a picture.
 - Beside the notch stands what is next today, or the focus timer.
 
 It works with the phone app, or without it. Both use the same Notion databases and the same captures folder in Google Drive, where the Mac writes its own file, `Phone captures Mac.txt`. The Obsidian add-on reads both.

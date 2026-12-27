@@ -4,7 +4,7 @@ const native = window.fake || ((op, a = {}) => window.webkit.messageHandlers.mac
 const $ = id => document.getElementById(id), el = (tag, cls = '', text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, ICON = {
   mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'), gear: svg('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'),
-  x: svg('<path d="M6 6l12 12M18 6L6 18"/>'), ok: svg('<path d="M5 12l5 5 9-10"/>'), pen: svg('<path d="M4 20l4-1L19 8l-3-3L5 16z"/>'), plus: svg('<path d="M12 5v14M5 12h14"/>'), play: svg('<path d="M8 5l11 7-11 7z"/>'), pause: svg('<path d="M8 5v14M16 5v14"/>') };
+  x: svg('<path d="M6 6l12 12M18 6L6 18"/>'), ok: svg('<path d="M5 12l5 5 9-10"/>'), pen: svg('<path d="M4 20l4-1L19 8l-3-3L5 16z"/>'), play: svg('<path d="M8 5l11 7-11 7z"/>'), pause: svg('<path d="M8 5v14M16 5v14"/>') };
 const core = new Core(native, () => show());
 const line = $('line');
 let S = null, screen = { nw: 0, nh: 32, w: 1440, h: 900, real: false };
@@ -38,10 +38,8 @@ async function save() {
 }
 let saves = 0, day = null; // a day picked by hand for the task on the line
 const step = n => { place = (Math.max(0, place) + n + places().length) % places().length; if (place < 0) place = 0; typed(); };
-/** Writes for a place, by its kind: the + on a card. */
-const write = (kind, i = 0) => { if (edit) stopEdit(); choose(places().findIndex(p => p.kind === kind) + i); };
 function choose(i) { if (edit || i < 0 || i >= places().length) return; place = i; typed(); line.focus(); }
-function stopEdit() { edit = null; more.sure = more.share = false; line.value = S.draft || ''; typed(); }
+function stopEdit() { edit = null; more.sure = false; line.value = S.draft || ''; typed(); }
 
 // ---- Opening and closing ----
 function open(to, { place: p = -1 } = {}) {
@@ -83,7 +81,7 @@ function leave() {
   if (busy) leaving = setTimeout(leave, 400); else close();
 }
 let lastKey = 0;
-const grow = c => { card = c; openTask = ''; more.sure = more.share = more.sub = more.show = false; if (c !== 'projects') sel = ''; draw(); };
+const grow = c => { card = c; openTask = ''; more.sure = more.sub = false; if (c !== 'projects') sel = ''; draw(); };
 
 // ---- The strip beside the notch ----
 function say(words, icon = 'ok') { flash = { words, icon }; clearTimeout(say.t); say.t = setTimeout(() => { flash = null; strip(); }, 2600); strip(); }
@@ -135,8 +133,6 @@ function show() {
   S = core.view();
   if (S.saved) { saves++; if (mode === 'closed') say(S.saved); }
   document.documentElement.dataset.cover = S.cover;
-  // Colours of a person's own choice take the place of those that match the background.
-  for (let i = 0; i < 4; i++) S.shades ? document.documentElement.style.setProperty('--c' + i, `var(--p${S.shades[i]})`) : document.documentElement.style.removeProperty('--c' + i);
   if (show.theme !== S.theme) native('look', { theme: show.theme = S.theme });
   draw();
 }
@@ -239,8 +235,7 @@ const cards = {
         if (p.stage === 'idea') { if (S.db.stages.planned || S.db.stages.active) chip('Make it a project', S.db.stages.planned ? 'planned' : 'active'); if (S.db.stages.dropped) chip('Drop', 'dropped'); }
         else for (const k of ['planned', 'active', 'paused', 'finished']) if (S.db.stages[k]) chip(k[0].toUpperCase() + k.slice(1), k, p.stage === k);
         const t = tasks.filter(t => (t.projects || []).includes(p.id)).sort(byDay), n = notes[p.id], h = row(p.name, '', () => see(p.id)); h.firstChild.style.fontWeight = 600; h.firstChild.title = 'Open in Notion';
-        const add = el('div', 'chips'); if (p.stage !== 'idea') add.append(button('', '+ Task', () => write('task'))); add.append(button('', '+ Note', () => write('jot')));
-        b.append(h, ...(c.children.length ? [c] : []), add, ...(p.stage === 'idea' && !t.length ? [] : [sub('Tasks'), ...(t.length ? tree(t, undefined, false) : [row('No next task', '', null, 'soft')])]), sub('Notes'),
+        b.append(h, ...(c.children.length ? [c] : []), ...(p.stage === 'idea' && !t.length ? [] : [sub('Tasks'), ...(t.length ? tree(t, undefined, false) : [row('No next task', '', null, 'soft')])]), sub('Notes'),
           ...(draft?.kind === 'note' ? [entry(draft.text, 'Now', 'new')] : []), ...(!n ? [row('Loading notes…', '', null, 'soft')] : typeof n === 'string' ? [row(n, '', null, 'soft whole')] : n.length ? n.map(x => entry(x.text, x.when)) : draft?.kind === 'note' ? [] : [row('No notes yet', '', null, 'soft')]));
       }
       d.append(a, b); return [d];
@@ -256,11 +251,9 @@ const cards = {
       // Notes from a folder that is gone stand in the first one, with its name.
       const l = S.recent.filter(e => e.type === here || folder === 0 && !known(e.type));
       return [c, ...waiting(), ...(draft?.kind === 'capture' && draft.type === here ? [entry(draft.text, 'Now', 'new')] : []), ...l.flatMap(e => {
-        const x = entry(e.text, (known(e.type) ? '' : core.nameOf(e.type) + ', ') + dayName(e.created.slice(0, 10)) + ', ' + clock(new Date(e.created)) + (e.phone ? ', on the phone' : ''), '', () => { if (!e.phone) { startEdit(e); return; } more.show = more.show === e.id ? '' : e.id; more.share = false; draw(); });
-        const share = () => sharing(edit?.id === e.id ? line.value.trim() || e.text : e.text, e.type);
-        if (e.phone && more.show === e.id) return [x, share()];
+        const x = entry(e.text, (known(e.type) ? '' : core.nameOf(e.type) + ', ') + dayName(e.created.slice(0, 10)) + ', ' + clock(new Date(e.created)) + (e.phone ? ', on the phone' : ''), '', e.phone ? null : () => startEdit(e));
         if (edit?.id !== e.id) return [x];
-        const k = el('div', 'chips'), del = button('', more.sure ? 'Click again to delete' : 'Delete', () => { if (!more.sure) { more.sure = true; draw(); return; } const id = edit.id; stopEdit(); core.erase(id); }); k.append(button('', 'Cancel', stopEdit), button('', 'Share', () => { more.share = !more.share; draw(); }), del); if (more.share) k.append(...share().children);
+        const k = el('div', 'chips'), del = button('', more.sure ? 'Click again to delete' : 'Delete', () => { if (!more.sure) { more.sure = true; draw(); return; } const id = edit.id; stopEdit(); core.erase(id); }); k.append(button('', 'Cancel', stopEdit), del);
         return [x, k, ...(more.sure ? [el('div', 'tip', 'If Obsidian has it already, its copy stays there.')] : [])];
       }), ...(l.length ? [] : [row('Nothing here yet', '', null, 'soft')])];
     } },
@@ -287,44 +280,13 @@ function coming(tasks) {
 /** What is not sent yet, with a way out for what was refused. */
 const waiting = () => S.queue.filter(q => q.state === 'failed' || q.kind === 'capture').flatMap(q => { const r = row(q.text || 'A change', q.state === 'failed' ? 'Not saved' : 'Waiting', null, q.state === 'failed' ? 'hot' : 'soft'); if (q.state !== 'failed') return []; const c = el('div', 'chips'); c.append(button('', 'Save again', () => core.retry(q.id)), button('', 'Remove', () => core.remove(q.id))); return [r, el('div', 'tip', q.why || ''), c]; });
 const setup = () => !S.notion ? [connect('Connect Notion')] : S.looked && !S.db.tasks ? [connect('Choose your databases')] : !S.calendar ? [connect('Show my calendar', 'calendars')] : [];
-// ---- Sharing a note, as text or as a picture ----
-const links = t => t.match(/https?:\/\/[^\s<>"]+/g) || [];
-function sharing(text, type) {
-  const c = el('div', 'chips'), send = (picture, words) => native('share', { text: words, picture });
-  c.append(button('', 'As text', () => send('', text)), button('', 'As a picture', () => { const p = picture(text, type); if (p) send(p.split(',')[1], links(text).join('\n')); else { core.message = 'This note is too long for one picture, so it can go only as text.'; show(); } }), button('', more.copied === text ? 'Copied' : 'Copy', () => { native('copy', { text }); more.copied = text; draw(); }));
-  return c;
-}
-/** Draws the note on a page above a folder, 1080 wide, like the phone. '' if it does not fit. */
-function picture(text, type) {
-  const c = el('canvas'), g = c.getContext('2d'), W = 1080, pad = 132, style = getComputedStyle(document.documentElement), font = n => n + 'px ui-serif,"New York",Georgia,serif';
-  const words = text.replace(/https?:\/\/[^\s<>"]+/g, '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim() || text, i = Math.max(0, S.buttons.findIndex(b => b.toLowerCase() === type));
-  const wrap = size => {
-    g.font = font(size); const max = W - 2 * pad, out = [], wide = t => g.measureText(t).width > max;
-    for (const p of words.split('\n')) { let l = ''; for (let w of p.split(/ +/)) { if (l && !wide(l + ' ' + w)) { l += ' ' + w; continue; } if (l) out.push(l); while (wide(w)) { const a = [...w]; let n = a.length - 1; while (n > 1 && wide(a.slice(0, n).join(''))) n--; out.push(a.slice(0, n).join('')); w = a.slice(n).join(''); } l = w; } out.push(l); }
-    return out;
-  };
-  // The largest letters that fit on a 4:5 picture; a long note gets a taller one.
-  let H = 0, size, l, pitch;
-  for (const h of [1350, 1920]) { for (size of [88, 76, 66, 58, 50, 44]) { l = wrap(size); pitch = Math.round(size * 1.5); if (l.length * pitch <= h - 420) { H = h; break; } } if (H) break; }
-  if (!H) return '';
-  c.width = W; c.height = H; const top = 72, foot = H - 222, box = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
-  g.fillStyle = ['#1f4fd8', '#1c6647', '#6a2f8f', '#2a3148'][S.cover]; g.fillRect(0, 0, W, H);
-  g.save(); g.beginPath(); g.roundRect(60, top, W - 120, H - 144, 44); g.clip(); g.fillStyle = '#fff'; g.fillRect(60, top, W - 120, H - 144);
-  const rows = Math.floor((foot - top - 30) / pitch), first = Math.max(0, Math.floor((rows - l.length) / 2)), y = top + 30;
-  g.fillStyle = ['#d3ddf7', '#d2e3da', '#e3d6ea', '#d9dde6'][S.cover]; for (let i = 1; i <= rows; i++) g.fillRect(60, y + i * pitch - 2, W - 120, 2);
-  g.fillStyle = style.getPropertyValue(S.shades ? '--p' + S.shades[i % 2] : '--c' + i % 2).trim(); box(60, foot, W - 120, 300, [44, 44, 0, 0]); g.restore();
-  g.font = font(size); g.fillStyle = '#101b3c'; l.forEach((t, i) => g.fillText(t, pad, y + (first + i + 1) * pitch - size * .36));
-  return c.toDataURL('image/png');
-}
-function startEdit(e) { edit = e; more.sure = more.share = false; line.value = e.text; typed(); line.focus(); }
+function startEdit(e) { edit = e; more.sure = false; line.value = e.text; typed(); line.focus(); }
 
 function box(k, big, x) {
   const c = cards[k], d = el('div', 'cd ' + c.cls + (big ? ' big' : '') + (target(x.draft) === k ? ' hi' : '')), h = el('div', 'hd'), b = el('div', 'bd');
   h.append(big ? el('span', '', c.name) : button('', c.name, () => grow(k))); d.dataset.card = k;
   if (!big) h.onclick = e => { if (e.target === h || e.target.tagName === 'SMALL') grow(k); };
   if (big) h.append(icon('x', 'Back to the board', () => grow(''))); else if (c.side) h.append(el('small', '', c.side()));
-  const [kind, what, can] = { today: ['task', 'New task', S.db.tasks], soon: ['task', 'New task', S.db.tasks], notes: ['jot', 'New note', S.db.notes], projects: ['project', 'New project', S.db.projects], capture: ['capture', 'New ' + S.buttons[big ? folder : 0], 1] }[k];
-  if (can) { const p = icon('plus', what, () => write(kind, big && k === 'capture' ? folder : 0), 'plus'); big ? h.insertBefore(p, h.lastChild) : h.append(p); }
   b.append(...(big ? c.big(x) : c.small(x))); d.append(h, b); return d;
 }
 const mini = (name, side, cls, fn, on) => { const b = button('cd mini ' + cls + (on ? ' hi' : ''), undefined, fn); b.append(el('b', '', name), el('span', '', side)); return b; };
@@ -339,7 +301,7 @@ function board() {
 // ---- Settings ----
 const flip = (name, on, fn) => { const b = button('sw', undefined, fn); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', !!on); b.setAttribute('aria-label', name); return row(name, b); };
 const to = p => () => { page = p; more.pick = ''; draw(); };
-const KEYS = ['⌥ Space', '⌃⌥ Space', '⇧⌥ Space', '⌥⌘ Space'], SHADES = ['Yellow', 'Coral', 'Mint', 'Sky', 'Pink', 'Lilac', 'Teal', 'Sand'], COVERS = ['Blue', 'Forest', 'Plum', 'Ink'], COLOURS = ['#1f4fd8', '#1c6647', '#6a2f8f', '#4a5473'];
+const KEYS = ['⌥ Space', '⌃⌥ Space', '⇧⌥ Space', '⌥⌘ Space'], COVERS = ['Blue', 'Forest', 'Plum', 'Ink'], COLOURS = ['#1f4fd8', '#1c6647', '#6a2f8f', '#4a5473'];
 const chips = (l, on, fn) => { const c = el('div', 'chips'); for (const [n, v] of l) { const b = button('', n, () => fn(v)); b.setAttribute('aria-pressed', v === on); c.append(b); } return c; };
 const field = (ph, btn, fn, type = 'text') => { const f = el('form', 'f'), i = el('input'); i.type = type; i.placeholder = ph; i.setAttribute('aria-label', ph); i.autocomplete = 'off'; f.append(i, el('button', '', btn)); f.onsubmit = e => { e.preventDefault(); if (i.value.trim()) fn(i.value.trim(), i); }; return f; };
 const folders = l => { more.dup = new Set(l.map(n => n.trim().toLowerCase())).size < l.length; more.dup ? draw() : core.setButtons(l); };
@@ -371,12 +333,7 @@ const pages = {
       ...(S.buttons.length < 4 ? [field('New folder', 'Add', v => folders([...S.buttons, v]))] : []), ...(more.dup ? [el('div', 'tip hot', 'Another folder has that name.')] : []), el('div', 'tip', 'Obsidian’s add-on has a route for each folder, by its name. A new name needs one there too. Removing a folder keeps its notes.')] },
   colours: { name: 'Colours', cls: 'pp', mini: () => COVERS[S.cover], cover() { const c = el('div', 'cov'); COLOURS.forEach((x, i) => { const b = button('', undefined, () => core.set('cover', i)); b.style.background = x; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', S.cover === i); b.setAttribute('aria-label', COVERS[i]); c.append(b); }); return row('Background', c); },
     looks() { const g = el('div', 'sg'); for (const [n, v] of [['Auto', ''], ['Light', 'light'], ['Dark', 'dark']]) { const b = button('', n, () => core.set('theme', v)); b.setAttribute('aria-pressed', S.theme === v); g.append(b); } return row('Appearance', g); },
-    small() { return [this.cover(), this.looks(), row('Sections', S.shades ? 'My own' : 'Match', to('colours'))]; },
-    big() {
-      const own = S.shades, names = [S.buttons.filter((_, i) => i % 2 === 0).join(', '), S.buttons.filter((_, i) => i % 2).join(', '), 'Coming up and Ideas', 'Notes'];
-      return [this.cover(), this.looks(), sub('Sections'), chips([['Match the background', false], ['My own', true]], !!own, v => core.set('shades', v ? [0, 1, 3, 2] : null)),
-        ...(own ? names.flatMap((n, i) => { if (!n) return []; const d = el('div', 'pal'); SHADES.forEach((s, k) => { const b = button('', undefined, () => core.set('shades', own.map((x, j) => j === i ? k : x === k ? own[i] : x))); b.style.background = `var(--p${k})`; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', own[i] === k); b.setAttribute('aria-label', s + ' for ' + n); d.append(b); }); return [row(n, d)]; }) : [])];
-    } },
+    small() { return [this.cover(), this.looks(), row('Sections', 'Match the background')]; } },
   calendars: { name: 'Calendars', cls: 'pp', mini: () => S.calendar ? S.calendars.filter(c => c.on).length + ' on' : 'Off',
     small: () => S.calendar ? [...S.calendars.slice(0, 3).map(c => row(c.name, c.on ? 'On' : 'Off', to('calendars'))), ...(S.calendars.length > 3 ? [row('All ' + S.calendars.length, '', to('calendars'), 'act')] : [])] : [row('Show my calendar', '', allow, 'act')],
     big: () => S.calendar ? [...S.calendars.map(c => flip(c.name, c.on, () => { core.set('away', c.on ? [...core.s.away, c.id] : core.s.away.filter(x => x !== c.id)); })), el('div', 'tip', 'Events from these stand under Today and Coming up. The app never changes your calendar.')] : [row('Show my calendar', '', allow, 'act'), el('div', 'tip', more.no ? 'Allow it under System Settings, Privacy & Security, Calendars.' : 'The app asks to read this Mac’s Calendar. It never changes it.')] },
