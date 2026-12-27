@@ -127,6 +127,16 @@ func test(_ p: Page) {
         await point(x, 740)
         await until("leaving closes it, and keeps the draft") { let m = await js("mode"), d = await js("core.s.draft"); return m == "closed" && d == "Stay" }
 
+        // The same when macOS tells nothing of the pointer, as over a real notch
+        p.ears.forEach { if let e = $0 { NSEvent.removeMonitor(e) } }
+        _ = await js("(core.set('hover', false), core.set('draft', ''), 1)"); await wait(400)
+        await point(300, 600); await wait(600); await point(x, 8)
+        await until("the pointer is seen without the listeners") { await js("over") == "true" }
+        await point(x, 8, press); await until("and a click opens the board") { await js("mode") == "board" }
+        await point(x, 200); await wait(300); await point(x, 740)
+        await until("and leaving closes it") { await js("mode") == "closed" }
+        await wait(500); print("log:", (try? String(contentsOf: Log.file, encoding: .utf8)) ?? "none")
+
         // What the page asks the Mac for
         await until("the key is kept in the keychain") { let a = await ask("key", ["do": "set", "key": "made-up"]) as? Bool; Secret.known = nil; let b = await ask("key", ["do": "has"]) as? Bool; return a == true && b == true }
         _ = await ask("key", ["do": "forget"])

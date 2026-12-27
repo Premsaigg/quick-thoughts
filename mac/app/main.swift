@@ -36,6 +36,49 @@ final class Panel: NSPanel {
     }
 }
 
+/// What went on since the start, without anything that a person wrote: ~/Library/Logs/Quick thoughts.log. It says why the notch stays quiet, if it ever does.
+enum Log {
+    static var said = Set<String>(), text = ""
+    static let file = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("Logs/Quick thoughts.log")
+    /// Each thing once.
+    static func once(_ what: String, _ more: String = "") {
+        guard said.count < 60, said.insert(what).inserted else { return }
+        text += "\(Date().formatted(.iso8601)) \(what) \(more)\n"
+        try? Data(text.utf8).write(to: file)
+    }
+}
+
+/// A clear window of the size of the closed shape. It always takes the pointer, while the large one lets it through until the pointer is
+/// on the shape. A listener for the whole Mac is not enough: over the notch, macOS may tell it nothing.
+final class Door: NSView {
+    var page: Page?
+    let pane = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    init(_ page: Page) {
+        super.init(frame: .zero)
+        self.page = page
+        let w = pane
+        w.isOpaque = false; w.backgroundColor = .clear; w.hasShadow = false; w.hidesOnDeactivate = false; w.isMovable = false; w.animationBehavior = .none
+        w.level = page.panel.level; w.collectionBehavior = page.panel.collectionBehavior
+        w.contentView = self
+        w.ignoresMouseEvents = false // said outright, it also takes the pointer on clear parts
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect], owner: self))
+        registerForDraggedTypes([.URL, .string])
+    }
+    required init?(coder: NSCoder) { nil }
+    func place(_ f: NSRect) { if pane.frame != f { pane.setFrame(f, display: true) }; if !pane.isVisible { pane.order(.below, relativeTo: page?.panel.windowNumber ?? 0) } }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func mouseEntered(with e: NSEvent) { Log.once("pointer: its own window"); page?.mouse() }
+    override func mouseMoved(with e: NSEvent) { page?.mouse() }
+    override func mouseExited(with e: NSEvent) { page?.mouse() }
+    override func mouseDown(with e: NSEvent) { page?.mouse(); if page?.open == false { page?.tell("press()") } }
+    override func menu(for e: NSEvent) -> NSMenu? {
+        let m = NSMenu()
+        for (title, action) in [("Settings…", #selector(Web.settings)), ("Quit Quick thoughts", #selector(Web.quit))] { let i = NSMenuItem(title: title, action: action, keyEquivalent: ""); i.target = page?.web; m.addItem(i) }
+        return m
+    }
+    override func draggingEntered(_ s: NSDraggingInfo) -> NSDragOperation { page?.mouse(); return [] } // the page's own view takes it from here
+}
+
 /// The page's view. The first click counts, a link or words can be dropped on it, and a right click offers the settings.
 final class Web: WKWebView {
     var page: Page?
@@ -82,11 +125,14 @@ func quoted(_ s: String) -> String {
 final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate, UNUserNotificationCenterDelegate {
     let panel = Panel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     var web: Web!
+    lazy var door = Door(self)
+    var ears: [Any?] = []
     var open = false, asking = 0, inside = false, ready = false
     var room = NSSize(width: 1000, height: 640), seen = NSSize(width: 176, height: 32), middle = NSPoint.zero, watch: Timer?
     let files = DispatchQueue(label: "files"), store = Store(), days = Days(), voice = Voice(), keys = Keys()
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        Log.once("version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] ?? "")", ProcessInfo.processInfo.operatingSystemVersionString)
         UserDefaults.standard.register(defaults: ["WebContinuousSpellCheckingEnabled": true])
         let c = WKWebViewConfiguration()
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "mac")
@@ -111,11 +157,15 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         panel.contentView = box
         web.frame = box.bounds
 
+        // The pointer's place is also asked for now and then, should no event tell of it.
+        let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in if self?.ready == true { self?.mouse() } }
+        t.tolerance = 0.1; RunLoop.main.add(t, forMode: .common)
+
         // The mouse is followed everywhere, since the window is mostly clear and macOS sends clicks on clear parts to what is below.
         let moves: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
-        NSEvent.addGlobalMonitorForEvents(matching: moves) { [weak self] _ in self?.mouse() }
-        NSEvent.addLocalMonitorForEvents(matching: moves) { [weak self] e in self?.mouse(); return e }
-        NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] e in self?.pressed(e) }
+        ears.append(NSEvent.addGlobalMonitorForEvents(matching: moves) { [weak self] _ in Log.once("pointer: the whole Mac"); self?.mouse() })
+        ears.append(NSEvent.addLocalMonitorForEvents(matching: moves) { [weak self] e in self?.mouse(); return e })
+        ears.append(NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] e in self?.pressed(e) })
 
         let mid = NotificationCenter.default
         mid.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.look() }
@@ -137,7 +187,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
 
     // The page only ever shows its own files; everything else opens in the browser.
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) { decisionHandler(a.request.url?.isFileURL == true ? .allow : .cancel) }
-    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { ready = false; open = false; w.reload() }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { Log.once("the page's process ended"); ready = false; open = false; w.reload() }
 
     // ---- Where the window stands ----
 
@@ -147,6 +197,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         var nw = 180.0, nh = max(24, s.frame.maxY - s.visibleFrame.maxY), x = s.frame.midX, real = false
         if s.safeAreaInsets.top > 0, let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea { nw = r.minX - l.maxX; nh = s.safeAreaInsets.top; x = (l.maxX + r.minX) / 2; real = true }
         middle = NSPoint(x: x, y: s.frame.maxY)
+        Log.once("screen \(s.frame) of \(NSScreen.screens.count)", "notch \(real) \(nw) x \(nh) at \(x)")
         place()
         tell("screen({nw:\(nw),nh:\(nh),w:\(s.frame.width),h:\(s.frame.height),real:\(real)})")
     }
@@ -155,6 +206,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         room = NSSize(width: max(room.width, seen.width + 96), height: max(room.height, seen.height + 60))
         let f = NSRect(x: (middle.x - room.width / 2).rounded(), y: middle.y - room.height, width: room.width, height: room.height)
         if panel.frame != f { panel.setFrame(f, display: true) }
+        if ready, !open { door.place(NSRect(x: (middle.x - seen.width / 2).rounded(), y: middle.y - seen.height, width: seen.width, height: seen.height)) }
         mouse()
     }
     /// The mouse on the shape, or gone from it. Outside the shape, the window lets every click through.
@@ -163,7 +215,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         let slack = inside ? 8.0 : 2.0
         let on = NSRect(x: middle.x - seen.width / 2, y: middle.y - seen.height, width: seen.width, height: seen.height + 4).insetBy(dx: -slack, dy: -slack).contains(NSEvent.mouseLocation)
         if panel.ignoresMouseEvents == on || !solid { panel.ignoresMouseEvents = !on; solid = true }
-        if on != inside { inside = on; tell("hover(\(on))") }
+        if on != inside { inside = on; Log.once("pointer on the notch"); tell("hover(\(on))") }
         // Some moves are never reported, as when a menu is open or something is dragged here.
         let follow = open || inside || NSEvent.pressedMouseButtons != 0
         if follow != (watch != nil) {
@@ -254,7 +306,8 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         case "keys": reply(keys.set(a["hot"] as? Int ?? 0, a["places"] as? Int ?? 0), nil)
         case "speak":
             if on == true { asking += 1; voice.start { self.asking -= 1; if self.open { self.focus(true) } }; reply(true, nil) } else { voice.stop { reply(true, nil) } }
-        case "ready": ready = true; look(); panel.orderFrontRegardless(); reply(true, nil)
+        case "error": Log.once("page: " + String(text("what").prefix(200))); reply(nil, nil)
+        case "ready": ready = true; Log.once("the page is ready"); panel.orderFrontRegardless(); look(); reply(true, nil)
         case "quit": reply(true, nil); NSApp.terminate(nil)
         default: reply(nil, "unknown: " + op)
         }

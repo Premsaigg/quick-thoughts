@@ -1,6 +1,7 @@
 // The line, the board and the settings, and the strip beside the notch. The window itself is the Mac's part (app/main.swift).
 'use strict';
 const native = window.fake || ((op, a = {}) => window.webkit.messageHandlers.mac.postMessage({ ...a, op }));
+addEventListener('error', e => native('error', { what: e.message + ' ' + e.lineno })); addEventListener('unhandledrejection', e => native('error', { what: '' + (e.reason?.message || e.reason) }));
 const $ = id => document.getElementById(id), el = (tag, cls = '', text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, ICON = {
   mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'), gear: svg('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'),
