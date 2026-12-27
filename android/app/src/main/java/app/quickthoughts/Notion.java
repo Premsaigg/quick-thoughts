@@ -7,7 +7,7 @@ import org.json.*;
 
 /** Everything the app does in Notion. Plain Java, with no Android in it. */
 final class Notion {
-  private static final Pattern THOUGHTS = Pattern.compile("\\bThoughts?\\b", Pattern.CASE_INSENSITIVE), NOTES = Pattern.compile("\\bNotes?\\b", Pattern.CASE_INSENSITIVE);
+  private static final Pattern THOUGHTS = Pattern.compile("\\bThoughts?\\b", Pattern.CASE_INSENSITIVE), ALONE = Pattern.compile("^\\W*Notes?\\W*$", Pattern.CASE_INSENSITIVE), NOTES = Pattern.compile("\\bNotes?\\b", Pattern.CASE_INSENSITIVE);
 
   /** Notion said no. Trying again without a change will not help, unless later is set. */
   static final class Refused extends Exception {
@@ -158,7 +158,7 @@ final class Notion {
   JSONArray events(java.time.LocalDate today) throws IOException, Refused, JSONException {
     String date = events.getString("date"), by = events.optString("by"), st = events.optString("status"), kind = events.optString("kind");
     // Notion compares the first day of an event, so one that began up to a month ago is asked for too.
-    JSONObject soon = o("and", a(o("property", date, "date", o("on_or_after", today.minusDays(31).toString())), o("property", date, "date", o("on_or_before", today.plusDays(14).toString()))));
+    JSONObject soon = o("and", a(o("property", date, "date", o("on_or_after", today.minusDays(31).toString())), o("property", date, "date", o("on_or_before", today.plusDays(90).toString()))));
     JSONObject f = by.isEmpty() ? soon : o("or", a(soon, o("property", by, "date", o("on_or_after", today.toString()))));
     JSONArray out = new JSONArray();
     for (JSONObject p : query(events.getString("id"), f, a(o("property", date, "direction", "ascending")), 300)) {
@@ -171,14 +171,14 @@ final class Notion {
     return out;
   }
 
-  /** Pages that may hold a daily brief: {id, name}. */
-  JSONArray briefs() throws IOException, Refused, JSONException {
-    JSONArray out = new JSONArray(), x = call("POST", "search", o("query", "brief", "filter", o("property", "object", "value", "page"), "page_size", 50)).getJSONArray("results");
+  /** Pages with this word in their name, which may hold a daily brief or the notes: {id, name}. Entries of a database are left out. */
+  JSONArray pages(String word) throws IOException, Refused, JSONException {
+    JSONArray out = new JSONArray(), x = call("POST", "search", o("query", word, "filter", o("property", "object", "value", "page"), "page_size", 50)).getJSONArray("results");
     for (int i = 0; i < x.length() && out.length() < 20; i++) {
       JSONObject p = x.getJSONObject(i), props = p.optJSONObject("properties");
       String name = "";
       for (Iterator<String> k = props == null ? Collections.emptyIterator() : props.keys(); k.hasNext(); ) { JSONObject v = props.optJSONObject(k.next()); if (v != null && v.optString("type").equals("title")) name = plain(v.optJSONArray("title")).trim(); }
-      if (!p.optBoolean("in_trash") && name.toLowerCase(Locale.ROOT).contains("brief")) out.put(o("id", p.getString("id"), "name", name));
+      if (!p.optBoolean("in_trash") && name.toLowerCase(Locale.ROOT).contains(word) && !(p.optJSONObject("parent") + "").contains("data_source_id")) out.put(o("id", p.getString("id"), "name", name));
     }
     return out;
   }
@@ -195,10 +195,9 @@ final class Notion {
       if (b.optString("last_edited_time").compareTo(edited) > 0) edited = b.optString("last_edited_time");
       if (paras.length() == 0 && day.isEmpty() && all.matches("\\d{4}-\\d\\d-\\d\\d")) { day = all; continue; }
       for (int i = 0; i < rich.length(); i++) {
-        JSONObject r = rich.getJSONObject(i), m = r.optJSONObject("mention"), an = r.optJSONObject("annotations"), run = o("t", r.optString("plain_text"));
-        java.util.regex.Matcher to = PAGE.matcher(r.isNull("href") ? "" : r.optString("href"));
-        if (m != null && m.optJSONObject("page") != null) run.put("id", m.getJSONObject("page").getString("id"));
-        else if (to.find()) run.put("id", String.join("-", to.group(1), to.group(2), to.group(3), to.group(4), to.group(5)));
+        JSONObject r = rich.getJSONObject(i), an = r.optJSONObject("annotations"), run = o("t", r.optString("plain_text"));
+        String to = to(r);
+        if (!to.isEmpty()) run.put("id", to);
         else if (an != null && an.optBoolean("bold")) run.put("named", true); // the name of something without a page, such as an event on the phone's calendar
         runs.put(run);
       }
@@ -206,6 +205,73 @@ final class Notion {
     }
     if (day.isEmpty() && !edited.isEmpty()) day = java.time.Instant.parse(edited).atZone(z).toLocalDate().toString();
     return o("day", day, "paras", paras);
+  }
+
+  /** The page that a piece of text links to, or "". */
+  private static String to(JSONObject run) {
+    JSONObject m = run.optJSONObject("mention"), page = m == null ? null : m.optJSONObject("page");
+    if (page != null) return page.optString("id");
+    java.util.regex.Matcher to = PAGE.matcher(run.isNull("href") ? "" : run.optString("href"));
+    return to.find() ? String.join("-", to.group(1), to.group(2), to.group(3), to.group(4), to.group(5)) : "";
+  }
+
+  // ---- General notes: one page, a heading for each day with the newest on top, and a line for each note ----
+
+  private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ENGLISH);
+  private static final Pattern DATE = Pattern.compile("\\b(\\d{1,2}) (\\p{L}+)(?: (\\d{4}))?\\s*$"), JOT = Pattern.compile("(?s)^(?:([^·]{1,40}) · )?(\\d{1,2}:\\d\\d [ap]m)(?: ·)? (.*)$");
+  /** The day that a heading names, or null. Without a year it is the last such day. */
+  private static java.time.LocalDate day(JSONObject block, java.time.LocalDate today) {
+    java.util.regex.Matcher m = DATE.matcher(words(block).trim());
+    if (!block.optString("type").startsWith("heading_") || !m.find()) return null;
+    try {
+      java.time.LocalDate d = java.time.LocalDate.parse(m.group(1) + " " + m.group(2) + " " + (m.group(3) == null ? "" + today.getYear() : m.group(3)), java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH));
+      return m.group(3) == null && d.isAfter(today) ? d.minusYears(1) : d;
+    } catch (java.time.DateTimeException e) { return null; }
+  }
+  /** The latest notes: {day, type, time, text, to}. type is empty until the note is sorted; to is the page of what it became. */
+  JSONArray jots(String page, java.time.LocalDate today) throws IOException, Refused, JSONException {
+    JSONArray out = new JSONArray();
+    String day = "";
+    for (JSONObject b : children(page, 300)) {
+      java.time.LocalDate d = day(b, today);
+      if (d != null) { day = d.toString(); continue; }
+      JSONObject body = b.optJSONObject(b.optString("type"));
+      JSONArray rich = body == null || b.optString("type").startsWith("heading_") ? null : body.optJSONArray("rich_text");
+      if (plain(rich).trim().isEmpty()) continue;
+      // The link at the end is what the note became. Its name is not part of the note.
+      int end = rich.length();
+      while (end > 0 && rich.getJSONObject(end - 1).optString("plain_text").trim().isEmpty()) end--;
+      String to = end > 1 ? to(rich.getJSONObject(end - 1)) : "";
+      StringBuilder t = new StringBuilder();
+      for (int i = 0; i < end; i++) t.append(rich.getJSONObject(i).optString("plain_text"));
+      String all = t.toString().trim(), before = all.substring(0, Math.max(0, all.length() - rich.getJSONObject(end - 1).optString("plain_text").trim().length())).trim();
+      if (!to.isEmpty() && before.endsWith("→")) all = before.substring(0, before.length() - 1).trim(); else to = "";
+      java.util.regex.Matcher m = JOT.matcher(all);
+      boolean is = m.find();
+      out.put(o("day", day, "type", is && m.group(1) != null ? m.group(1).trim() : "", "time", is ? m.group(2) : "", "text", is ? m.group(3).trim() : all, "to", to));
+    }
+    return out;
+  }
+  /** Adds a note under the heading of its day. A new day gets its heading above the older ones. */
+  void addJot(String page, java.time.LocalDate day, String time, String words, boolean again) throws IOException, Refused, JSONException {
+    List<JSONObject> all = children(page, 1000);
+    JSONArray rich = a(o("type", "text", "text", o("content", time), "annotations", o("color", "gray")));
+    text(rich, " " + words, false);
+    JSONObject line = o("type", "bulleted_list_item", "bulleted_list_item", o("rich_text", rich));
+    String above = "";
+    for (int i = 0; i < all.size(); i++) {
+      java.time.LocalDate d = day(all.get(i), day);
+      if (d == null || d.isAfter(day)) { above = all.get(i).getString("id"); continue; }
+      if (d.isBefore(day)) break;
+      if (again) for (int k = i + 1; k < all.size() && day(all.get(k), day) == null; k++) if (words(all.get(k)).endsWith(time + " " + words)) return;
+      put(page, a(line), all.get(i).getString("id"));
+      return;
+    }
+    put(page, a(o("type", "heading_3", "heading_3", o("rich_text", text(day.format(DAY)))), line), above);
+  }
+  /** Puts blocks after another one, or at the top. */
+  private void put(String page, JSONArray blocks, String after) throws IOException, Refused, JSONException {
+    call("PATCH", "blocks/" + page + "/children", o("children", blocks, "position", after.isEmpty() ? o("type", "start") : o("type", "after_block", "after_block", o("id", after))));
   }
 
   private static Object status(JSONObject db, String to) throws JSONException {
@@ -238,17 +304,21 @@ final class Notion {
     if (!parent.isEmpty() && !tasks.optString("parent").isEmpty()) p.put(tasks.getString("parent"), o("relation", a(o("id", parent))));
     return call("POST", "pages", o("parent", o("type", "data_source_id", "data_source_id", id), "properties", p)).getString("id");
   }
-  /** Makes a project, from the database's own template if it has one. */
-  String newProject(String name, long at, boolean again, String zone) throws IOException, Refused, JSONException {
-    String id = projects.getString("id"), first = projects.optString("first");
+  /** Makes a project, from the database's own template if it has one. status: "" for the usual first one. */
+  String newProject(String name, String status, long at, boolean again, String zone) throws IOException, Refused, JSONException, InterruptedException {
+    String id = projects.getString("id"), first = status.isEmpty() ? projects.optString("first") : status;
     if (again) {
       String was = find(id, projects.getString("title"), name, at);
-      if (was != null) return was;
+      if (was != null) { if (!status.isEmpty()) setStage(was, status); return was; }
     }
     JSONObject p = o(projects.getString("title"), o("title", text(name))), body = o("parent", o("type", "data_source_id", "data_source_id", id), "properties", p);
     if (!first.isEmpty()) p.put(projects.getString("status"), status(projects, first));
-    if (template(id)) body.put("template", o("type", "default", "timezone", zone));
-    return call("POST", "pages", body).getString("id");
+    boolean template = template(id);
+    if (template) body.put("template", o("type", "default", "timezone", zone));
+    String made = call("POST", "pages", body).getString("id");
+    // The template comes a moment later and can bring its own status, so another one is set again after it.
+    if (template && !status.isEmpty()) { for (int k = 0; k < 5 && children(made, 1).isEmpty(); k++) Thread.sleep(pause); setStage(made, status); }
+    return made;
   }
   private String find(String source, String title, String name, long at) throws IOException, Refused, JSONException {
     // Notion rounds created times down to the minute.
@@ -258,7 +328,8 @@ final class Notion {
     return r.isEmpty() ? null : r.get(0).getString("id");
   }
 
-  private List<JSONObject> children(String id) throws IOException, Refused, JSONException {
+  private List<JSONObject> children(String id) throws IOException, Refused, JSONException { return children(id, 1000); }
+  private List<JSONObject> children(String id, int max) throws IOException, Refused, JSONException {
     List<JSONObject> all = new ArrayList<>();
     String next = "";
     do {
@@ -266,7 +337,7 @@ final class Notion {
       JSONArray x = r.getJSONArray("results");
       for (int i = 0; i < x.length(); i++) all.add(x.getJSONObject(i));
       next = r.optBoolean("has_more") ? r.getString("next_cursor") : "";
-    } while (!next.isEmpty() && all.size() < 1000);
+    } while (!next.isEmpty() && all.size() < max);
     return all;
   }
   private static String words(JSONObject block) {
@@ -274,11 +345,12 @@ final class Notion {
     return b == null ? "" : plain(b.optJSONArray("rich_text"));
   }
 
-  /** The place for notes in a project: the Thoughts heading, or else a Notes heading, its parent, and what stands under it. */
+  /** The place for notes in a project: the Thoughts or Notes heading, its parent, and what stands under it. */
   private static final class Spot { String parent, heading; List<JSONObject> under = new ArrayList<>(); }
   private Spot spot(String page) throws IOException, Refused, JSONException {
     Map<String, List<JSONObject>> read = new HashMap<>();
     Spot s = spot(page, 0, THOUGHTS, read);
+    if (s == null) s = spot(page, 0, ALONE, read);
     return s != null ? s : spot(page, 0, NOTES, read);
   }
   private Spot spot(String parent, int depth, Pattern heading, Map<String, List<JSONObject>> read) throws IOException, Refused, JSONException {
@@ -299,7 +371,7 @@ final class Notion {
     return null;
   }
 
-  /** Adds a note under the project's Thoughts heading, newest first. A page without one gets it at its end. */
+  /** Adds a note under the project's Notes or Thoughts heading, newest first. A page without one gets it at its end. */
   void addNote(String project, String when, String words, boolean fresh, boolean again) throws IOException, Refused, JSONException, InterruptedException {
     Spot s = spot(project);
     // A new page gets its template a moment after it is made.
@@ -310,7 +382,7 @@ final class Notion {
     text(rich, " " + words, false);
     JSONObject item = o("type", "bulleted_list_item", "bulleted_list_item", o("rich_text", rich));
     if (s != null) call("PATCH", "blocks/" + s.parent + "/children", o("children", a(item), "position", o("type", "after_block", "after_block", o("id", s.heading))));
-    else call("PATCH", "blocks/" + project + "/children", o("children", a(o("type", "heading_2", "heading_2", o("rich_text", text("💭Thoughts"))), item)));
+    else call("PATCH", "blocks/" + project + "/children", o("children", a(o("type", "heading_2", "heading_2", o("rich_text", text("Notes"))), item)));
   }
 
   /** The latest notes of a project, as plain words. */

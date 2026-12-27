@@ -11,6 +11,7 @@ import org.json.*;
 final class Schema {
   private static final Pattern CLOSED = Pattern.compile("\\b(done|completed?|finished|closed|shipped|dropped|cancell?ed|archived?)\\b", Pattern.CASE_INSENSITIVE),
       RESTING = Pattern.compile("paused?|on hold|someday|dropped|cancell?ed|archived?", Pattern.CASE_INSENSITIVE), DOING = Pattern.compile("progress|doing|active|started", Pattern.CASE_INSENSITIVE),
+      IDEA = Pattern.compile("^\\W*ideas?\\W*$", Pattern.CASE_INSENSITIVE), GONE = Pattern.compile("dropped|cancell?ed|archived?|rejected", Pattern.CASE_INSENSITIVE),
       MAYBE = Pattern.compile("\\b(interested|maybe|ideas?|wish ?list|tentative|consider(ing)?|to consider)\\b", Pattern.CASE_INSENSITIVE);
 
   static JSONObject o(Object... kv) throws JSONException { JSONObject j = new JSONObject(); for (int i = 0; i < kv.length; i += 2) j.put((String) kv[i], kv[i + 1]); return j; }
@@ -88,6 +89,8 @@ final class Schema {
     String done = "", first = st == null ? "" : st.optString("first");
     for (int i = 0; i < closed.length(); i++) if (like(closed.getString(i), "done|complete|finished|attended|went") && done.isEmpty()) done = closed.getString(i);
     if (done.isEmpty() && closed.length() > 0) done = closed.getString(0);
+    // An idea is not a project yet, so a new project never starts as one.
+    for (int i = 0; first.isEmpty() && i < todo.length(); i++) if (!IDEA.matcher(todo.getString(i)).find()) first = todo.getString(i);
     if (first.isEmpty() && todo.length() > 0) first = todo.getString(0);
     if (st != null && st.optString("type").equals("checkbox")) { done = "Done"; first = "Not started"; closed = new JSONArray().put(done); }
     String project = "";
@@ -101,20 +104,20 @@ final class Schema {
         "date", name(chosen(base, "date", "")), "by", name(chosen(base, "by", "")), "stages", stages(st, done, first));
   }
 
-  /** The four stages of a project, each with the status that the database has for it. One without a status is left out. */
+  /** The four stages of a project, an idea before them, and dropped, each with the status that the database has for it. One without a status is left out. */
   private static JSONObject stages(JSONObject st, String done, String first) throws JSONException {
     JSONObject to = new JSONObject();
     if (st == null) return to;
     if (st.optString("type").equals("checkbox")) return to.put("active", first).put("finished", done);
     for (JSONObject x : each(st.optJSONArray("options"))) {
-      String n = x.optString("name"), g = x.optString("group"), k = g.equals("closed") ? "" : like(n, "paused?|on hold") ? "paused" : RESTING.matcher(n).find() ? "" : g.equals("doing") ? "active" : "planned";
+      String n = x.optString("name"), g = x.optString("group"), k = g.equals("closed") ? GONE.matcher(n).find() ? "dropped" : "" : IDEA.matcher(n).find() ? "idea" : like(n, "paused?|on hold") ? "paused" : RESTING.matcher(n).find() ? "" : g.equals("doing") ? "active" : "planned";
       if (!k.isEmpty() && (!to.has(k) || k.equals("planned") && n.equals(first))) to.put(k, n);
     }
     return done.isEmpty() ? to : to.put("finished", done);
   }
-  /** Which of the four a status belongs to. */
+  /** Which of the four, or idea, a status belongs to. */
   static String stage(JSONObject use, String status) {
-    return has(use.optJSONArray("closed"), status) ? "finished" : RESTING.matcher(status).find() ? "paused" : has(use.optJSONArray("doing"), status) || use.optString("kind").equals("checkbox") ? "active" : "planned";
+    return has(use.optJSONArray("closed"), status) ? "finished" : IDEA.matcher(status).find() ? "idea" : RESTING.matcher(status).find() ? "paused" : has(use.optJSONArray("doing"), status) || use.optString("kind").equals("checkbox") ? "active" : "planned";
   }
   /** What a status says of an event: done, skip, maybe (not decided yet) or open. */
   static String event(JSONObject use, String status) {

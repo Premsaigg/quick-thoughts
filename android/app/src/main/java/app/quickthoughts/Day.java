@@ -45,14 +45,14 @@ final class Day {
 
   // ---- Events ----
 
-  static final int AHEAD = 7;
+  static final int AHEAD = 14;
   static String clock(ZonedDateTime d) { return d.getHour() % 12 == 0 ? "12" + min(d) + (d.getHour() < 12 ? " am" : " pm") : d.getHour() % 12 + min(d) + (d.getHour() < 12 ? " am" : " pm"); }
   private static String min(ZonedDateTime d) { return String.format(Locale.ROOT, ":%02d", d.getMinute()); }
   private static ZonedDateTime time(String at, ZoneId z) { try { return at.length() <= 10 ? null : OffsetDateTime.parse(at).atZoneSameInstant(z); } catch (Exception e) { return null; } }
   private static ZonedDateTime time(long at, ZoneId z) { return Instant.ofEpochMilli(at).atZone(z); }
 
   /**
-   * What stands under Events: {id, name, day, time, at, last, done}, from today to a week ahead, in order.
+   * What stands under Events: {id, name, day, time, at, last, done}, from today to two weeks ahead, in order.
    * notion: as Notion.events gives them. phone: {event, name, begin, end, allDay}. ticks: {"id/day": …}, what the person ticked.
    * An event of several days stands there once, on the day that comes next, and each of its days is ticked by itself.
    */
