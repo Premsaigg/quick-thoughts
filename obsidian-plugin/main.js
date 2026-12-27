@@ -1,16 +1,15 @@
 // Brings notes from the phone into this vault. Each vault has its own routes: a route takes the notes of one
 // capture button in the Android app and, if it names one, of a subfolder of the captures folder in Google Drive.
 // The app's notes are in "<captures folder>/Phone captures.txt". A route puts each note, once, either
-// - as a line in the daily note of the day it was written, or
+// - in the daily note of the day it was written: the time, and the text below it, or
 // - in its own note, in the route's note folder.
-// With "Index folders", every new note in them, subfolders included, is also linked in the day's note.
+// With "Index folders", every new note in them, subfolders included, is also linked in the day's note, with its text.
 // An entry edited on the phone is changed here too, but only where its text is still as this add-on wrote it.
 // It never changes the captured files. In existing notes it only adds lines to daily notes and changes its own entries.
 const { Plugin, PluginSettingTab, Setting, Notice, moment, normalizePath } = require('obsidian');
 const fs = require('fs'), path = require('path'), os = require('os');
 
-const HEADING = '## Quick thoughts';
-const DEFAULTS = { folder: 'Obsidian captures', source: '', suffix: '' };
+const DEFAULTS = { folder: 'Obsidian captures', source: '', suffix: '', show: true };
 const lists = () => ({ routes: [], indexes: [], known: [], baselined: [], imported: [], phone: {} });
 const low = t => String(t ?? '').trim().toLowerCase();
 
@@ -33,31 +32,49 @@ function parsePhone(raw) {
   return out;
 }
 
-function entryOf(c) {
-  const tag = '#' + c.type.replace(/[^\p{L}\p{N}_-]+/gu, '-');
-  const lines = c.text.split('\n');
-  return `- **${c.created.format('h:mm a')}** ${tag} ${lines[0]}` + lines.slice(1).map(l => l.trim() ? '\n  ' + l : '\n').join('');
+const tagOf = c => '#' + c.type.replace(/[^\p{L}\p{N}_-]+/gu, '-');
+const tidy = text => text.split('\n').map(l => l.trim() ? l : '');
+// The time, and the text below it. The tag is only for a daily note that takes several routes.
+const entryOf = (c, tag) => [`**${c.created.format('h:mm a')}**` + (tag ? ' ' + tagOf(c) : ''), ...tidy(c.text)].join('\n');
+// Up to version 2.0, an entry was a bullet with a tag.
+const bulletOf = c => tidy(`- **${c.created.format('h:mm a')}** ${tagOf(c)} ${c.text}`).map((l, i) => i && l ? '  ' + l : l).join('\n');
+
+// The line where an entry stands, whole and unchanged, or -1.
+function find(note, entry) {
+  const lines = note.split('\n'), was = entry.split('\n');
+  return lines.findIndex((l, i) => was.every((w, k) => lines[i + k] === w) && !(entry.startsWith('- ') ? /^\s+\S/ : /\S/).test(lines[i + was.length] || ''));
 }
 
-// Adds the entry at the end of the heading's section, or starts that section at the end of the note.
-function addEntry(note, entry, heading = HEADING) {
+// Adds a captured text at the end of the note, but above the lists of links that this add-on keeps there.
+function addText(note, entry, headings) {
+  const lines = note.split('\n'), at = lines.findIndex(l => headings.includes(l.trim()));
+  const above = lines.slice(0, at < 0 ? lines.length : at).join('\n').trimEnd(), below = at < 0 ? '' : '\n' + lines.slice(at).join('\n');
+  return (above ? above + '\n\n' : '') + entry + '\n' + below;
+}
+
+// Adds a link at the end of the heading's section, or starts that section at the end of the note.
+function addLink(note, link, heading) {
   const lines = note.split('\n'), at = lines.findIndex(l => l.trim() === heading);
-  if (at < 0) return (note.trim() ? note.replace(/\s+$/, '') + '\n\n' : '') + heading + '\n' + entry + '\n';
+  if (lines.includes(link.split('\n').pop())) return note;
+  if (at < 0) return (note.trim() ? note.replace(/\s+$/, '') + '\n\n' : '') + heading + '\n' + link + '\n';
   let end = lines.findIndex((l, i) => i > at && /^#{1,2} /.test(l));
   if (end < 0) end = lines.length;
   let last = end;
   while (last > at + 1 && !lines[last - 1].trim()) last--;
-  lines.splice(last, 0, entry);
+  lines.splice(last, 0, ...(link.includes('\n') && last > at + 1 ? ['', link] : [link]));
   return lines.join('\n').replace(/\n*$/, '\n');
 }
 
-// Puts the new entry in place of the old one. Null if the old one is not there exactly, or has lines added under it.
-function replaceEntry(note, old, entry) {
-  const lines = note.split('\n'), was = old.split('\n');
-  const at = lines.findIndex((l, i) => was.every((w, k) => lines[i + k] === w));
-  if (at < 0 || /^\s+\S/.test(lines[at + was.length] || '')) return null;
-  lines.splice(at, was.length, ...entry.split('\n'));
-  return lines.join('\n');
+// Puts the new text in place of the old one, in the form that the entry has. Null if the old one is not there exactly, or has text added to it.
+function replaceEntry(note, was, now) {
+  for (const form of [c => entryOf(c), c => entryOf(c, true), bulletOf]) {
+    const old = form(was), at = find(note, old);
+    if (at < 0) continue;
+    const lines = note.split('\n');
+    lines.splice(at, old.split('\n').length, ...form(now).split('\n'));
+    return lines.join('\n');
+  }
+  return null;
 }
 
 // Puts the new text in place of the old body, and keeps the properties above it. Null if the body was changed.
@@ -179,7 +196,7 @@ module.exports = class QuickThoughtsFeed extends Plugin {
     }
     let done = false;
     await this.app.vault.process(file, note => {
-      const now = was.path ? replaceBody(note, was.text, c.text) : replaceEntry(note, entryOf({ ...c, text: was.text }), entryOf(c));
+      const now = was.path ? replaceBody(note, was.text, c.text) : replaceEntry(note, { ...c, text: was.text }, c);
       done = now !== null;
       return done ? now : note;
     });
@@ -209,7 +226,15 @@ module.exports = class QuickThoughtsFeed extends Plugin {
         const p = await this.dailyPath(day), dailyDir = p.split('/').slice(0, -1).join('/');
         if (!f.path.startsWith(dailyDir + '/')) {
           const folder = f.path.slice(root.length + 1).split('/').slice(0, -1).join('/');
-          await this.write(p, `- **${day.format('h:mm a')}** ${this.app.fileManager.generateMarkdownLink(f, p)}${folder ? ' in ' + folder : ''}`, '## ' + heading);
+          const link = (sub = '') => this.app.fileManager.generateMarkdownLink(f, p, sub), time = `**${day.format('h:mm a')}**`, where = folder ? ' in ' + folder : '';
+          let line = `- ${time} ${link()}${where}`;
+          if (this.settings.show) {
+            // The text itself stays in its note, and shows here as it is there at any time, under the note's name.
+            // Of a book or article, only its highlights show, which come without the name.
+            const part = ((await this.app.vault.read(f)).match(/^#{1,6} +(Highlights) *$/im) || [])[1];
+            line = part ? `${time} ${link()}${where}\n!${link('#' + part)}` : `${time}${where}\n!${link()}`;
+          }
+          await this.write(p, n => addLink(n, line, '## ' + heading));
         }
         this.settings.known.push(f.path);
         await this.saveData(this.settings);
@@ -217,13 +242,19 @@ module.exports = class QuickThoughtsFeed extends Plugin {
     }
   }
 
-  async write(p, entry, heading = HEADING) {
+  // Changes a note with what add makes of its text, or makes the note.
+  async write(p, add) {
     const file = this.app.vault.getAbstractFileByPath(p);
-    if (file) return this.app.vault.process(file, note => note.includes(entry) ? note : addEntry(note, entry, heading));
+    if (file) return this.app.vault.process(file, add);
     if (await this.app.vault.adapter.exists(p)) throw new Error(p + ' is still loading');
     const dir = p.split('/').slice(0, -1).join('/');
     if (dir) await this.makeFolder(dir);
-    return this.app.vault.create(p, addEntry('', entry, heading));
+    return this.app.vault.create(p, add(''));
+  }
+  // Adds a captured text to the note of its day. One that is there already, in the old form or the new, is not added again.
+  async addCapture(c) {
+    const entry = entryOf(c, this.settings.routes.filter(r => !r.noteFolder).length > 1), headings = this.settings.indexes.map(i => '## ' + i.heading);
+    await this.write(await this.dailyPath(c.created), note => [entry, entryOf(c), entryOf(c, true), bulletOf(c)].some(e => find(note, e) >= 0) ? note : addText(note, entry, headings));
   }
 
   async run(loud) {
@@ -270,7 +301,7 @@ module.exports = class QuickThoughtsFeed extends Plugin {
           if (!c) throw new Error('empty');
           let p;
           if (w.route.noteFolder) p = await this.makeNote(c, w.route.noteFolder);
-          else await this.write(await this.dailyPath(c.created), entryOf(c));
+          else await this.addCapture(c);
           this.settings.imported.push(w.key);
           if (phone.has(w.key)) notes[w.key] = { text: c.text, edited: c.edited, path: p };
           await this.saveData(this.settings);
@@ -327,6 +358,8 @@ class FeedSettings extends PluginSettingTab {
         s.indexes = v.split('\n').map(l => l.split('=').map(x => x.trim())).filter(l => l[0] && l[1]).map(l => ({ folder: clean(l[0]), heading: l[1] }));
         await save();
       }));
+    new Setting(el).setName('Show their text').setDesc('The daily note shows the text of each new note, not only a link to it. If the note has a heading "Highlights", it shows that part.')
+      .addToggle(t => t.setValue(s.show).onChange(async v => { s.show = v; await save(); }));
     new Setting(el).setName('Separate note ending').setDesc('Leave empty to add to the daily note itself. With " captures", they go in a note of their own beside it.')
       .addText(t => t.setValue(s.suffix).onChange(async v => { s.suffix = v.trim() ? ' ' + v.trim() : ''; await save(); }));
   }

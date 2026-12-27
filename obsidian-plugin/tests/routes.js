@@ -1,7 +1,7 @@
 // Obsidian's settings page, as far as the add-on uses it: it keeps what each control would do.
 const ui=[];class S{constructor(){this.c=[];ui.push(this)}setName(n){this.name=n;return this}setDesc(){return this}setHeading(){return this}
 _(f){const c=new Proxy({},{get:(t,k)=>k==='on'?t.on:(v)=>{if(k==='onClick'||k==='onChange')t.on=v;return c}});f(c);this.c.push(c);return this}
-addText(f){return this._(f)}addTextArea(f){return this._(f)}addButton(f){return this._(f)}addExtraButton(f){return this._(f)}}
+addText(f){return this._(f)}addTextArea(f){return this._(f)}addToggle(f){return this._(f)}addButton(f){return this._(f)}addExtraButton(f){return this._(f)}}
 const Module=require('module'),fs=require('fs'),path=require('path'),os=require('os'),assert=require('assert');
 class P{async loadData(){return this._d}async saveData(d){this._d=JSON.parse(JSON.stringify(d));}addCommand(){}addSettingTab(){}registerInterval(){}registerDomEvent(){}registerEvent(){}}
 const ob={Plugin:P,PluginSettingTab:class{constructor(){this.containerEl={empty(){ui.length=0},createDiv(){return{}}}}},Setting:S,Notice:class{},moment:require('moment'),normalizePath:p=>p.replace(/\/+/g,'/').replace(/^\/|\/$/g,'')};
@@ -22,8 +22,10 @@ q.settings.folder='Notes in';q.settings.routes=[{name:'Dream',drive:'Dreams/2026
 const base=await q.makeDrive();assert.equal(base,path.join(my,'Notes in'));assert(fs.existsSync(base+'/Dreams/2026'));
 const L=(id,type,text)=>JSON.stringify({id,type,created:'2026-12-24T09:00:00',text});fs.writeFileSync(base+'/Phone captures.txt',[L(1,'dream','flying'),L(2,'работа','a plan'),L(3,'recipe','soup')].join('\n'));
 fs.writeFileSync(base+'/Dreams/2026/plain.md','from a file');fs.utimesSync(base+'/Dreams/2026/plain.md',new Date('2026-12-24T10:00'),new Date('2026-12-24T10:00'));
-await q.run();const D=files['2026-12-24.md'];assert(D.includes('- **9:00 am** #dream flying')&&D.includes('- **10:00 am** #dream from a file')&&!D.includes('soup'),D);assert(files['Work/Ideas/a plan.md'].includes('type: работа'));
+await q.run();const D=files['2026-12-24.md'];assert.equal(D,'**10:00 am**\nfrom a file\n\n**9:00 am**\nflying\n');assert(files['Work/Ideas/a plan.md'].includes('type: работа'));
 assert.deepEqual(await q.others(),['recipe']);const b=JSON.stringify(files);await q.run();assert.equal(JSON.stringify(files),b);
+// a second route into the daily note brings the tags, above the lists of links
+files['2026-12-25.md']='mine\n\n## Links\n- a\n';q.settings.indexes=[{folder:'None',heading:'Links'}];q.settings.routes.push({name:'Recipe',drive:'',noteFolder:''});fs.appendFileSync(base+'/Phone captures.txt','\n'+JSON.stringify({id:4,type:'dream',created:'2026-12-25T07:00:00',text:'sea'}));await q.run();assert(files['2026-12-24.md'].endsWith('**9:00 am** #recipe\nsoup\n'));assert.equal(files['2026-12-25.md'],'mine\n\n**7:00 am** #dream\nsea\n\n## Links\n- a\n');
 q.settings.routes[0].drive='../out';await assert.rejects(q.makeDrive(),/not in the captures folder/);
 // the settings page
 let tab;const q3=new Q();q3.app=app;q3._d=null;q3.addSettingTab=t=>{tab=t};await q3.onload();q3.settings.folder='Notes in';

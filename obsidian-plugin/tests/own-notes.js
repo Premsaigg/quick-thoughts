@@ -7,15 +7,17 @@ const src=path.join(home,'Library/CloudStorage/GoogleDrive-b/My Drive/Obsidian c
 const cap=(n,t)=>fs.writeFileSync(path.join(src,n+'.md'),`---\ntype: thought\ndate: ${n.slice(0,10)}\ncreated: ${n.slice(0,10)}T${n.slice(11,13)}:${n.slice(13,15)}:${n.slice(15,17)}\n---\n${t}\n`);
 const files={},st={},H={};const add=(p,t,c=1)=>{files[p]=t;st[p]=c};const F=p=>({path:p,basename:p.split('/').pop().slice(0,-3),stat:{ctime:st[p]}});
 const vault={configDir:'.obsidian',on:(e,f)=>{H[e]=f},adapter:{exists:async p=>p in files||Object.keys(files).some(f=>f.startsWith(p+'/')),read:async p=>files[p]},getAbstractFileByPath:p=>p in files?F(p):null,getMarkdownFiles:()=>Object.keys(files).filter(p=>p.endsWith('.md')&&!p.startsWith('.')).map(F),read:async f=>files[f.path],process:async(f,fn)=>{files[f.path]=fn(files[f.path])},createFolder:async()=>{},create:async(p,t)=>{assert(!(p in files));add(p,t,Date.now())}};
-const app={vault,workspace:{onLayoutReady(){}},metadataCache:{getFileCache:f=>{const m=(files[f.path]||'').match(/created: (.*)/);return m?{frontmatter:{created:m[1]}}:{}}},fileManager:{generateMarkdownLink:f=>`[[${f.basename}]]`}};
+const app={vault,workspace:{onLayoutReady(){}},metadataCache:{getFileCache:f=>{const m=(files[f.path]||'').match(/created: (.*)/);return m?{frontmatter:{created:m[1]}}:{}}},fileManager:{generateMarkdownLink:(f,p,sub='')=>`[[${f.basename}${sub}]]`}};
 add('.obsidian/daily-notes.json','{"format":"YY MMM DD","folder":"1-Writing/Daily"}');add('1-Writing/Sports/old.md','old');add('1-Writing/Daily/26 Dec 24.md','my words');
 (async()=>{let q=new Q();q.app=app;q._d={subfolder:'Info brain',source:'',suffix:'',noteFolder:'1-Writing/Thoughts',indexes:[{folder:'1-Writing',heading:'Writing'},{folder:'Rd-highlight',heading:'Reading'}],baselined:['1-Writing'],known:['1-Writing/Sports/old.md'],since:Date.now()-1000,imported:[]};add('Rd-highlight/oldread.md','x');await q.onload();
 cap('2026-12-24 171100 a','Why "cycling": is/was fun?\nmore [[Link]]');cap('2026-12-24 171200 b','Why "cycling": is/was fun?\ndifferent');await q.run(true);
-const today=ob.moment().format('YY MMM DD');const D='1-Writing/Daily/26 Dec 24.md';console.log(files,'\n'+files[D]);assert(files[D].startsWith('my words\n'));assert(!files[D].includes('old'));
+const today=ob.moment().format('YY MMM DD');const D='1-Writing/Daily/26 Dec 24.md';assert(files[D].endsWith('## Writing\n**5:11 pm** in Thoughts\n![[Why cycling is was fun more Link]]\n\n**5:12 pm** in Thoughts\n![[Why cycling is was fun different]]\n'),files[D]);assert(files[D].startsWith('my words\n'));assert(!files[D].includes('old'));
 let b=JSON.stringify(files);await q.run(true);assert.equal(JSON.stringify(files),b);
 add('1-Writing/Sports/Weekly/Untitled.md','x',Date.now());await q.run();assert.equal(JSON.stringify(files).includes('[[Untitled]]'),false);
-delete files['1-Writing/Sports/Weekly/Untitled.md'];add('1-Writing/Sports/Weekly/New piece.md','x',Date.now());add('Rd-highlight/r.md','x',Date.now());await q.run();
-const T=`1-Writing/Daily/${today}.md`;assert(files[T].includes('[[New piece]] in Sports/Weekly'));assert(/## Reading\n- \*\*.*\[\[r\]\]\n/.test(files[T]),files[T]);assert(!JSON.stringify(files).includes('[[oldread]]'));console.log(files[T]);
+delete files['1-Writing/Sports/Weekly/Untitled.md'];add('1-Writing/Sports/Weekly/New piece.md','x',Date.now());add('Rd-highlight/r.md','# r\n## Metadata\n- a\n## Highlights\n- b\n',Date.now());await q.run();
+const T=`1-Writing/Daily/${today}.md`;assert(files[T].includes(' in Sports/Weekly\n![[New piece]]\n'));assert(/## Reading\n\*\*.*\[\[r\]\]\n!\[\[r#Highlights\]\]\n/.test(files[T]),files[T]);assert(!JSON.stringify(files).includes('[[oldread]]'));
+// without their text, the links are bullets
+q.settings.show=false;add('Rd-highlight/s.md','x',Date.now());await q.run();assert(/!\[\[r#Highlights\]\]\n- \*\*.*\[\[s\]\]\n$/.test(files[T]),files[T]);q.settings.show=true;
 // rename stays known
 files['1-Writing/Sports/Moved.md']='x';st['1-Writing/Sports/Moved.md']=Date.now();delete files['1-Writing/Sports/Weekly/New piece.md'];H.rename({path:'1-Writing/Sports/Moved.md'},'1-Writing/Sports/Weekly/New piece.md');b=files[T];await q.run();assert.equal(files[T],b);
 // lost imported list: no duplicate notes

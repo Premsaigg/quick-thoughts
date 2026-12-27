@@ -45,14 +45,16 @@ Where a note goes depends on the folder you tapped in the app. In the add-on, ea
 | --- | --- | --- |
 | Button name | The name of the folder in the app | `Recipe` |
 | Drive subfolder | Optional. Text files (`.md`) that anything else saves in this subfolder of the captures folder are brought in too | `Recipes` |
-| Note folder | A folder in this vault, where each note becomes a file of its own. Leave it empty to add the note as a line in the daily note | `Cooking/Ideas` |
+| Note folder | A folder in this vault, where each note becomes a file of its own. Leave it empty to add the note to the daily note, as the time with your text below it | `Cooking/Ideas` |
 
-For example, one vault can take `Journal` into its daily notes while another takes `Thought` and `Recipe` into two folders. If no vault has a route for a folder, its notes wait in the file, and the add-on's settings offer to take them.
+For example, one vault can take `Journal` into its daily notes while another takes `Thought` and `Recipe` into two folders. If several routes of a vault go to its daily notes, each entry also gets a tag such as `#journal`. If no vault has a route for a folder, its notes wait in the file, and the add-on's settings offer to take them.
+
+The add-on can also list what is new in folders you choose, such as your writing or your book highlights. Under **Index folders** in its settings, name each folder and a heading. The daily note then shows the text of each new note under that heading. The text stays in its own note, so later changes show too. If a note has a heading "Highlights", only that part shows. Switch off **Show their text** to get only links.
 
 ### What the add-on can reach
 
 - **Files outside your vault:** it reads the captures folder in Google Drive on your computer, because that is where the phone's notes arrive. It makes that folder and its subfolders only when you click **Make the folders**. It never changes or deletes a captured file.
-- **Your vault:** it makes new notes, adds lines to daily notes, and changes only the entries it wrote itself.
+- **Your vault:** it makes new notes, adds to daily notes, and changes only the entries it wrote itself.
 - **Network:** none. Google Drive's own app does the syncing. There are no ads and no tracking.
 
 It needs Obsidian on a computer. The app and Google Drive are free to use, and Google Drive needs a Google account.
