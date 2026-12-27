@@ -36,6 +36,9 @@ func test(_ p: Page) {
 
         // The shortcut, as macOS delivers it
         await until("the shortcuts are taken") { await js("!!more.taken") == "false" }
+        let finder = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first
+        finder?.activate(options: .activateIgnoringOtherApps)
+        await until("Finder is in front") { NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" && !NSApp.isActive }
         let space = CGEvent(keyboardEventSource: nil, virtualKey: 49, keyDown: true)!; space.flags = .maskAlternate; space.post(tap: .cghidEventTap)
         await wait(800)
         if await js("mode") == "closed" { print("note: this Mac lets no program press keys, so the shortcut is called by hand"); p.keys.pressed(-1) }
@@ -71,6 +74,10 @@ func test(_ p: Page) {
         w.isReleasedWhenClosed = false; NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil)
         await until("it closes when another window is used") { await js("mode") == "closed" }
         w.close()
+        NSApp.activate(ignoringOtherApps: true); p.keys.pressed(-1)
+        await until("it opens while this app is in front") { let m = await js("mode"); return m == "line" && p.panel.isKeyWindow && NSApp.isActive }
+        key("\u{1b}", 53)
+        await until("and steps back when it closes") { !NSApp.isActive && p.panel.isVisible }
 
         // What the page asks the Mac for
         await until("the key is kept in the keychain") { let a = await ask("key", ["do": "set", "key": "made-up"]) as? Bool; Secret.known = nil; let b = await ask("key", ["do": "has"]) as? Bool; return a == true && b == true }
