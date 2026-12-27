@@ -169,6 +169,17 @@ You can use Obsidian without Notion, or Notion without Obsidian.
 
 If notes take long to arrive, look at **Transfer files only over Wi-Fi** in the settings of the phone's Google Drive app.
 
+## On a Mac
+
+The Mac app sits at the notch, or in the middle of the menu bar on a Mac without one. It needs macOS 13 or later.
+
+- **⌥ Space** opens one line from any app. Write or speak, choose a place with ⌘1 to ⌘6, and press Return.
+- **⌃⌥1 to ⌃⌥6** open the line straight in one place.
+- **A click on the notch** opens the board: Today, Notes, Capture, Projects and Coming up.
+- Beside the notch stands what is next today, or the focus timer.
+
+It works with the phone app, or without it. Both use the same Notion databases and the same captures folder in Google Drive, where the Mac writes its own file, `Phone captures Mac.txt`. The Obsidian add-on reads both.
+
 ## Privacy
 
 The app has no server of its own and no third-party libraries. It talks directly only to Notion, with your own key, which is encrypted by the phone's secure store. It reads your phone's calendars only if you allow it, and what it reads there never leaves the phone. Notes for Obsidian go through the Google Drive app on your phone. Speech is turned into text by the phone's own speech service.
@@ -185,9 +196,13 @@ ANDROID_HOME=/path/to/sdk CODE=1 NAME=1.0 bash build.sh quick-thoughts.apk
 
 Raise `CODE` for each update, and keep the signing key: an update signed with another key won't install over the app. So your own build can't replace the ready-made one either: uninstall that first, which deletes the notes and settings kept in the app.
 
+For the Mac app, run `sh mac/build.sh` on a Mac with Xcode's command line tools. It puts the app in `mac/out`.
+
 ## Tests
 
 `JSON_JAR=/path/to/json.jar bash android/tests/run.sh`. The script says what it needs.
+
+For the Mac app: `node mac/tests/core.js`, `node mac/tests/page.js` (with Playwright), and on a Mac `sh mac/build.sh test && sh mac/tests/app.sh`.
 
 ## Licence
 

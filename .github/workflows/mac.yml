@@ -6,7 +6,11 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -17,9 +21,9 @@ jobs:
         if: always()
       - run: cd mac/out && ditto -c -k --keepParent "Quick thoughts.app" quick-thoughts-mac.zip
         if: always()
-      - name: Put the build and the pictures on the branch mac-build
+      - name: Put the build and the pictures on the branches mac-build-…
         if: always()
         run: |
-          mkdir /tmp/b && cp mac/out/*.zip /tmp/b/ && cp -R shots /tmp/b/ && cd /tmp/b && git init -q -b mac-build && git add -A
+          mkdir /tmp/b && cp mac/out/*.zip /tmp/b/ && cp -R shots /tmp/b/ && cd /tmp/b && git init -q -b ${{ matrix.os }} && git add -A
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Build of $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" mac-build
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" "HEAD:mac-build-${{ matrix.os }}"
