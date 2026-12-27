@@ -6,7 +6,7 @@ const home=fs.mkdtempSync(path.join(os.tmpdir(),'qt-'));os.homedir=()=>home;cons
 const src=path.join(home,'Library/CloudStorage/GoogleDrive-b/My Drive/Obsidian captures/Info brain');fs.mkdirSync(src,{recursive:true});
 const cap=(n,t)=>fs.writeFileSync(path.join(src,n+'.md'),`---\ntype: thought\ndate: ${n.slice(0,10)}\ncreated: ${n.slice(0,10)}T${n.slice(11,13)}:${n.slice(13,15)}:${n.slice(15,17)}\n---\n${t}\n`);
 const files={},st={},H={};const add=(p,t,c=1)=>{files[p]=t;st[p]=c};const F=p=>({path:p,basename:p.split('/').pop().slice(0,-3),stat:{ctime:st[p]}});
-const vault={configDir:'.obsidian',on:(e,f)=>{H[e]=f},adapter:{exists:async p=>p in files||Object.keys(files).some(f=>f.startsWith(p+'/')),read:async p=>files[p]},getAbstractFileByPath:p=>p in files?F(p):null,getMarkdownFiles:()=>Object.keys(files).filter(p=>p.endsWith('.md')&&!p.startsWith('.')).map(F),read:async f=>files[f.path],process:async(f,fn)=>{files[f.path]=fn(files[f.path])},createFolder:async()=>{},create:async(p,t)=>{assert(!(p in files));add(p,t,Date.now())}};
+const vault={configDir:'.obsidian',on:(e,f)=>{H[e]=f},adapter:{exists:async p=>p in files||Object.keys(files).some(f=>f.startsWith(p+'/')),read:async p=>files[p]},getAbstractFileByPath:p=>p in files?F(p):null,getMarkdownFiles:()=>Object.keys(files).filter(p=>p.endsWith('.md')&&!p.startsWith('.')).map(F),read:async f=>{if(f.path.includes('locked'))throw new Error('locked');return files[f.path]},process:async(f,fn)=>{files[f.path]=fn(files[f.path])},createFolder:async()=>{},create:async(p,t)=>{assert(!(p in files));add(p,t,Date.now())}};
 const app={vault,workspace:{onLayoutReady(){}},metadataCache:{getFileCache:f=>{const m=(files[f.path]||'').match(/created: (.*)/);return m?{frontmatter:{created:m[1]}}:{}}},fileManager:{generateMarkdownLink:(f,p,sub='')=>`[[${f.basename}${sub}]]`}};
 add('.obsidian/daily-notes.json','{"format":"YY MMM DD","folder":"1-Writing/Daily"}');add('1-Writing/Sports/old.md','old');add('1-Writing/Daily/26 Dec 24.md','my words');
 (async()=>{let q=new Q();q.app=app;q._d={subfolder:'Info brain',source:'',suffix:'',noteFolder:'1-Writing/Thoughts',indexes:[{folder:'1-Writing',heading:'Writing'},{folder:'Rd-highlight',heading:'Reading'}],baselined:['1-Writing'],known:['1-Writing/Sports/old.md'],since:Date.now()-1000,imported:[]};add('Rd-highlight/oldread.md','x');await q.onload();
@@ -18,6 +18,8 @@ delete files['1-Writing/Sports/Weekly/Untitled.md'];add('1-Writing/Sports/Weekly
 const T=`1-Writing/Daily/${today}.md`;assert(files[T].includes(' in Sports/Weekly\n![[New piece]]\n'));assert(/## Reading\n\*\*.*\[\[r\]\]\n!\[\[r#Highlights\]\]\n/.test(files[T]),files[T]);assert(!JSON.stringify(files).includes('[[oldread]]'));
 // without their text, the links are bullets
 q.settings.show=false;add('Rd-highlight/s.md','x',Date.now());await q.run();assert(/!\[\[r#Highlights\]\]\n- \*\*.*\[\[s\]\]\n$/.test(files[T]),files[T]);q.settings.show=true;
+// a note that can't be read is shown whole, and holds nothing up
+add('Rd-highlight/locked.md','x',Date.now());await q.run();assert(files[T].endsWith('\n![[locked]]\n'),files[T]);
 // rename stays known
 files['1-Writing/Sports/Moved.md']='x';st['1-Writing/Sports/Moved.md']=Date.now();delete files['1-Writing/Sports/Weekly/New piece.md'];H.rename({path:'1-Writing/Sports/Moved.md'},'1-Writing/Sports/Weekly/New piece.md');b=files[T];await q.run();assert.equal(files[T],b);
 // lost imported list: no duplicate notes

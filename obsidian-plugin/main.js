@@ -231,7 +231,7 @@ module.exports = class QuickThoughtsFeed extends Plugin {
           if (this.settings.show) {
             // The text itself stays in its note, and shows here as it is there at any time, under the note's name.
             // Of a book or article, only its highlights show, which come without the name.
-            const part = ((await this.app.vault.read(f)).match(/^#{1,6} +(Highlights) *$/im) || [])[1];
+            const part = ((await this.app.vault.read(f).catch(() => '')).match(/^#{1,6} +(Highlights) *$/im) || [])[1];
             line = part ? `${time} ${link()}${where}\n!${link('#' + part)}` : `${time}${where}\n!${link()}`;
           }
           await this.write(p, n => addLink(n, line, '## ' + heading));
