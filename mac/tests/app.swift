@@ -42,8 +42,11 @@ func test(_ p: Page) {
         // The shortcut, as macOS delivers it
         await until("the shortcuts are taken") { await js("!!more.taken") == "false" }
         let finder = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first
-        finder?.activate(options: .activateIgnoringOtherApps)
-        await until("Finder is in front") { NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" && !NSApp.isActive }
+        print("note: in front is", NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "none", "and active is", NSApp.isActive)
+        await until("Finder is in front") {
+            // macOS may refuse a program that is not in front itself, so the system is asked too.
+            finder?.activate(options: .activateIgnoringOtherApps); let t = Process(); t.executableURL = URL(fileURLWithPath: "/usr/bin/open"); t.arguments = ["-b", "com.apple.finder"]; try? t.run(); t.waitUntilExit(); await wait(300)
+            return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" && !NSApp.isActive }
         let space = CGEvent(keyboardEventSource: nil, virtualKey: 49, keyDown: true)!; space.flags = .maskAlternate; space.post(tap: .cghidEventTap)
         await wait(800)
         if await js("mode") == "closed" { print("note: this Mac lets no program press keys, so the shortcut is called by hand"); p.keys.pressed(-1) }
@@ -74,7 +77,18 @@ func test(_ p: Page) {
         key("\u{1b}", 53)
         await until("Escape closes, and keeps a draft") { let m = await js("mode"), d = await js("core.s.draft"); return m == "closed" && d == "pasted words" }
         _ = await js("core.set('draft', '')")
-        p.tell("settings()")
+        // The icon in the menu bar
+        @MainActor func choose(_ title: String) { let m = p.bar.menu; p.bar.menuNeedsUpdate(m); if let i = m.items.firstIndex(where: { $0.title == title }) { m.performActionForItem(at: i) } else { fail("no " + title + " in the menu") } }
+        await until("the icon stands in the menu bar") { p.bar.item.button?.window != nil && p.bar.item.isVisible }
+        choose("Start the focus timer")
+        await until("the menu starts the timer") { await js("timer && timer.name") == "Focus" && !p.bar.timer.isEmpty }
+        choose("Open")
+        await until("the menu opens the board, with the timer on it") { let m = await js("mode"), t = await js("$('timer').innerText"); return m == "board" && t.contains("Focus") && p.panel.isKeyWindow }
+        await shot("timer")
+        choose("Stop the focus timer")
+        await until("the menu stops the timer") { await js("$('timer').hidden") == "true" && p.bar.timer.isEmpty }
+        p.tell("close()"); await until("the board is closed again") { await js("mode") == "closed" }
+        choose("Settings…")
         await until("the settings open") { await js("mode") == "settings" }
         await shot("settings")
         // Another window takes the keyboard

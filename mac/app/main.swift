@@ -79,6 +79,43 @@ final class Door: NSView {
     override func draggingEntered(_ s: NSDraggingInfo) -> NSDragOperation { page?.mouse(); return [] } // the page's own view takes it from here
 }
 
+/// The app's icon in the menu bar. It is there from the start, also when the page is not.
+final class Bar: NSObject, NSMenuDelegate {
+    let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength), menu = NSMenu()
+    var tell: (String) -> Void = { _ in }, timer = ""
+    override init() {
+        super.init()
+        menu.delegate = self
+        item.menu = menu
+        item.button?.image = Bar.logo()
+        item.button?.setAccessibilityLabel("Quick thoughts")
+    }
+    func menuNeedsUpdate(_ m: NSMenu) {
+        m.removeAllItems()
+        let add = { (title: String, call: String) in let i = NSMenuItem(title: title, action: #selector(self.chosen), keyEquivalent: ""); i.target = self; i.representedObject = call; m.addItem(i) }
+        add("Open", "press()"); add("Write or speak", "hot(-1)")
+        m.addItem(.separator())
+        add(timer.isEmpty ? "Start the focus timer" : "Stop the focus timer", "timer()")
+        m.addItem(.separator())
+        add("Settings…", "settings()"); add("Quit Quick thoughts", "")
+    }
+    @objc func chosen(_ i: NSMenuItem) { if let c = i.representedObject as? String, !c.isEmpty { tell(c) } else { NSApp.terminate(nil) } }
+    /// The logo in one colour. macOS gives it the menu bar's own.
+    static func logo() -> NSImage {
+        let i = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+            guard let c = NSGraphicsContext.current?.cgContext else { return false }
+            let k = 0.29, at = { (x: Double, y: Double) in CGPoint(x: 9 + (x - 54) * k, y: 9 + (y - 56) * k) }
+            c.move(to: at(28, 45)); c.addLine(to: at(28, 41)); c.addQuadCurve(to: at(40, 29), control: at(28, 29)); c.addLine(to: at(68, 29)); c.addQuadCurve(to: at(80, 41), control: at(80, 29)); c.addLine(to: at(80, 45)); c.closePath()
+            c.addRect(CGRect(origin: at(28, 49), size: CGSize(width: 52 * k, height: 9 * k)))
+            c.move(to: at(28, 62)); c.addLine(to: at(80, 62)); c.addQuadCurve(to: at(68, 73), control: at(80, 73)); c.addLine(to: at(54, 73)); c.addLine(to: at(42, 83)); c.addLine(to: at(42, 73)); c.addLine(to: at(40, 73)); c.addQuadCurve(to: at(28, 62), control: at(28, 73)); c.closePath()
+            c.setFillColor(.black); c.fillPath()
+            return true
+        }
+        i.isTemplate = true
+        return i
+    }
+}
+
 /// The page's view. The first click counts, a link or words can be dropped on it, and a right click offers the settings.
 final class Web: WKWebView {
     var page: Page?
@@ -126,6 +163,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
     let panel = Panel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     var web: Web!
     lazy var door = Door(self)
+    lazy var bar = Bar()
     var ears: [Any?] = []
     var open = false, asking = 0, inside = false, ready = false
     var room = NSSize(width: 1000, height: 640), seen = NSSize(width: 176, height: 32), middle = NSPoint.zero, watch: Timer?
@@ -174,6 +212,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         mid.addObserver(forName: .EKEventStoreChanged, object: days.store, queue: .main) { [weak self] _ in self?.tell("calendar()") }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in self?.tell("wake()") }
         UNUserNotificationCenter.current().delegate = self
+        bar.tell = { [weak self] c in self?.tell(c) }
         NSApp.servicesProvider = self
         keys.pressed = { [weak self] i in self?.tell("hot(\(i))") }
         voice.heard = { [weak self] t, end in self?.tell("heard(\(quoted(t)),\(end))") }
@@ -311,6 +350,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         case "keys": reply(keys.set(a["hot"] as? Int ?? 0, a["places"] as? Int ?? 0), nil)
         case "speak":
             if on == true { asking += 1; voice.start { self.asking -= 1; if self.open { self.focus(true) } }; reply(true, nil) } else { voice.stop { reply(true, nil) } }
+        case "timer": bar.timer = text("name"); reply(true, nil)
         case "error": Log.once("page: " + String(text("what").prefix(200))); reply(nil, nil)
         case "ready": ready = true; Log.once("the page is ready"); panel.orderFrontRegardless(); look(); reply(true, nil)
         case "quit": reply(true, nil); NSApp.terminate(nil)

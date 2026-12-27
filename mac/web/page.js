@@ -114,9 +114,9 @@ function strip() {
   size(screen.nw + 2 * wing, screen.nh + (over && !bare ? 6 : 0));
 }
 setInterval(() => { if (timer && !timer.paused) { if (!left() && !timer.rung) { timer.rung = true; native('alert', { id: 'timer', title: 'Time is up', body: timer.name, sound: true }); setTimeout(() => { if (timer?.rung) stop(); }, 60000); } strip(); clockRow(); } }, 1000);
-function focusOn(name) { timer = { name, end: Date.now() + core.s.minutes * 60000 }; close(); }
+function focusOn(name) { timer = { name, end: Date.now() + core.s.minutes * 60000 }; native('timer', { name }); if (mode === 'closed') strip(); else close(); }
 function pause() { if (timer.paused) timer = { name: timer.name, end: Date.now() + timer.left }; else timer = { name: timer.name, paused: true, left: timer.end - Date.now() }; strip(); draw(); }
-function stop() { timer = null; strip(); draw(); }
+function stop() { timer = null; native('timer', { name: '' }); strip(); draw(); }
 /** The running timer also stands on the open board, since the strip gives way to it. */
 function clockRow() {
   const c = $('timer'), s = timer && left(); c.hidden = !timer || !/board|settings/.test(mode);
@@ -432,6 +432,8 @@ const qt = {
   press() { if (mode === 'closed') open('board'); },
   hot(i) { if (mode !== 'closed' && (i < 0 || i === place)) close(); else open(mode === 'board' ? 'board' : 'line', { place: i }); },
   key: i => choose(i),
+  /** From the menu bar. */
+  timer() { if (timer) stop(); else focusOn('Focus'); },
   settings: () => gearOpen(),
   heard(t, end) { if (heard < 0 || !t && !end) return; line.value = before + t; if (end) before = line.value; typed(); },
   deaf(why) { listening = false; $('mic').classList.remove('on'); if (why) { core.message = why; mode === 'line' ? (mode = 'board', show()) : show(); } },
