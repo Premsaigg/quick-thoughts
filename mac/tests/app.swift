@@ -1,0 +1,87 @@
+// The real window with the real page, driven from inside. Only in the build for tests; run it with tests/app.sh.
+import Cocoa
+import WebKit
+
+func test(_ p: Page) {
+    Task { @MainActor in
+        func fail(_ why: String) -> Never { print("FAILED:", why); fflush(stdout); exit(1) }
+        func wait(_ ms: Int) async { try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000) }
+        func js(_ s: String) async -> String { await withCheckedContinuation { c in p.web.evaluateJavaScript("String(" + s + ")") { v, e in c.resume(returning: v as? String ?? "\(e as Any)") } } }
+        func until(_ what: String, _ ok: () async -> Bool) async { for _ in 0..<100 { if await ok() { print("ok", what); fflush(stdout); return }; await wait(100) }; await shot("failed"); fail(what + " | " + (await js("JSON.stringify({mode,page,line:line.value,message:core.message,queue:core.s.queue})"))) }
+        func ask(_ op: String, _ a: [String: Any] = [:]) async -> Any? { await withCheckedContinuation { c in p.answer(op, a) { v, e in c.resume(returning: e.map { "error " + $0 } ?? v) } } }
+        func shot(_ name: String) async {
+            guard let dir = env["SHOTS"] else { return }
+            await wait(450)
+            let t = Process(); t.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); t.arguments = ["-x", dir + "/" + name + ".png"]
+            try? t.run(); for _ in 0..<50 where t.isRunning { await wait(100) }; if t.isRunning { t.terminate() }
+            if let i = try? await p.web.takeSnapshot(configuration: nil), let d = i.tiffRepresentation, let b = NSBitmapImageRep(data: d) { try? b.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/" + name + "-page.png")) }
+        }
+        func key(_ s: String, _ code: UInt16 = 0, _ f: NSEvent.ModifierFlags = []) {
+            for t in [NSEvent.EventType.keyDown, .keyUp] { NSApp.postEvent(NSEvent.keyEvent(with: t, location: .zero, modifierFlags: f, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: p.panel.windowNumber, context: nil, characters: s, charactersIgnoringModifiers: s, isARepeat: false, keyCode: code)!, atStart: false) }
+        }
+        func click(_ sel: String) async {
+            let at = (await js("(r => (r.x + r.width / 2) + ',' + (r.y + r.height / 2))(document.querySelector('\(sel)').getBoundingClientRect())")).split(separator: ",").compactMap { Double($0) }
+            guard at.count == 2 else { fail("no " + sel) }
+            for t in [NSEvent.EventType.leftMouseDown, .leftMouseUp] { NSApp.postEvent(NSEvent.mouseEvent(with: t, location: NSPoint(x: at[0], y: p.panel.frame.height - at[1]), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: p.panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!, atStart: false) }
+        }
+        let folder = env["QT_HOME"]! + "/captures", mine = folder + "/Phone captures Mac.txt"
+        func written() -> String { (try? String(contentsOfFile: mine, encoding: .utf8)) ?? "" }
+
+        await until("the page starts") { p.ready }
+        await until("it reads Notion through the app") { await js("core.s.tasks.map(t => t.name)") == "Call the bank" }
+        let screen = NSScreen.screens[0].frame
+        await until("the window stands at the top, in the middle") { abs(p.panel.frame.maxY - screen.maxY) < 1 && abs(p.panel.frame.midX - p.middle.x) <= 1 && p.panel.isVisible }
+        await shot("closed")
+
+        // The shortcut, as macOS delivers it
+        await until("the shortcuts are taken") { await js("!!more.taken") == "false" }
+        let space = CGEvent(keyboardEventSource: nil, virtualKey: 49, keyDown: true)!; space.flags = .maskAlternate; space.post(tap: .cghidEventTap)
+        await wait(800)
+        if await js("mode") == "closed" { print("note: this Mac lets no program press keys, so the shortcut is called by hand"); p.keys.pressed(-1) }
+        await until("the shortcut opens the line, with the keyboard") { let m = await js("mode"), at = await js("document.activeElement.id"); return m == "line" && at == "line" && p.panel.isKeyWindow }
+        await until("without taking the front from the app in use") { !NSApp.isActive }
+        for c in "A line from the Mac" { key(String(c)) }
+        await until("typing reaches the line") { await js("line.value") == "A line from the Mac" }
+        key("2", 19, .command)
+        await until("command and 2 choose Thought") { await js("now().name") == "Thought" }
+        await shot("line")
+        key("\r", 36)
+        await until("Return writes it to the folder") { written().contains(#""text":"A line from the Mac""#) && written().contains(#""type":"thought""#) }
+        await until("and closes") { await js("mode") == "closed" && !p.panel.isKeyWindow }
+        await shot("saved")
+
+        // The board
+        await click("#strip")
+        await until("a click opens the board") { await js("mode") == "board" && p.panel.isKeyWindow }
+        await until("the phone's note is there") { await js("document.body.innerText.includes('Written on the phone')") == "true" }
+        await shot("board")
+        key("a", 0, .shift); await until("a letter") { await js("line.value").lowercased() == "a" }
+        NSPasteboard.general.clearContents(); NSPasteboard.general.setString("pasted words", forType: .string)
+        key("a", 0, .command); await wait(200); key("v", 9, .command)
+        await until("command A and V work") { await js("line.value") == "pasted words" }
+        key("\u{1b}", 53)
+        await until("Escape closes, and keeps a draft") { let m = await js("mode"), d = await js("core.s.draft"); return m == "closed" && d == "pasted words" }
+        await js("core.set('draft', '')")
+        p.tell("settings()")
+        await until("the settings open") { await js("mode") == "settings" }
+        await shot("settings")
+        // Another window takes the keyboard
+        let w = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 200, height: 100), styleMask: [.titled], backing: .buffered, defer: false)
+        w.isReleasedWhenClosed = false; NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil)
+        await until("it closes when another window is used") { await js("mode") == "closed" }
+        w.close()
+
+        // What the page asks the Mac for
+        await until("the key is kept in the keychain") { let a = await ask("key", ["do": "set", "key": "made-up"]) as? Bool; Secret.known = nil; let b = await ask("key", ["do": "has"]) as? Bool; return a == true && b == true }
+        _ = await ask("key", ["do": "forget"])
+        await until("and forgotten") { await ask("key", ["do": "has"]) as? Bool == false }
+        await until("a folder that is gone is said") { await ask("capture", ["dir": "/nowhere", "name": "Phone captures Mac.txt", "text": ""]) as? String == "gone" }
+        await until("no other file can be written") { await ask("capture", ["dir": folder, "name": "Other.txt", "text": ""]) as? String == "name" }
+        await until("no other address can be asked") { (await ask("http", ["method": "GET", "path": "../x"]) as? String)?.hasPrefix("error") == true }
+        await until("the calendar answers") { (await ask("calendar", ["from": Date().timeIntervalSince1970 * 1000, "days": 7]) as? [String: Any])?["allowed"] is Bool }
+        await until("the links of calls are found") { Days.join([nil, "Room 4", "Join: https://meet.google.com/abc-defg-hij\nBye"]) == "https://meet.google.com/abc-defg-hij" && Days.join(["https://example.com"]) == "" }
+        await until("everything is stored") { (try? p.store.load())?.contains("A line from the Mac") == true }
+        await until("a broken file is put aside") { let s = Store(URL(fileURLWithPath: env["QT_HOME"]! + "/other")); _ = s.save("{"); s.aside(); return (try? s.load()) == "" }
+        print("app ok"); fflush(stdout); exit(0)
+    }
+}

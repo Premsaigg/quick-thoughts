@@ -8,3 +8,5 @@ signing.properties
 node_modules/
 package*.json
 data.json
+
+mac/out/
