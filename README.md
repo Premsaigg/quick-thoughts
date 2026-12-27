@@ -103,7 +103,7 @@ Notes you add to a project go inside its page, under a heading called "Notes", o
 
 ### The page for notes
 
-Make a page called **Notes**, and give the app's key access to it. If you have several pages with that name, choose one in the app's settings. The app adds a heading for each day, with the newest day on top, and a line for each note:
+Make a page called **Notes**, and give the app's key access to it. If you have several pages with that name, choose one in the app's settings. If it isn't listed there yet, paste its link. The app adds a heading for each day, with the newest day on top, and a line for each note:
 
 ```
 Sunday, 27 December 2026

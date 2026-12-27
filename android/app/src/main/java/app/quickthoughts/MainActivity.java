@@ -132,6 +132,7 @@ public final class MainActivity extends Activity {
         case "key" -> { String k = m.getString("key").trim(); Core.WORK.execute(() -> { String e = core.setKey(k); runOnUiThread(() -> js("qt.keyed(" + JSONObject.quote(e == null ? "" : e) + ")")); if (e == null) core.refresh(); }); }
         case "forget" -> core.forgetKey();
         case "pick" -> core.pick(m.getString("what"), m.getString("value"));
+        case "link" -> core.pickLink(m.getString("what"), m.getString("link"));
         case "look" -> core.lookAgain();
         case "buttons" -> core.setButtons(m.getJSONArray("names"), m.optJSONArray("looks"));
         case "file" -> runOnUiThread(this::choose);

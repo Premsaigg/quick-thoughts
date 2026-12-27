@@ -383,8 +383,14 @@ final class Core {
   }
   /** Asks Notion which databases the key can open. The first time, it picks the ones plainly meant. */
   private void look(Notion n) throws IOException, Notion.Refused, JSONException {
-    JSONArray b = n.bases(), briefs = n.pages("brief"), pages = n.pages("note");
+    JSONArray b = n.bases(), briefs = n.pages("brief", "brief"), notes = n.pages("notes", "note"), pages = notes.length() > 0 ? notes : n.pages("note", "note");
     synchronized (this) {
+      // A page that was chosen by its link may not be in the search yet.
+      for (String k : new String[]{"brief", "notes"}) {
+        JSONArray found = k.equals("brief") ? briefs : pages;
+        JSONObject was = by(list(k.equals("brief") ? "briefs" : "notePages"), s.getJSONObject("picks").optString(k));
+        if (was != null && by(found, was.getString("id")) == null) found.put(was);
+      }
       s.put("bases", b).put("briefs", briefs).put("notePages", pages).put("schema", 4);
       List<JSONObject> l = new ArrayList<>();
       for (int i = 0; i < b.length(); i++) l.add(b.getJSONObject(i));
@@ -402,6 +408,21 @@ final class Core {
       s.put("looked", System.currentTimeMillis());
       keep();
     }
+  }
+  /** Chooses the page for the brief or the notes by its link. */
+  void pickLink(String what, String link) {
+    WORK.execute(() -> {
+      Notion n = notion();
+      if (n == null) return;
+      try {
+        JSONObject p = n.page(link);
+        synchronized (this) { JSONArray l = list(what.equals("brief") ? "briefs" : "notePages"); if (by(l, p.getString("id")) == null) l.put(p); }
+        message = "";
+        pick(what, p.getString("id"));
+      } catch (Notion.Refused e) { message = e.getMessage(); tell(); }
+      catch (IOException e) { message = "Could not reach Notion."; tell(); }
+      catch (JSONException e) { throw new IllegalStateException(e); }
+    });
   }
   /** What the app uses of the chosen database for tasks, projects or events. Empty if none is chosen. */
   private synchronized JSONObject use(String what) {
@@ -425,7 +446,7 @@ final class Core {
     }
     message = ""; tell(); WORK.execute(this::refresh);
   }
-  void lookAgain() { WORK.execute(() -> { synchronized (this) { s.remove("looked"); } refresh(); }); }
+  void lookAgain() { WORK.execute(() -> { synchronized (this) { if (s.has("looked")) try { s.put("looked", 0); } catch (JSONException e) { throw new IllegalStateException(e); } } refresh(); }); }
   private JSONObject choices() throws JSONException {
     JSONObject t = use("tasks"), p = use("projects"), r = new JSONObject().put("looked", s.has("looked")).put("sub", !t.optString("parent").isEmpty()).put("due", !t.optString("due").isEmpty());
     JSONArray all = new JSONArray(), parts = new JSONArray();

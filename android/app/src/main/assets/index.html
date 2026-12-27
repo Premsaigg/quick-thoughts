@@ -317,7 +317,7 @@ const old=p=>!!p.old;
 const byDay=(a,b)=>(dayOf(a)||'9')<(dayOf(b)||'9')?-1:1;
 const open=()=>S.tasks.filter(t=>!isDone(t)||t.doneOn===iso(new Date()));
 const at=()=>stack[stack.length-1];
-const push=v=>{added();stack.push(v);openTask=null;draw();$('body').scrollTop=0};
+const push=v=>{added();stack.push(v);openTask=null;if(/^(notes|brief)$/.test(v.pick)&&!S.db[v.pick])post('look');draw();$('body').scrollTop=0};
 const missing=k=>S.notion?S.db.looked?link('Choose your '+k+' database',()=>push({pick:k})):plain('Loading…','','soft'):link('Connect Notion',()=>push('connect'));
 const project=id=>{delete notes[id];push({project:id});post('notes',{project:id})};
 // Opens a task where it stands: on Today, or under Coming up. A project opens under its own tab.
@@ -442,13 +442,14 @@ function alerts(){
 pages.pick=k=>{
   const done=v=>{post('pick',{what:k,value:v});pop()}, part=S.db.parts.find(p=>p.part===k), now=part?part.value:S.db[k];
   if(part)return part.options.map(n=>link(n,()=>done(n),'',n===now?'Chosen':''));
-  if(k==='brief')return[...(S.db.briefs||[]).map(b=>link(b.name,()=>done(b.id),'',b.name===now?'Chosen':'')),link('Written by the app',()=>done(''),'soft',now?'':'Chosen'),
-    plain('A page in Notion that Claude, or anyone, writes anew each morning. Its name needs the word "brief", and the key needs access to it. On a day without one, the app writes a simpler brief.','','soft wrap'),link('Look again',()=>{post('look');pop()})];
-  if(k==='notes')return[...(S.db.notePages||[]).map(b=>link(b.name,()=>done(b.id),'',b.name===now?'Chosen':'')),link('None',()=>done(''),'soft',now?'':'Chosen'),
-    plain('An empty page in Notion for notes that belong to no project. Its name needs the word "note", and the key needs access to it.','','soft wrap'),link('Look again',()=>{post('look');pop()})];
+  const again=link(S.refreshing?'Looking…':'Look again',()=>post('look')), paste=form('Paste the page’s link','Add',v=>{$('msg2').textContent='Looking for the page…';post('link',{what:k,link:v})});
+  if(k==='brief')return[...(S.db.briefs||[]).map(b=>link(b.name,()=>done(b.id),'',b.name===now?'Chosen':'')),link('Written by the app',()=>done(''),'soft',now?'':'Chosen'),paste,
+    plain('A page in Notion that Claude, or anyone, writes anew each morning. The key needs access to it. If its name has no "brief" in it, or it isn’t listed yet, paste its link. On a day without one, the app writes a simpler brief.','','soft wrap'),again];
+  if(k==='notes')return[...(S.db.notePages||[]).map(b=>link(b.name,()=>done(b.id),'',b.name===now?'Chosen':'')),link('None',()=>done(''),'soft',now?'':'Chosen'),paste,
+    plain('An empty page in Notion for notes that belong to no project. The key needs access to it. Notion can take some minutes to list a page that you have just shared. Pasting its link works at once.','','soft wrap'),again];
   const l=S.db.all.filter(b=>k==='projects'||b[k]);
   return[...l.map(b=>link(b.name,()=>done(b.id),'',b.name===now?'Chosen':'')),...(l.length?[link('None',()=>done(''),'soft',now?'':'Chosen')]:[]),
-    plain(k==='tasks'?'A tasks database needs a status or a checkbox. If yours is missing, give the key access to it in Notion.':k==='events'?'An events database needs a date. Ticking an event sets its status to the one that means attended or done. If yours is missing, give the key access to it in Notion.':'If yours is missing, give the key access to it in Notion.','','soft wrap'),link('Look again',()=>{post('look');pop()})];
+    plain(k==='tasks'?'A tasks database needs a status or a checkbox. If yours is missing, give the key access to it in Notion.':k==='events'?'An events database needs a date. Ticking an event sets its status to the one that means attended or done. If yours is missing, give the key access to it in Notion.':'If yours is missing, give the key access to it in Notion.','','soft wrap'),again];
 };
 let drag=null;
 pages.buttons=()=>{

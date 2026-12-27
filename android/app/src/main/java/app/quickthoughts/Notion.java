@@ -171,16 +171,27 @@ final class Notion {
     return out;
   }
 
-  /** Pages with this word in their name, which may hold a daily brief or the notes: {id, name}. Entries of a database are left out. */
-  JSONArray pages(String word) throws IOException, Refused, JSONException {
-    JSONArray out = new JSONArray(), x = call("POST", "search", o("query", word, "filter", o("property", "object", "value", "page"), "page_size", 50)).getJSONArray("results");
+  /** What Notion finds for query, of which pages with this word in their name count, which may hold a daily brief or the notes: {id, name}. Entries of a database are left out. */
+  JSONArray pages(String query, String word) throws IOException, Refused, JSONException {
+    JSONArray out = new JSONArray(), x = call("POST", "search", o("query", query, "filter", o("property", "object", "value", "page"), "page_size", 50)).getJSONArray("results");
     for (int i = 0; i < x.length() && out.length() < 20; i++) {
-      JSONObject p = x.getJSONObject(i), props = p.optJSONObject("properties");
-      String name = "";
-      for (Iterator<String> k = props == null ? Collections.emptyIterator() : props.keys(); k.hasNext(); ) { JSONObject v = props.optJSONObject(k.next()); if (v != null && v.optString("type").equals("title")) name = plain(v.optJSONArray("title")).trim(); }
+      JSONObject p = x.getJSONObject(i);
+      String name = name(p);
       if (!p.optBoolean("in_trash") && name.toLowerCase(Locale.ROOT).contains(word) && !(p.optJSONObject("parent") + "").contains("data_source_id")) out.put(o("id", p.getString("id"), "name", name));
     }
     return out;
+  }
+  private static String name(JSONObject page) {
+    JSONObject props = page.optJSONObject("properties");
+    for (Iterator<String> k = props == null ? Collections.emptyIterator() : props.keys(); k.hasNext(); ) { JSONObject v = props.optJSONObject(k.next()); if (v != null && v.optString("type").equals("title")) return plain(v.optJSONArray("title")).trim(); }
+    return "";
+  }
+  /** The page behind a pasted link: {id, name}. Notion's search lists a page only some time after the key got access to it; this finds it at once. */
+  JSONObject page(String link) throws IOException, Refused, JSONException {
+    java.util.regex.Matcher m = PAGE.matcher(link.trim().toLowerCase(Locale.ROOT));
+    if (!m.find()) throw new Refused(0, "This is not a link to a Notion page.");
+    JSONObject p = call("GET", "pages/" + String.join("-", m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)), null);
+    return o("id", p.getString("id"), "name", name(p).isEmpty() ? "Untitled" : name(p));
   }
   private static final Pattern PAGE = Pattern.compile("([0-9a-f]{8})-?([0-9a-f]{4})-?([0-9a-f]{4})-?([0-9a-f]{4})-?([0-9a-f]{12})(?:$|[?#])");
   /** The text of a brief: {day, paras: [[{t, id}]]}. A run has an id if it links to a page. The first line can be the day, as 2026-12-26; else it is the day of the last change. */
