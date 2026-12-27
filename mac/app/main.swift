@@ -163,7 +163,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         if on { panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(web) }
         else if panel.isKeyWindow {
             // This gives the keyboard back to the app in use. After a dialog this app is in front itself, and has to step back.
-            if NSApp.isActive { NSApp.hide(nil); NSApp.unhideWithoutActivation() }
+            if NSWorkspace.shared.frontmostApplication == .current { NSApp.hide(nil); NSApp.unhideWithoutActivation() }
             panel.orderOut(nil); panel.orderFrontRegardless()
         }
     }

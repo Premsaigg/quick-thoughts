@@ -1,7 +1,7 @@
 name: Mac app
 on:
   push:
-    paths: ['mac/**', '.github/workflows/mac.yml']
+    paths: ['mac/**', 'download/quick-thoughts-mac.zip', '.github/workflows/mac.yml']
 permissions:
   contents: write
 jobs:
@@ -27,3 +27,18 @@ jobs:
           mkdir /tmp/b && cp mac/out/*.zip /tmp/b/ && cp -R shots /tmp/b/ && cd /tmp/b && git init -q -b ${{ matrix.os }} && git add -A
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Build of $GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" "HEAD:mac-build-${{ matrix.os }}"
+  ready-made: # the install file that people download
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          test -f download/quick-thoughts-mac.zip || exit 0
+          ditto -x -k download/quick-thoughts-mac.zip /Applications
+          app="/Applications/Quick thoughts.app"
+          codesign --verify --strict --verbose=2 "$app"; codesign -d -r- -vv "$app"
+          lipo -archs "$app/Contents/MacOS/Quick thoughts"
+          open "$app"; sleep 8; pgrep -fl "Quick thoughts" && echo "ok it runs"
+          mkdir shots; screencapture -x shots/ready-made.png
+          cd shots && git init -q -b shots && git add -A && git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "$GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD:mac-build-ready-made
