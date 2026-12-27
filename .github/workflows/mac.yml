@@ -14,13 +14,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
       - run: node mac/tests/core.js
       - run: sh mac/build.sh test
       - run: mkdir -p shots && SHOTS="$PWD/shots" sh mac/tests/app.sh
-      - run: git checkout -q 8d3cfda -- mac/app mac/web && sh mac/build.sh test 2>/dev/null && echo "--- before" && sh mac/tests/app.sh; git checkout -q HEAD -- mac
-        if: always()
-        continue-on-error: true
       - run: sh mac/build.sh
         if: always()
       - run: cd mac/out && ditto -c -k --keepParent "Quick thoughts.app" quick-thoughts-mac.zip

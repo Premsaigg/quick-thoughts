@@ -79,7 +79,7 @@ func quoted(_ s: String) -> String {
     return String(String(decoding: d, as: UTF8.self).dropFirst().dropLast())
 }
 
-final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate, UNUserNotificationCenterDelegate {
+final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate, NSSharingServicePickerDelegate, UNUserNotificationCenterDelegate {
     let panel = Panel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     var web: Web!
     var open = false, asking = 0, inside = false, ready = false
@@ -122,6 +122,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         mid.addObserver(forName: .EKEventStoreChanged, object: days.store, queue: .main) { [weak self] _ in self?.tell("calendar()") }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in self?.tell("wake()") }
         UNUserNotificationCenter.current().delegate = self
+        NSApp.servicesProvider = self
         keys.pressed = { [weak self] i in self?.tell("hot(\(i))") }
         voice.heard = { [weak self] t, end in self?.tell("heard(\(quoted(t)),\(end))") }
         voice.deaf = { [weak self] why in self?.tell("deaf(\(quoted(why)))") }
@@ -241,6 +242,18 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
                 if self.open { self.focus(true) }
                 reply(r == .OK ? p.url?.path ?? "" : "", nil)
             }
+        case "look": panel.appearance = ["light": NSAppearance.Name.aqua, "dark": .darkAqua][text("theme")].flatMap { NSAppearance(named: $0) }; reply(true, nil)
+        case "copy": NSPasteboard.general.clearContents(); reply(NSPasteboard.general.setString(text("text"), forType: .string), nil)
+        case "share":
+            var items: [Any] = text("text").isEmpty ? [] : [text("text")]
+            if let d = Data(base64Encoded: text("picture")), !d.isEmpty {
+                let f = FileManager.default.temporaryDirectory.appendingPathComponent("thought.png")
+                try? d.write(to: f); items.insert(f, at: 0)
+            }
+            let p = NSSharingServicePicker(items: items), at = web.convert(panel.mouseLocationOutsideOfEventStream, from: nil)
+            asking += 1; p.delegate = self
+            p.show(relativeTo: NSRect(x: at.x, y: at.y, width: 1, height: 1), of: web, preferredEdge: .maxY)
+            reply(true, nil)
         case "login":
             if let on { do { try on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() } catch { NSLog("login item: %@", error.localizedDescription) } }
             reply(SMAppService.mainApp.status == .enabled, nil)
@@ -252,6 +265,11 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         default: reply(nil, "unknown: " + op)
         }
     }
+
+    func sharingServicePicker(_ p: NSSharingServicePicker, didChoose s: NSSharingService?) { asking = max(0, asking - 1); if open, s != nil { tell("close()") } }
+
+    /// "Add to Quick thoughts" in the Services menu of other apps.
+    @objc func addText(_ p: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString>) { if let t = p.string(forType: .string) { tell("drop(\(quoted(t)))") } }
 
     // ---- Notifications ----
 

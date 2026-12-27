@@ -18,7 +18,7 @@ class Core {
     let s = {};
     // Never overwrite a file that can't be read: it may hold notes that are not saved yet.
     if (raw) try { s = JSON.parse(raw); } catch (e) { await this.native('aside'); }
-    this.s = Object.assign({ queue: [], entries: [], tasks: [], projects: [], bases: [], events: [], briefs: [], jots: [], notePages: [], away: [], ticks: {}, finished: {}, alerts: {}, picks: {}, buttons: ['Journal', 'Thought'], cover: 0, inbox: '', draft: '', next: true, hover: true, minutes: 25 }, s);
+    this.s = Object.assign({ queue: [], entries: [], tasks: [], projects: [], bases: [], events: [], briefs: [], jots: [], notePages: [], away: [], ticks: {}, finished: {}, alerts: {}, picks: {}, buttons: ['Journal', 'Thought'], cover: 0, inbox: '', draft: '', next: true, hover: true, theme: '', shades: null, minutes: 25 }, s);
     // The first version opened by a click alone.
     if (!this.s.two) { this.s.two = true; this.s.hover = true; }
     this.key = await this.native('key', { do: 'has' });
@@ -94,7 +94,7 @@ class Core {
     const s = this.s, t = s.tasks.find(t => t.id === i.task);
     if (i.kind === 'status' && t) t.doneOn = i.done ? this.today() : '';
     if (i.kind === 'due' && t) t.due = i.day;
-    if (i.kind === 'task' && !s.tasks.some(t => t.id === 'new-' + i.id)) s.tasks.push({ id: 'new-' + i.id, name: i.text, due: i.day || '', status: '', priority: '', parent: '', projects: i.project ? [i.project] : [] });
+    if (i.kind === 'task' && !s.tasks.some(t => t.id === 'new-' + i.id)) s.tasks.push({ id: 'new-' + i.id, name: i.text, due: i.day || '', status: '', priority: '', parent: i.parent || '', projects: i.project ? [i.project] : [] });
     if (i.kind === 'stage') { const p = s.projects.find(p => p.id === i.task); if (p) Notion.project(this.use('projects'), p, i.status); }
     if (i.kind === 'event') { const e = s.events.find(e => e.id === i.task); if (e) { e.status = i.status; e.state = Schema.event(this.use('events'), i.status); } }
   }
@@ -107,7 +107,7 @@ class Core {
     const n = this.notion(), held = new Set();
     while (n) {
       // Its task may not be in Notion yet.
-      const i = this.s.queue.find(q => q.state === 'waiting' && q.kind !== 'capture' && this.ready(q) && !held.has(q.id) && (!(q.task || '').startsWith('new-') || (held.add(q.id), false)));
+      const i = this.s.queue.find(q => q.state === 'waiting' && q.kind !== 'capture' && this.ready(q) && !held.has(q.id) && (!/^new-/.test(q.task || '') && !/^new-/.test(q.parent || '') || (held.add(q.id), false)));
       if (!i) break;
       const again = !!i.tried;
       try {
@@ -133,9 +133,9 @@ class Core {
     if (i.kind === 'event') await n.setEvent(i.task, i.status);
     if (i.kind === 'due') await n.setDue(i.task, i.day);
     if (i.kind === 'task') {
-      const id = await n.newTask(i.text, i.day || '', i.project || '', '', i.at, again), was = 'new-' + i.id;
-      for (const t of s.tasks) if (t.id === was) t.id = id;
-      for (const q of s.queue) if (q.task === was) q.task = id;
+      const id = await n.newTask(i.text, i.day || '', i.project || '', i.parent || '', i.at, again), was = 'new-' + i.id;
+      for (const t of s.tasks) { if (t.id === was) t.id = id; if (t.parent === was) t.parent = id; }
+      for (const q of s.queue) { if (q.task === was) q.task = id; if (q.parent === was) q.parent = id; }
     }
     if (i.kind === 'project') { const st = i.stage && this.use('projects').stages?.[i.stage] || ''; this.addProject(await n.newProject(i.text, st, i.at, again, zone), i.text, st); }
     if (i.kind === 'jot') {
@@ -287,8 +287,8 @@ class Core {
   view() {
     const s = this.s, t = this.use('tasks'), p = this.use('projects'), name = (l, id) => l.find(x => x.id === id)?.name || '';
     return { buttons: s.buttons, queue: s.queue, recent: this.recent(), tasks: s.tasks, projects: this.projects(), events: this.events(), others: s.events, jots: s.jots, brief: this.brief(), calendars: this.mac.calendars.map(c => ({ ...c, on: !s.away.includes(c.id) })), calendar: this.mac.allowed,
-      alerts: s.alerts, cover: s.cover, inbox: s.inbox, notion: this.key, looked: !!s.looked, next: s.next, hover: s.hover, minutes: s.minutes, message: this.message, saved: this.saved, refreshing: this.refreshing,
-      db: { tasks: t.name || '', projects: p.name || '', events: this.use('events').name || '', brief: name(s.briefs, s.picks.brief), notes: name(s.notePages, s.picks.notes), due: !!t.due, stages: p.stages || {}, briefs: s.briefs, notePages: s.notePages,
+      alerts: s.alerts, cover: s.cover, theme: s.theme, shades: s.shades, inbox: s.inbox, notion: this.key, looked: !!s.looked, next: s.next, hover: s.hover, minutes: s.minutes, message: this.message, saved: this.saved, refreshing: this.refreshing,
+      db: { tasks: t.name || '', projects: p.name || '', events: this.use('events').name || '', brief: name(s.briefs, s.picks.brief), notes: name(s.notePages, s.picks.notes), due: !!t.due, sub: !!t.parent, stages: p.stages || {}, briefs: s.briefs, notePages: s.notePages,
         all: s.bases.map(b => ({ id: b.id, name: b.name, tasks: Schema.forTasks(b), events: Schema.forEvents(b), projects: true })),
         parts: t.id ? ['status', 'due'].map(part => ({ part, value: t[part], options: Schema.fit(s.bases.find(b => b.id === t.id), part).map(x => x.name) })).filter(x => x.options.length > 1) : [] } };
   }
