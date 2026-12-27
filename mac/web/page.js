@@ -336,7 +336,7 @@ const cards = {
         const x = entry(e.text, (known(e.type) ? '' : core.nameOf(e.type) + ', ') + dayName(e.created.slice(0, 10)) + ', ' + clock(new Date(e.created)) + (e.from ? ', ' + e.from : ''), '', e.from ? null : () => startEdit(e));
         if (edit?.id !== e.id) return [x];
         const k = el('div', 'chips'), del = button('', more.sure ? 'Click again to delete' : 'Delete', () => { if (!more.sure) { more.sure = true; draw(); return; } const id = edit.id; stopEdit(); core.erase(id); }); k.append(button('', 'Cancel', stopEdit), del);
-        return [x, k, ...(more.sure ? [el('div', 'tip', 'If Obsidian has it already, its copy stays there.')] : [])];
+        return [x, k, ...(more.sure ? [el('div', 'tip', 'If Obsidian has it already, its copy goes too, unless you changed it there.')] : [])];
       }), ...(l.length ? [] : [row('Nothing here yet', '', null, 'soft')])];
     } },
 };

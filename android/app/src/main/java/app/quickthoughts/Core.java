@@ -46,7 +46,7 @@ final class Core {
       s = new JSONObject();
     }
     try {
-      for (String k : new String[]{"queue", "entries", "tasks", "projects", "bases", "events", "briefs", "away", "jots", "notePages", "macs", "macNotes"}) if (!s.has(k)) s.put(k, new JSONArray());
+      for (String k : new String[]{"queue", "entries", "tasks", "projects", "bases", "events", "briefs", "away", "jots", "notePages", "macs", "macNotes", "gone"}) if (!s.has(k)) s.put(k, new JSONArray());
       for (String k : new String[]{"ticks", "finished", "alerts", "colours", "marks", "macMarks"}) if (!s.has(k)) s.put(k, new JSONObject());
       // Up to version 4.0, the captures file did not say which folders there are.
       if (!s.has("foldersAt")) s.put("foldersAt", System.currentTimeMillis()).put("rewrite", true);
@@ -114,12 +114,13 @@ final class Core {
     SyncJob.now(ctx);
     WORK.execute(this::flush);
   }
-  /** Deletes a saved capture from the phone and the captures file. What Obsidian has taken over already stays there. */
+  /** Deletes a saved capture from the phone and the captures file, which then says so: Obsidian's add-on removes its copy, unless that was changed there. */
   void erase(String id) {
     synchronized (this) {
-      if (by(list("entries"), id) == null) return;
+      JSONObject e = by(list("entries"), id);
+      if (e == null) return;
       drop(list("queue"), id); drop(list("entries"), id);
-      try { s.put("rewrite", true); } catch (JSONException x) { throw new IllegalStateException(x); }
+      try { list("gone").put(new JSONObject().put("id", id).put("type", e.optString("type")).put("created", e.optString("created")).put("at", System.currentTimeMillis())); s.put("rewrite", true); } catch (JSONException x) { throw new IllegalStateException(x); }
       message = "";
       keep();
     }
@@ -304,6 +305,9 @@ final class Core {
         JSONObject x = e.optJSONObject(k);
         if (x.optString("created").compareTo(day) >= 0 || x.optLong("edited") >= since || ids.contains(x.optString("id"))) b.append(x).append('\n');
       }
+      JSONArray gone = list("gone");
+      while (gone.length() > 0 && gone.optJSONObject(0).optLong("at") < since) gone.remove(0);
+      if (gone.length() > 0) try { b.append(new JSONObject().put("gone", gone)).append('\n'); } catch (JSONException x) { throw new IllegalStateException(x); }
       // Two lines for the Mac app: the ticks on events, and the folders. Obsidian's add-on takes no notice of them.
       try {
         if (s.getJSONObject("marks").length() > 0) b.append(new JSONObject().put("ticks", s.get("marks"))).append('\n');

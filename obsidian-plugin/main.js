@@ -4,8 +4,8 @@
 // - in the daily note of the day it was written: the time, and the text below it, or
 // - in its own note, in the route's note folder.
 // With "Index folders", every new note in them, subfolders included, is also linked in the day's note, with its text.
-// An entry edited on the phone is changed here too, but only where its text is still as this add-on wrote it.
-// It never changes the captured files. In existing notes it only adds lines to daily notes and changes its own entries.
+// An entry edited or deleted in the app is changed or removed here too, but only where it is still as this add-on wrote it.
+// It never changes the captured files. In existing notes it only adds lines to daily notes, and changes or removes its own entries.
 const { Plugin, PluginSettingTab, Setting, Notice, moment, normalizePath } = require('obsidian');
 const fs = require('fs'), path = require('path'), os = require('os');
 
@@ -28,6 +28,19 @@ function parsePhone(raw) {
     let e; try { e = JSON.parse(line); } catch (x) { continue; }
     const created = moment(e?.created, 'YYYY-MM-DDTHH:mm:ss', true), text = String(e?.text ?? '').trim();
     if (e?.id && low(e.type) && created.isValid() && text) out.push({ key: 'phone:' + e.id, created, type: low(e.type), text, edited: Number(e.edited) || 0 });
+  }
+  return out;
+}
+
+// The notes that were deleted in an app: it says so in a line of its own, since a note also leaves the file by its age.
+function parseGone(raw) {
+  const out = [];
+  for (const line of raw.split('\n')) {
+    let e; try { e = JSON.parse(line); } catch (x) { continue; }
+    for (const g of Array.isArray(e?.gone) ? e.gone : []) {
+      const created = moment(g?.created, 'YYYY-MM-DDTHH:mm:ss', true);
+      if (g?.id && low(g.type) && created.isValid()) out.push({ key: 'phone:' + g.id, created, type: low(g.type) });
+    }
   }
   return out;
 }
@@ -76,6 +89,23 @@ function replaceEntry(note, was, now) {
   }
   return null;
 }
+
+// Takes out the first of these entries that is there whole and unchanged, with the empty line that set it apart. Null if none is.
+function cut(note, forms) {
+  for (const was of forms) {
+    const at = find(note, was);
+    if (at < 0) continue;
+    const lines = note.split('\n');
+    lines.splice(at, was.split('\n').length);
+    const above = at ? lines[at - 1] : '';
+    if (!(lines[at] || '').trim() && (!above.trim() || /^#{1,6} /.test(above))) lines.splice(at, 1);
+    return lines.join('\n');
+  }
+  return null;
+}
+
+// A capture's own note, as this add-on makes it.
+const noteOf = c => `---\ntype: ${c.type}\ncreated: ${c.created.format('YYYY-MM-DDTHH:mm:ss')}\n---\n${c.text}\n`;
 
 // Puts the new text in place of the old body, and keeps the properties above it. Null if the body was changed.
 function replaceBody(note, old, text) {
@@ -174,7 +204,7 @@ module.exports = class QuickThoughtsFeed extends Plugin {
 
   // Saves a capture as a note named after its first words. Run twice, it finds the note it already made.
   async makeNote(c, dir) {
-    const text = `---\ntype: ${c.type}\ncreated: ${c.created.format('YYYY-MM-DDTHH:mm:ss')}\n---\n${c.text}\n`;
+    const text = noteOf(c);
     const words = c.text.replace(/[\\/:*?"<>|#^[\]]/g, ' ').trim().split(/\s+/).slice(0, 8).join(' ').slice(0, 60).replace(/^\.+|[. ]+$/g, '');
     const name = words || c.type;
     await this.makeFolder(dir);
@@ -203,6 +233,43 @@ module.exports = class QuickThoughtsFeed extends Plugin {
     return done;
   }
 
+  // Removes what this add-on wrote for a note that was deleted in the app: its entry in the daily note, or its own note, which goes
+  // to the computer's trash, and the link to that. False if it was changed in Obsidian or another note links to it: then it all stays.
+  async remove(c) {
+    const day = await this.dailyPath(c.created), daily = this.app.vault.getAbstractFileByPath(day), file = c.path && this.app.vault.getAbstractFileByPath(c.path);
+    for (const [p, f] of [[day, daily], [c.path, file]]) if (p && !f && await this.app.vault.adapter.exists(p)) throw new Error(p + ' is still loading');
+    if (c.path && !file) return true;
+    let forms = [entryOf(c), entryOf(c, true), bulletOf(c)];
+    if (file) {
+      if ((await this.app.vault.read(file)).trim() !== noteOf(c).trim()) return false;
+      forms = [];
+      for (const { folder } of this.settings.indexes) if (file.path.startsWith(folder + '/')) for (const show of [true, false]) forms.push(await this.lineOf(file, day, c.created, folder, show));
+      for (const [from, to] of Object.entries(this.app.metadataCache.resolvedLinks || {})) {
+        if (!to[file.path] || from === file.path) continue;
+        if (from !== day || to[file.path] > 1 || !daily || cut(await this.app.vault.read(daily), forms) === null) return false;
+      }
+    }
+    let done = !!file;
+    if (daily) await this.app.vault.process(daily, note => { const now = cut(note, forms); if (now !== null) done = true; return now ?? note; });
+    if (file) {
+      await this.app.vault.trash(file, true);
+      this.settings.known = this.settings.known.filter(p => p !== c.path); // another note may get this name
+      this.days.delete(c.path);
+    }
+    return done;
+  }
+
+  // The line in the daily note for a new note.
+  async lineOf(f, p, day, root, show) {
+    const folder = f.path.slice(root.length + 1).split('/').slice(0, -1).join('/');
+    const link = (sub = '') => this.app.fileManager.generateMarkdownLink(f, p, sub), time = `**${day.format('h:mm a')}**`, where = folder ? ' in ' + folder : '';
+    if (!show) return `- ${time} ${link()}${where}`;
+    // The text itself stays in its note, and shows here as it is there at any time, under the note's name.
+    // Of a book or article, only its highlights show, which come without the name.
+    const part = ((await this.app.vault.read(f).catch(() => '')).match(/^#{1,6} +(Highlights) *$/im) || [])[1];
+    return part ? `${time} ${link()}${where}\n!${link('#' + part)}` : `${time}${where}\n!${link()}`;
+  }
+
   // Links every note that is new in an index folder in its day's note, under that folder's heading.
   // The first look at a folder only remembers what is there already, so old notes are not listed.
   async index() {
@@ -225,15 +292,7 @@ module.exports = class QuickThoughtsFeed extends Plugin {
         const day = this.days.get(f.path) || (own.isValid() ? own : moment(f.stat.ctime >= this.settings.since ? f.stat.ctime : Date.now()));
         const p = await this.dailyPath(day), dailyDir = p.split('/').slice(0, -1).join('/');
         if (!f.path.startsWith(dailyDir + '/')) {
-          const folder = f.path.slice(root.length + 1).split('/').slice(0, -1).join('/');
-          const link = (sub = '') => this.app.fileManager.generateMarkdownLink(f, p, sub), time = `**${day.format('h:mm a')}**`, where = folder ? ' in ' + folder : '';
-          let line = `- ${time} ${link()}${where}`;
-          if (this.settings.show) {
-            // The text itself stays in its note, and shows here as it is there at any time, under the note's name.
-            // Of a book or article, only its highlights show, which come without the name.
-            const part = ((await this.app.vault.read(f).catch(() => '')).match(/^#{1,6} +(Highlights) *$/im) || [])[1];
-            line = part ? `${time} ${link()}${where}\n!${link('#' + part)}` : `${time}${where}\n!${link()}`;
-          }
+          const line = await this.lineOf(f, p, day, root, this.settings.show);
           await this.write(p, n => addLink(n, line, '## ' + heading));
         }
         this.settings.known.push(f.path);
@@ -260,12 +319,12 @@ module.exports = class QuickThoughtsFeed extends Plugin {
   async run(loud) {
     if (this.busy) return;
     this.busy = true;
-    let added = 0, changed = 0, kept = 0, failed = 0;
+    let added = 0, changed = 0, kept = 0, removed = 0, left = 0, failed = 0;
     try {
       // Remember existing notes before the first capture arrives, so that it counts as new.
       await this.index();
       if (!this.settings.routes.length) { if (loud) new Notice('Quick thoughts feed: add a route in the settings first'); return; }
-      const base = await this.source(), seen = new Set(this.settings.imported), waiting = [], phone = new Map(); // of an entry that is in two files, the last edit counts
+      const base = await this.source(), seen = new Set(this.settings.imported), waiting = [], gone = new Map(), phone = new Map(); // of an entry that is in two files, the last edit counts
       for (const route of this.settings.routes) {
         if (!route.drive) continue;
         const dir = inside(base, route.drive);
@@ -274,7 +333,9 @@ module.exports = class QuickThoughtsFeed extends Plugin {
       }
       for (const n of await phoneFiles(base)) {
         try {
-          for (const c of parsePhone(await fs.promises.readFile(path.join(base, n), 'utf8'))) {
+          const raw = await fs.promises.readFile(path.join(base, n), 'utf8');
+          for (const c of parseGone(raw)) gone.set(c.key, c);
+          for (const c of parsePhone(raw)) {
             c.route = this.settings.routes.find(r => low(r.name) === c.type);
             if (c.route && (!phone.has(c.key) || phone.get(c.key).edited < c.edited)) phone.set(c.key, c);
           }
@@ -282,6 +343,16 @@ module.exports = class QuickThoughtsFeed extends Plugin {
       }
       const notes = this.settings.phone;
       let noted = false;
+      for (const c of gone.values()) {
+        phone.delete(c.key);
+        const was = notes[c.key];
+        if (!was) continue; // not taken by this vault, or done before
+        try {
+          if (await this.remove({ ...c, ...was })) removed++; else left++;
+          delete notes[c.key];
+          noted = true;
+        } catch (e) { failed++; console.warn('Quick thoughts feed:', c.key, e); }
+      }
       for (const c of phone.values()) {
         if (!seen.has(c.key)) { waiting.push({ key: c.key, route: c.route, read: async () => c }); continue; }
         const was = notes[c.key];
@@ -312,7 +383,9 @@ module.exports = class QuickThoughtsFeed extends Plugin {
       if (added) new Notice(`Added ${added} captured ${added === 1 ? 'note' : 'notes'}`);
       if (changed) new Notice(`Changed ${changed} ${changed === 1 ? 'note' : 'notes'} edited on the phone`);
       if (kept) new Notice(`${kept} ${kept === 1 ? 'note' : 'notes'} edited on the phone ${kept === 1 ? 'was' : 'were'} also changed here, so the text here stays`);
-      if (loud && !added && !changed && !kept && !failed) new Notice('No new captures');
+      if (removed) new Notice(`Removed ${removed} ${removed === 1 ? 'note' : 'notes'} deleted in the app`);
+      if (left) new Notice(`${left} ${left === 1 ? 'note' : 'notes'} deleted in the app ${left === 1 ? 'was' : 'were'} changed or linked here, so ${left === 1 ? 'it stays' : 'they stay'} in this vault`);
+      if (loud && !added && !changed && !kept && !removed && !left && !failed) new Notice('No new captures');
       if (loud && failed) new Notice(`${failed} could not be added. It will be tried again.`);
     } catch (e) {
       console.warn('Quick thoughts feed:', e);

@@ -76,9 +76,11 @@ class Core {
     this.s.rewrite = this.s.changed = true;
     this.sent();
   }
-  /** Deletes a saved capture from this Mac and the captures file. What Obsidian has taken over already stays there. */
+  /** Deletes a saved capture from this Mac and the captures file, which then says so: Obsidian's add-on removes its copy, unless that was changed there. */
   erase(id) {
-    if (!this.s.entries.some(e => e.id === id)) return;
+    const e = this.s.entries.find(e => e.id === id);
+    if (!e) return;
+    (this.s.gone ||= []).push({ id, type: e.type, created: e.created, at: Date.now() });
     this.s.queue = this.s.queue.filter(q => q.id !== id); this.s.entries = this.s.entries.filter(e => e.id !== id); this.s.rewrite = true;
     this.sent();
   }
@@ -190,7 +192,7 @@ class Core {
     // The file is there from the start, also without a note, so that the phone app can be pointed to it.
     if (!wait.length && !s.rewrite && s.made === s.inbox || !s.inbox) return true; // without a folder it waits for the person to choose one
     s.entries = s.entries.slice(-2000);
-    const since = Date.now() - 90 * 864e5, day = iso(new Date(since)), notes = s.entries.filter(e => e.created >= day || (e.edited || 0) >= since || wait.includes(e.id)).map(e => JSON.stringify(e) + '\n').join(''), text = notes + (notes && !Object.keys(s.marks).length ? '' : JSON.stringify({ ticks: s.marks }) + '\n');
+    const since = Date.now() - 90 * 864e5, day = iso(new Date(since)), notes = s.entries.filter(e => e.created >= day || (e.edited || 0) >= since || wait.includes(e.id)).map(e => JSON.stringify(e) + '\n').join(''), gone = (s.gone || []).filter(g => g.at >= since), text = notes + (gone.length ? JSON.stringify({ gone }) + '\n' : '') + (notes && !Object.keys(s.marks).length ? '' : JSON.stringify({ ticks: s.marks }) + '\n');
     delete s.rewrite; delete s.changed; // an edit made during the write sets them again
     const why = await this.native('capture', { dir: s.inbox, name: s.file, text }).catch(() => 'failed');
     if (why) {

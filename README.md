@@ -37,7 +37,7 @@ The first version knew only my own vaults, folders and databases. That wouldn't 
 
 ## How a note reaches Obsidian
 
-The app writes one file, `Phone captures.txt`, to a Google Drive folder you pick. The file holds the notes of the last 90 days, and older ones stay on the phone. An Obsidian add-on on your computer reads that file and brings each note into your vault. If you edit a note on the phone, the add-on changes its own copy, unless you have changed that copy in Obsidian. If you delete a note on the phone, a copy that is already in Obsidian stays there.
+The app writes one file, `Phone captures.txt`, to a Google Drive folder you pick. The file holds the notes of the last 90 days, and older ones stay on the phone. An Obsidian add-on on your computer reads that file and brings each note into your vault. If you edit or delete a note in the app, the add-on changes or removes its own copy, unless you have changed that copy in Obsidian. A removed note that had a file of its own goes to your computer's trash.
 
 Where a note goes depends on the folder you tapped in the app. In the add-on, each vault has its own **routes**. A route has:
 
@@ -54,7 +54,7 @@ The add-on can also list what is new in folders you choose, such as your writing
 ### What the add-on can reach
 
 - **Files outside your vault:** it reads the captures folder in Google Drive on your computer, because that is where the phone's notes arrive. It makes that folder and its subfolders only when you click **Make the folders**. It never changes or deletes a captured file.
-- **Your vault:** it makes new notes, adds to daily notes, and changes only the entries it wrote itself.
+- **Your vault:** it makes new notes, adds to daily notes, and changes or removes only the entries and notes it wrote itself.
 - **Network:** none. Google Drive's own app does the syncing. There are no ads and no tracking.
 
 It needs Obsidian on a computer. The app and Google Drive are free to use, and Google Drive needs a Google account.

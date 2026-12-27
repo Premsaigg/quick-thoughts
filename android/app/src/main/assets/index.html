@@ -211,7 +211,7 @@ function past(){
 const del=folder('','Delete');del.id='del';
 function sure(on){del.classList.toggle('sure',on);del.firstChild.textContent=on?'Tap again':'Delete'}
 del.onclick=()=>{
-  if(!del.classList.contains('sure')){sure(true);hint('This deletes the note. If Obsidian has it already, its copy stays there.');return}
+  if(!del.classList.contains('sure')){sure(true);hint('This deletes the note. If Obsidian has it already, its copy goes too, unless you changed it there.');return}
   const id=edit.id;hint('');if(listening){skip=true;$('heard').textContent='';post('stop')}post('erase',{id});S.recent=S.recent.filter(e=>e.id!==id);note.blur();leave();
 };
 // ---- Sharing a note: what stands on the page, as text or as a picture ----

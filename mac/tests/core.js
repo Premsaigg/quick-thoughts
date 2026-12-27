@@ -100,7 +100,7 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
     eq([got.length, got[0].dir, JSON.parse(got[0].text)], [1, '/y', { ticks: {} }]);
   }
   folder = ''; c.sent(); await c.line; eq(c.s.queue.length, 0); { const e = JSON.parse(disk[FILE]); eq([e.type, e.text, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(e.created)], ['journal', 'First\nline', true]); c.edit(e.id, 'Better'); await c.line; eq(JSON.parse(disk[FILE]).text, 'Better'); assert(JSON.parse(disk[FILE]).edited); }
-  await c.look(); eq(c.recent().map(e => e.text + (e.from ? ' *' : '')), ['Better', 'From the phone *']); c.erase(c.s.entries[0].id); await c.line; eq(disk[FILE], '{"ticks":{}}\n');
+  await c.look(); eq(c.recent().map(e => e.text + (e.from ? ' *' : '')), ['Better', 'From the phone *']); { const { id, created } = c.s.entries[0]; c.erase(id); await c.line; const l = disk[FILE].trim().split('\n').map(x => JSON.parse(x)); eq(l.length, 2); eq([l[0].gone.length, l[0].gone[0].id, l[0].gone[0].type, l[0].gone[0].created, l[1]], [1, id, 'journal', created, { ticks: {} }]); }
   // the key, and the first reading
   eq(await c.setKey('bad'), 'Notion did not accept the key.'); eq(await c.setKey('good'), ''); await c.line; eq([c.view().db.tasks, c.view().db.projects, c.view().db.events, c.view().db.notes, c.s.tasks.map(t => t.name).join()], ['Tasks', 'Projects', 'Events', 'Notes', 'Call the bank']); assert(!disk.state.includes('good'));
   // offline, a task shows at once, can be ticked, and is made once when the net is back
@@ -122,7 +122,7 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
   // the phone's folders lead, and a tick on a calendar event counts on every device; the latest one wins
   dentist = true; await c.calendar(); const seen = () => c.events().find(e => e.name === 'Dentist').done, k = 'cal/dentist/6:00 pm/' + today; eq(seen(), false);
   phone += '\n{"setup":{"folders":["Thought","Journal","Recipes"],"at":5}}\n' + JSON.stringify({ ticks: { [k]: [1, Date.now() - 1000] } }) + '\n'; await c.look(); eq([seen(), c.view().buttons, c.view().led, c.recent().length], [true, ['Thought', 'Journal', 'Recipes'], true, 1]);
-  c.attend('cal-k9', today, false); await c.line; eq([seen(), JSON.parse(disk[FILE]).ticks[k][0]], [false, 0]); c.attend('cal-k9', today, true); await c.line; eq([seen(), JSON.parse(disk[FILE]).ticks[k][0]], [true, 1]); dentist = false; await c.calendar();
+  c.attend('cal-k9', today, false); await c.line; eq([seen(), disk[FILE].trim().split('\n').map(x => JSON.parse(x)).pop().ticks[k][0]], [false, 0]); c.attend('cal-k9', today, true); await c.line; eq([seen(), disk[FILE].trim().split('\n').map(x => JSON.parse(x)).pop().ticks[k][0]], [true, 1]); dentist = false; await c.calendar();
   // a refusal stays in the list with its reason
   delete pages.t1; await c.add({ kind: 'due', task: 't1', day: '' }).catch(() => { }); await c.line; eq(c.s.queue[0].state, 'failed'); c.remove(c.s.queue[0].id); await c.line; eq(c.s.queue.length, 0);
   // notifications come once a day, and not long after their time
