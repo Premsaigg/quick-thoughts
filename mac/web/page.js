@@ -42,13 +42,13 @@ function choose(i) { if (edit || i < 0 || i >= places().length) return; place = 
 function stopEdit() { edit = null; more.sure = false; line.value = S.draft || ''; typed(); }
 
 // ---- Opening and closing ----
-function open(to, { place: p = -1 } = {}) {
+function open(to, { place: p = -1, soft = false } = {}) {
   clearTimeout(leaving); more.used = false;
   if (to === 'board' && back) to = 'settings';
   back = false;
   if (mode === 'closed') { flash = null; card = ''; page = ''; sel = ''; openTask = ''; more = {}; edit = null; line.value = core.s.draft || ''; if (!line.value) place = -1; }
   if (p >= 0) place = p;
-  mode = to; typed(); native('focus', { on: true }); line.focus(); line.setSelectionRange(line.value.length, line.value.length);
+  mode = to; typed(); native('focus', { on: true, soft }); line.focus(); line.setSelectionRange(line.value.length, line.value.length);
   if (Date.now() - fresh > 60000) { fresh = Date.now(); setTimeout(() => { core.calendar(); core.look(); core.refresh(); }, 400); } // once the shape stands still
 }
 let fresh = 0, leaving;
@@ -71,7 +71,7 @@ function escape() {
 /** The mouse is over the shape, or left it. Leaving closes it, also with words on the line: they stay as a draft. */
 function hover(on) {
   over = on; clearTimeout(leaving);
-  if (on && mode === 'closed' && S?.hover) leaving = setTimeout(() => open('board'), 70);
+  if (on && mode === 'closed' && S?.hover) leaving = setTimeout(() => open('board', { soft: true }), 70);
   else if (!on && mode !== 'closed') leaving = setTimeout(leave, 180);
   if (mode === 'closed' && !(on && S?.hover)) strip(); // it opens in one move, without the strip growing first
 }

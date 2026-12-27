@@ -106,13 +106,16 @@ func test(_ p: Page) {
         _ = await js("(back = false, core.set('hover', true), 1)")
         await point(x, 740); await wait(300)
         _ = await js("(window.frames_ = [], (function f(t) { const w = document.getElementById('n').getBoundingClientRect(); frames_.push([Math.round(t), Math.round(w.width), Math.round(w.height)]); if (frames_.length < 200) requestAnimationFrame(f); })(performance.now()), 1)")
-        // A Mac that asks for less motion gets none; here the growing itself is measured.
-        print("less motion:", await js("(m => { if (m) for (const s of document.styleSheets) [...s.cssRules].forEach((r, i) => { if (r.conditionText?.includes('reduced-motion')) s.deleteRule(i); }); return m; })(matchMedia('(prefers-reduced-motion:reduce)').matches)"))
+        // The test Macs ask for less motion and get none; here the growing itself is measured, and what holds up the app's main thread.
+        print("less motion:", await js("matchMedia('(prefers-reduced-motion:reduce)').matches"))
+        _ = await js("(document.head.appendChild(document.createElement('style')).textContent = '#n{transition:width .28s cubic-bezier(.2,.9,.25,1),height .28s cubic-bezier(.2,.9,.25,1)!important}', 1)")
+        let held = Held(); held.start()
         let frame = p.panel.frame
         await point(x, 8)
         // How evenly it grows: the gaps between the frames that the page draws, from the first to the last size
         await until("resting on the notch opens the board") { await js("mode") == "board" }
-        await wait(900); print("frames", await js("JSON.stringify(frames_.filter((f, i, l) => l[i + 1] && l[i + 1][1] > 180 || i && f[1] !== l[i - 1][1]))"))
+        await wait(900); print("frames", await js("JSON.stringify(frames_.filter((f, i, l) => i && l[i - 1][1] < 880 && f[1] > 180 || l[i + 1]?.[1] > 180 && f[1] < 200).concat([['gaps over 40 ms']], frames_.flatMap((f, i, l) => i && f[0] - l[i - 1][0] > 40 ? [[l[i - 1][0], f[0] - l[i - 1][0]]] : [])))"))
+        print("held up, ms after the pointer came:", held.stop())
         await until("the window keeps its size") { p.panel.frame == frame }
         await point(x, 200); await wait(200); await point(x, 740)
         await until("leaving closes it") { await js("mode") == "closed" }
@@ -137,4 +140,16 @@ func test(_ p: Page) {
         await until("a broken file is put aside") { let s = Store(URL(fileURLWithPath: env["QT_HOME"]! + "/other")); _ = s.save("{"); s.aside(); return (try? s.load()) == "" }
         print("app ok"); fflush(stdout); exit(0)
     }
+}
+
+/// Asks the main thread for an answer again and again, and notes when it took long.
+final class Held: @unchecked Sendable {
+    private var on = true, long: [String] = []
+    private let begin = ProcessInfo.processInfo.systemUptime
+    func start() {
+        Thread.detachNewThread { [self] in
+            while on { let t = ProcessInfo.processInfo.systemUptime; DispatchQueue.main.sync {}; let d = ProcessInfo.processInfo.systemUptime - t; if d > 0.04 { long.append("\(Int((t - begin) * 1000))+\(Int(d * 1000))") }; Thread.sleep(forTimeInterval: 0.005) }
+        }
+    }
+    func stop() -> [String] { on = false; return long }
 }

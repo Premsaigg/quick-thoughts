@@ -181,10 +181,12 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
 
     func windowDidResignKey(_ n: Notification) { if open, asking == 0 { tell("close()") } }
 
-    func focus(_ on: Bool) {
+    /// Taking the keyboard can hold up the drawing for half a second. When only the pointer came, that waits until the shape stands still.
+    func focus(_ on: Bool, soft: Bool = false) {
         open = on
         defer { mouse() }
-        if on { panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(web) }
+        if on, soft { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [self] in if open, asking == 0, !panel.isKeyWindow { focus(true) } } }
+        else if on { panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(web) }
         else if panel.isKeyWindow { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [self] in // once the shape is small again, since the window is gone for a moment
             if open || !panel.isKeyWindow { return }
             // This gives the keyboard back to the app in use. After a dialog this app is in front itself, and has to step back.
@@ -225,7 +227,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
             if a["sound"] as? Bool == true { n.sound = .default }
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: text("id"), content: n, trigger: nil))
             reply(true, nil)
-        case "focus": focus(on ?? false); reply(true, nil)
+        case "focus": focus(on ?? false, soft: a["soft"] as? Bool ?? false); reply(true, nil)
         case "shape":
             seen = NSSize(width: a["w"] as? Double ?? 176, height: a["h"] as? Double ?? 32)
             place(); reply(true, nil)
