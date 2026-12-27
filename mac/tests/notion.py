@@ -10,7 +10,7 @@ class H(BaseHTTPRequestHandler):
         tasks = {'id': 't', 'object': 'data_source', 'title': [{'plain_text': 'Tasks'}], 'properties': {'Name': {'type': 'title', 'title': {}}, 'Due date': {'type': 'date', 'date': {}}, 'Minutes': {'type': 'number', 'number': {}},
             'Status': {'type': 'status', 'status': {'options': [{'id': '1', 'name': 'To do'}, {'id': '2', 'name': 'Done'}], 'groups': [{'option_ids': ['1']}, {'option_ids': []}, {'option_ids': ['2']}]}}}}
         found = [page] if not self.path.endswith('search') else [tasks] if b'data_source' in asked else []
-        b = json.dumps({'results': found, 'has_more': False} if ok else {'message': 'no'}).encode()
+        b = json.dumps({**page, 'results': found, 'has_more': False} if ok else {'message': 'no'}).encode()
         self.send_response(200 if ok else 401); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
     do_GET = do_PATCH = do_POST
     def log_message(self, *a): pass
