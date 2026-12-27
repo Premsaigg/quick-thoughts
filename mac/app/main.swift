@@ -82,7 +82,7 @@ final class Door: NSView {
 /// The app's icon in the menu bar. It is there from the start, also when the page is not.
 final class Bar: NSObject, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength), menu = NSMenu()
-    var tell: (String) -> Void = { _ in }, timer = ""
+    var tell: (String) -> Void = { _ in }, timer = "", tasks: [(id: String, name: String)] = []
     override init() {
         super.init()
         menu.delegate = self
@@ -94,8 +94,13 @@ final class Bar: NSObject, NSMenuDelegate {
         m.removeAllItems()
         let add = { (title: String, call: String) in let i = NSMenuItem(title: title, action: #selector(self.chosen), keyEquivalent: ""); i.target = self; i.representedObject = call; m.addItem(i) }
         add("Open", "press()"); add("Write or speak", "hot(-1)")
-        m.addItem(.separator())
-        add(timer.isEmpty ? "Start the focus timer" : "Stop the focus timer", "timer()")
+        let short = { (s: String) in s.count > 44 ? s.prefix(43) + "…" : s }
+        if !timer.isEmpty { m.addItem(.separator()); add("Stop: " + short(timer), "stop()") }
+        else if !tasks.isEmpty {
+            m.addItem(.separator())
+            let h = NSMenuItem(title: "Focus on", action: nil, keyEquivalent: ""); h.isEnabled = false; m.addItem(h)
+            for t in tasks { add(short(t.name), "focus(\(quoted(t.id)))") }
+        }
         m.addItem(.separator())
         add("Settings…", "settings()"); add("Quit Quick thoughts", "")
     }
@@ -350,7 +355,10 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         case "keys": reply(keys.set(a["hot"] as? Int ?? 0, a["places"] as? Int ?? 0), nil)
         case "speak":
             if on == true { asking += 1; voice.start { self.asking -= 1; if self.open { self.focus(true) } }; reply(true, nil) } else { voice.stop { reply(true, nil) } }
-        case "timer": bar.timer = text("name"); reply(true, nil)
+        case "menu":
+            bar.timer = text("timer")
+            bar.tasks = (a["tasks"] as? [[String: Any]] ?? []).compactMap { t in (t["id"] as? String).map { ($0, t["name"] as? String ?? "") } }
+            reply(true, nil)
         case "error": Log.once("page: " + String(text("what").prefix(200))); reply(nil, nil)
         case "ready": ready = true; Log.once("the page is ready"); panel.orderFrontRegardless(); look(); reply(true, nil)
         case "quit": reply(true, nil); NSApp.terminate(nil)
@@ -446,10 +454,18 @@ enum Captures {
         var folder: ObjCBool = false
         guard isOne(name), !name.contains("/") else { return "name" }
         guard FileManager.default.fileExists(atPath: dir, isDirectory: &folder), folder.boolValue else { return "gone" }
-        do { try Data(text.utf8).write(to: URL(fileURLWithPath: dir).appendingPathComponent(name), options: .atomic); return "" } catch { return error.localizedDescription }
+        let url = URL(fileURLWithPath: dir).appendingPathComponent(name)
+        // Written into the file that is there: a new file in its place could be another one to Google Drive, and the phone would lose it.
+        do {
+            guard FileManager.default.fileExists(atPath: url.path) else { try Data(text.utf8).write(to: url, options: .atomic); return "" }
+            let f = try FileHandle(forWritingTo: url), d = Data(text.utf8)
+            defer { try? f.close() }
+            try f.write(contentsOf: d); try f.truncate(atOffset: UInt64(d.count)); try f.synchronize()
+            return ""
+        } catch { return error.localizedDescription }
     }
-    static func others(_ dir: String, _ not: String) -> [String] {
-        ((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []).filter { isOne($0) && $0 != not }.sorted().compactMap { try? String(contentsOf: URL(fileURLWithPath: dir).appendingPathComponent($0), encoding: .utf8) }
+    static func others(_ dir: String, _ not: String) -> [[String: String]] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []).filter { isOne($0) && $0 != not }.sorted().compactMap { n in (try? String(contentsOf: URL(fileURLWithPath: dir).appendingPathComponent(n), encoding: .utf8)).map { ["name": n, "text": $0] } }
     }
     static func drives() -> [URL] {
         let cloud = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/CloudStorage")

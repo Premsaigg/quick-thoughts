@@ -51,6 +51,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 .pl{height:26px;border-radius:13px;padding:0 9px;display:flex;align-items:center;gap:6px;font-weight:500;font-size:12.5px;color:var(--s);white-space:nowrap}.pl kbd{font:600 12px -apple-system,Inter,sans-serif}
 .pl.on{background:var(--c,var(--a));color:var(--x,var(--on))}.pl.on kbd{color:inherit!important}
 #timer{display:flex;align-items:center;gap:12px;height:30px;margin-bottom:8px;padding:0 14px;border-radius:12px;background:var(--f);font-weight:600}#timer[hidden]{display:none}#ln:not([hidden])+#places+#timer{margin-top:8px}.side #timer{margin-top:0!important}#timer .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#timer b{font-variant-numeric:tabular-nums}#timer button{font-size:12px;color:var(--a);padding:5px 0}
+/* The end of a focus session, and the evening nudge */
+#sess{display:flex;align-items:baseline;gap:10px;padding:2px 6px 10px;font-weight:600;font-size:15px}#sess[hidden]{display:none}#sess span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sess small{margin-left:auto;font-size:12px;font-weight:400;color:var(--s);white-space:nowrap}
+#places .ask{padding:0 13px;margin-right:2px}#places .ask:not(.on){background:var(--f)}#places .drop{font-size:12px;color:var(--s);padding:4px 6px}
+.left .bd{max-height:304px}.left .hd{height:38px}#msg:not([hidden])+#body .left{margin-top:8px}.left .r{min-height:38px;gap:7px}.left .go{font-size:12px;font-weight:500;height:24px;border-radius:12px;padding:0 10px;flex:none;background:var(--f)}.left .go[aria-expanded=true]{background:var(--a);color:var(--on)}.left .chips{justify-content:flex-end;padding:0 14px 8px}
+.end{display:flex;align-items:center;justify-content:flex-end;gap:14px;padding:10px 4px 0}.end button{font-size:12.5px;font-weight:500;color:var(--s)}.end .pl{height:28px;border-radius:14px;padding:0 15px;color:var(--on)}
+.sh small{float:right;font-weight:500}
 #msg{padding:8px 4px 0;font-size:12px;color:var(--hot)}#msg button{text-decoration:underline;text-underline-offset:2px}
 
 /* Cards */

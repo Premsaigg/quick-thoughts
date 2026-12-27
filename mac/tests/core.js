@@ -1,9 +1,9 @@
 // The parts without a window: Notion, the day, dates in words, and what is kept and sent. Run: node mac/tests/core.js
 process.env.TZ = 'Asia/Kolkata';
-const assert = require('assert'), { Core, FILE } = require('../web/core.js'), eq = assert.deepStrictEqual;
+const assert = require('assert'), { Core, span } = require('../web/core.js'), eq = assert.deepStrictEqual;
 const head = (id, t) => ({ id, type: 'heading_2', heading_2: { rich_text: [{ plain_text: t }] } }), li = (id, ...r) => ({ id, type: 'bulleted_list_item', bulleted_list_item: { rich_text: r } }), tx = (t, x) => ({ plain_text: t, ...x });
 const opt = (...n) => n.map((name, i) => ({ id: '' + (i + 1), name })), src = (id, name, properties) => ({ id, title: [tx(name)], properties });
-const TASKS = src('tasks', 'Tasks', { 'Task name': { type: 'title', title: {} }, Status: { type: 'status', status: { default_option: 'Not started', options: opt('Not started', 'In progress', 'Done', 'Dropped'), groups: [{ option_ids: ['1'] }, { option_ids: ['2'] }, { option_ids: ['3', '4'] }] } }, 'Due date': { type: 'date', date: {} }, Priority: { type: 'select', select: { options: [{ name: 'High' }] } }, Projects: { type: 'relation', relation: { data_source_id: 'projects' } } });
+const TASKS = src('tasks', 'Tasks', { 'Task name': { type: 'title', title: {} }, Status: { type: 'status', status: { default_option: 'Not started', options: opt('Not started', 'In progress', 'Done', 'Dropped'), groups: [{ option_ids: ['1'] }, { option_ids: ['2'] }, { option_ids: ['3', '4'] }] } }, 'Due date': { type: 'date', date: {} }, 'Est. minutes': { type: 'number', number: {} }, Priority: { type: 'select', select: { options: [{ name: 'High' }] } }, Projects: { type: 'relation', relation: { data_source_id: 'projects' } } });
 const PROJECTS = src('projects', 'Projects', { Summary: { type: 'title', title: {} }, Status: { type: 'status', status: { default_option: null, options: opt('💡 Ideas', 'Planned', 'Active', 'Paused', 'Completed', 'Archived'), groups: [{ option_ids: ['1', '2'] }, { option_ids: ['3', '4'] }, { option_ids: ['5', '6'] }] } } });
 const EVENTS = src('events', 'Events', { Event: { type: 'title', title: {} }, 'Register by': { type: 'date', date: {} }, Date: { type: 'date', date: {} }, Status: { type: 'status', status: { default_option: 'Interested', options: opt('Interested', 'Registered', 'Skipped', 'Attended'), groups: [{ option_ids: ['1'] }, { option_ids: ['2'] }, { option_ids: ['3', '4'] }] } } });
 const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { type: 'select', select: { options: ['Open', 'Doing', 'Shipped', 'Not finished'].map(name => ({ name })) } }, Made: { type: 'date', date: {} }, Deadline: { type: 'date', date: {} }, Importance: { type: 'select', select: { options: [] } }, Area: { type: 'relation', relation: { data_source_id: 'areas' } }, 'Parent to-do': { type: 'relation', relation: { data_source_id: 'td' } }, 'Sub to-dos': { type: 'relation', relation: { data_source_id: 'td' } } });
@@ -66,6 +66,7 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
     ['Buy tickets for Friday', 'Buy tickets for Friday|'], ['Read the Friday paper', 'Read the Friday paper|'], ['Put the plant in the sun', 'Put the plant in the sun|'], ['The cat sat', 'The cat sat|'], ['Trip in March', 'Trip in March|'], ['Pay 30 feb', 'Pay 30 feb|'], ['tomorrow', 'tomorrow|'], ['Meet at 25:10', 'Meet at 25:10|'], ['Buy milk', 'Buy milk|'], ['Call mom\nabout friday', 'Call mom\nabout friday|']]) eq(w(said), is, said);
 
   // what is kept and sent, with a pretend Mac and a pretend Notion
+  let phone = '{"id":"9","type":"thought","created":"2026-12-20T10:00:00","text":"From the phone"}\n{"cut', dentist = false;
   const disk = {}, today = iso(new Date()); let net = true, folder = '', key = '', pages = {}, made = 0, views = 0, calls = [];
   const page = (id, name, st, more = {}) => ({ id, last_edited_time: new Date().toISOString(), properties: { 'Task name': { type: 'title', title: [tx(name)] }, Status: { type: 'status', status: { name: st } }, ...more } });
   pages.t1 = page('t1', 'Call the bank', 'Not started', { 'Due date': { date: { start: today } } });
@@ -76,6 +77,9 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
     if (p.endsWith('query')) return { results: [] };
     if (p.endsWith('templates')) return { templates: [] };
     if (m === 'POST' && p === 'pages') { const id = 'made' + ++made; pages[id] = { id, properties: Object.fromEntries(Object.entries(b.properties).map(([k, v]) => [k, v.title ? { title: v.title.map(t => tx(t.text.content)) } : v])) }; return { id }; }
+    if (m === 'PATCH' && p === 'data_sources/tasks') { TASKS.properties.Minutes = { type: 'number', number: {} }; return { id: 'tasks' }; }
+    if (m === 'GET' && p.startsWith('pages/')) return pages[p.slice(6)];
+    if (m === 'PATCH' && p.startsWith('blocks/')) { (disk.blocks ||= []).push([p, b.children.map(c => (c.bulleted_list_item || c.heading_2 || c.heading_3).rich_text.map(r => r.text.content).join('')).join('|')]); return { results: [] }; }
     if (m === 'PATCH' && p.startsWith('pages/')) { Object.assign(pages[p.slice(6)].properties, b.properties); return { id: p.slice(6) }; }
     return { results: [] };
   };
@@ -83,15 +87,15 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
     load: () => disk.state || '', save: () => { disk.state = a.text; return true; }, aside: () => { disk.aside = disk.state; },
     key: () => a.do === 'has' ? !!key : a.do === 'set' ? (key = a.key, true) : (key = '', true),
     http: () => { if (!net) throw new Error('offline'); return a.key === 'bad' ? { status: 401, body: '{}' } : a.path === 'pages/t1' && !pages.t1 ? { status: 404, body: '{}' } : { status: 200, body: JSON.stringify(answer(a)) }; },
-    capture: () => folder === 'gone' ? 'gone' : (disk[a.name] = a.text, ''), captures: () => ['{"id":"9","type":"thought","created":"2026-12-20T10:00:00","text":"From the phone"}\n{"cut'], calendar: () => ({ allowed: false, calendars: [], events: [] }), alert: () => { (disk.alerts ||= []).push(a); },
+    capture: () => folder === 'gone' ? 'gone' : (disk[a.name] = a.text, ''), captures: () => [{ name: 'Phone captures.txt', text: phone }], calendar: () => ({ allowed: !!dentist, calendars: [], events: dentist ? [{ event: 'k9', name: 'Dentist', begin: +new Date(today + 'T18:00:00'), end: +new Date(today + 'T19:00:00'), calendar: 'k' }] : [] }), alert: () => { (disk.alerts ||= []).push(a); },
   })[op]();
   const mk = async () => { const c = new Core(native, () => views++); c.pause = 1; await c.start(); await c.asked; return c; };
-  let c = await mk();
+  let c = await mk(); assert(/^Phone captures Mac [0-9a-f]{4}\.txt$/.test(c.s.file)); const FILE = c.s.file;
   // a note waits for a folder, and a restart does not lose it
   await c.add({ kind: 'capture', type: 'journal', text: 'First\nline' }); await c.line; eq(c.s.queue.length, 1); c = await mk(); eq(c.s.queue[0].text, 'First\nline');
   folder = 'gone'; c.setInbox('/x'); await c.line; eq([c.s.queue.length, /Google Drive/.test(c.message)], [1, true]);
   folder = ''; c.sent(); await c.line; eq(c.s.queue.length, 0); { const e = JSON.parse(disk[FILE]); eq([e.type, e.text, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(e.created)], ['journal', 'First\nline', true]); c.edit(e.id, 'Better'); await c.line; eq(JSON.parse(disk[FILE]).text, 'Better'); assert(JSON.parse(disk[FILE]).edited); }
-  await c.look(); eq(c.recent().map(e => e.text + (e.phone ? ' *' : '')), ['Better', 'From the phone *']); c.erase(c.s.entries[0].id); await c.line; eq(disk[FILE], '');
+  await c.look(); eq(c.recent().map(e => e.text + (e.from ? ' *' : '')), ['Better', 'From the phone *']); c.erase(c.s.entries[0].id); await c.line; eq(disk[FILE], '');
   // the key, and the first reading
   eq(await c.setKey('bad'), 'Notion did not accept the key.'); eq(await c.setKey('good'), ''); await c.line; eq([c.view().db.tasks, c.view().db.projects, c.view().db.events, c.view().db.notes, c.s.tasks.map(t => t.name).join()], ['Tasks', 'Projects', 'Events', 'Notes', 'Call the bank']); assert(!disk.state.includes('good'));
   // offline, a task shows at once, can be ticked, and is made once when the net is back
@@ -100,6 +104,20 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
   c.finish('t1', true); c.finish('t1', false); await c.line; eq([c.s.queue.length, pages.t1.properties.Status.status.name], [0, 'Not started']);
   await c.add({ kind: 'project', text: 'Pottery', stage: 'idea' }); await c.line; eq([pages.made2.properties.Status.status.name, c.projects()[0].stage], ['💡 Ideas', 'idea']); c.stage('made2', 'planned'); await c.line; eq([pages.made2.properties.Status.status.name, c.projects()[0].stage], ['Planned', 'planned']);
   await c.add({ kind: 'jot', text: 'Milk' }); await c.line; eq(c.s.queue.length, 0); assert(calls.includes('PATCH blocks/notes/children'));
+  // focus time: a field for it, the minutes on the task, and a line on the task's page or in its project's notes; never counted twice
+  eq([c.view().db.minutes, span(50), span(60), span(75)], ['', '50 min', '1 h', '1 h 15 min']); await c.addMinutes(); await c.line; eq(c.view().db.minutes, 'Minutes');
+  const s1 = +new Date(2026, 11, 27, 10, 5), s2 = s1 + 25 * 6e4; disk.blocks = [];
+  await c.session({ task: 't1', name: 'Call the bank', project: '', from: s1, to: s2, minutes: 25, text: 'Got the form\n' }); await c.line; eq([c.s.queue.length, pages.t1.properties.Minutes.number, disk.blocks[0]], [0, 25, ['blocks/t1/children', 'Notes|27 Dec 2026, 10:05 to 10:30 am 25 min: Got the form']]);
+  net = false; await c.session({ task: 't1', name: 'Call the bank', project: 'made2', from: s1 + 72e5, to: s2 + 72e5, minutes: 25 }); await c.line; eq([c.s.tasks.find(t => t.id === 't1').minutes, c.view().focused], [50, 50]);
+  net = true; await c.refresh(); eq([c.s.queue.length, pages.t1.properties.Minutes.number, c.s.tasks.find(t => t.id === 't1').minutes, disk.blocks.pop()[1]], [0, 50, 50, 'Notes|27 Dec 2026, 12:05 to 12:30 pm 25 min on Call the bank']);
+  // the evening nudge comes only when more of today's tasks are open than done
+  { const t = (h, m) => { const x = new Date(); x.setHours(h, m, 0, 0); return x; }; c.set('alerts', { wrap: '21:00' }); c.s.rung = {};
+    await c.ring(t(20, 59)); eq(disk.alerts, undefined); await c.ring(t(22, 30)); eq([disk.alerts, c.view().wrap], [undefined, null]); // one open, one done
+    await c.add({ kind: 'task', text: 'Sweep', day: today }); await c.line; c.s.rung = {}; await c.ring(t(22, 30)); eq(disk.alerts.pop().title, '2 of 3 tasks still open'); eq(c.view().wrap.open.length, 2); c.set('wrap', ''); eq(c.view().wrap, null); delete disk.alerts; }
+  // the phone's folders lead, and a tick on a calendar event counts on every device; the latest one wins
+  dentist = true; await c.calendar(); const seen = () => c.events().find(e => e.name === 'Dentist').done, k = 'cal/dentist/6:00 pm/' + today; eq(seen(), false);
+  phone += '\n{"setup":{"folders":["Thought","Journal","Recipes"],"at":5}}\n' + JSON.stringify({ ticks: { [k]: [1, Date.now() - 1000] } }) + '\n'; await c.look(); eq([seen(), c.view().buttons, c.view().led, c.recent().length], [true, ['Thought', 'Journal', 'Recipes'], true, 1]);
+  c.attend('cal-k9', today, false); await c.line; eq([seen(), JSON.parse(disk[FILE]).ticks[k][0]], [false, 0]); c.attend('cal-k9', today, true); await c.line; eq([seen(), JSON.parse(disk[FILE]).ticks[k][0]], [true, 1]); dentist = false; await c.calendar();
   // a refusal stays in the list with its reason
   delete pages.t1; await c.add({ kind: 'due', task: 't1', day: '' }).catch(() => { }); await c.line; eq(c.s.queue[0].state, 'failed'); c.remove(c.s.queue[0].id); await c.line; eq(c.s.queue.length, 0);
   // notifications come once a day, and not long after their time

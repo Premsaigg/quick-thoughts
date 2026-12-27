@@ -178,9 +178,11 @@ The Mac app sits at the notch, or in the middle of the menu bar on a Mac without
 - **Rest the pointer on the notch**, or click it, to open the board: Today, Notes, Capture, Projects and Coming up. It closes when the pointer leaves, and keeps what you were writing.
 - **Drop** a link or some text on the notch, or select text in another app and choose **Services, Add to Quick thoughts**.
 - Beside the notch stands what is next today, or the focus timer.
-- **The icon in the menu bar** opens the board, a line to write on, the focus timer and the settings.
+- **A focus session** belongs to a task. Start it with ▶ on the task or from the menu bar. When its time is up, the app asks what you got done. The minutes add up on the task in Notion, in a number field called **Minutes** (the app can add it for you, under **Connections**), and your line goes to the project's notes, or to the task's own page if it has no project.
+- **The evening wrap-up** comes only on a day when more of today's tasks are open than done. Close them, or move them to another day. Its time is under **Notifications**.
+- **The icon in the menu bar** opens the board, a line to write on, a focus session on one of today's tasks, and the settings.
 
-It works with the phone app, or without it. Both use the same Notion databases and the same captures folder in Google Drive, where the Mac writes its own file, `Phone captures Mac.txt`. The Obsidian add-on reads both.
+It works with the phone app, or without it. Both use the same Notion databases and the same captures folder in Google Drive, where each Mac writes its own file, `Phone captures Mac ….txt`. The Obsidian add-on reads all of them. The phone leads for the folders: their names and order come over to the Mac by themselves. To see the Mac's notes on the phone too, pick that file once in the phone app, under **Connections**.
 
 ## Privacy
 

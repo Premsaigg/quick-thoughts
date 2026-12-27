@@ -5,12 +5,17 @@ if (typeof require !== 'undefined') Object.assign(globalThis, require('./notion.
 
 const FILE = 'Phone captures Mac.txt'; // the Obsidian add-on reads every "Phone captures….txt" in the folder
 
+/** The name of an event's tick in the files. A calendar gives the same event another id on each device, so its name and time stand for it. */
+const markOf = e => (e.id.startsWith('cal-') ? 'cal/' + e.name.trim().toLowerCase() + '/' + e.time : e.id) + '/' + e.day;
+/** 50 min, 1 h, 1 h 15 min */
+const span = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '');
+
 class Core {
   /** native: what only the Mac can do. Each answers a promise: load, save, http, key, capture, captures, calendar, alert. */
   constructor(native, changed) {
     this.native = native; this.changed = changed; this.pause = 1200;
     this.message = ''; this.saved = ''; this.refreshing = false; this.key = false;
-    this.phone = []; this.mac = { allowed: false, calendars: [], events: [] };
+    this.phone = []; this.marks = {}; this.mac = { allowed: false, calendars: [], events: [] };
     this.line = Promise.resolve(); this.writing = Promise.resolve();
   }
   async start() {
@@ -18,9 +23,14 @@ class Core {
     try { raw = await this.native('load'); } catch (e) { await this.native('aside'); }
     // Never overwrite a file that can't be read: it may hold notes that are not saved yet.
     if (raw) try { s = JSON.parse(raw); } catch (e) { await this.native('aside'); }
-    this.s = Object.assign({ queue: [], entries: [], tasks: [], projects: [], bases: [], events: [], briefs: [], jots: [], notePages: [], away: [], ticks: {}, finished: {}, alerts: {}, picks: {}, buttons: ['Journal', 'Thought'], cover: 0, inbox: '', draft: '', next: true, hover: true, theme: '', minutes: 25 }, s);
+    this.s = Object.assign({ queue: [], entries: [], tasks: [], projects: [], bases: [], events: [], briefs: [], jots: [], notePages: [], away: [], ticks: {}, marks: {}, finished: {}, alerts: {}, picks: {}, buttons: ['Journal', 'Thought'], cover: 0, inbox: '', draft: '', next: true, hover: true, theme: '', minutes: 25 }, s);
     // The first version opened by a click alone.
     if (!this.s.two) { this.s.two = true; this.s.hover = true; }
+    // Version 1.5 reads a field for focus time, and has the evening nudge.
+    // The brief and the sign-up reminders come on the phone, so here they start as off.
+    if (!this.s.five) { this.s.five = true; this.s.looked &&= 1; this.s.alerts.wrap ??= '21:00'; delete this.s.alerts.brief; delete this.s.alerts.closing; }
+    // Each Mac has a file of its own, so that two of them never write over each other.
+    this.s.file ||= Object.keys(s).length ? FILE : FILE.replace('.', ' ' + Math.floor(Math.random() * 0x10000 + 0x10000).toString(16).slice(1) + '.');
     // macOS may ask the person before it hands out the key, for every new version of the app. Nothing waits for that answer.
     const hint = "macOS asks if this app may use your Notion key. Choose Always Allow.";
     const late = setTimeout(() => { this.message = hint; this.tell(); }, 1500);
@@ -41,7 +51,7 @@ class Core {
 
   // ---- What a person does ----
 
-  /** kind: capture (with its folder's name as type), note (of a project), jot (a general note), task, project (or an idea), status, due, stage (of a project) or event. */
+  /** kind: capture (with its folder's name as type), note (of a project), jot (a general note), task, project (or an idea), status, due, stage (of a project), event or session (focus time on a task). */
   async add(item) {
     const s = this.s, at = Date.now();
     Object.assign(item, { id: at + '-' + Math.floor(Math.random() * 0xffff).toString(16), at, state: 'waiting' });
@@ -78,17 +88,25 @@ class Core {
     if (!t || done === !!t.doneOn) return;
     this.add({ kind: 'status', task: id, status: done ? u.done || 'Done' : t.status || u.first || 'Not started', done });
   }
+  /** Focus time on a task: its minutes go to the task, and one line to its project's notes, or to the task's own page if it has none. */
+  session({ task, name, project, from, to, minutes, text = '' }) {
+    const day = this.today(), f = this.s.focus;
+    this.s.focus = { day, minutes: (f?.day === day ? f.minutes : 0) + minutes };
+    return this.add({ kind: 'session', task, name, project: project || '', projectName: this.s.projects.find(p => p.id === project)?.name || '', from, to, minutes, text: text.trim().replace(/\s*\n\s*/g, ' ') });
+  }
   /** Moves a project to one of the stages, if its database has a status for it. */
   stage(id, stage) { const to = this.use('projects').stages?.[stage]; if (to) this.add({ kind: 'stage', task: id, status: to }); }
   /** Ticks an event for one of its days. The last day of one in Notion also sets its status there; the Mac's calendar is never changed. */
   attend(id, day, done) {
-    const { ticks } = this.s, k = id + '/' + day, was = ticks[k], e = this.s.events.find(e => e.id === id), u = this.use('events'), last = this.events().find(r => r.id === id && r.day === day)?.last;
+    const { ticks, marks } = this.s, k = id + '/' + day, was = ticks[k], e = this.s.events.find(e => e.id === id), u = this.use('events'), r = this.events().find(r => r.id === id && r.day === day), last = r?.last;
     if (done) ticks[k] = { was: !e || e.state === 'done' ? '' : e.status }; else delete ticks[k];
     const old = plus(this.today(), -60);
-    for (const k of Object.keys(ticks)) if (k.replace(/.*\//, '') < old) delete ticks[k];
+    if (r) marks[markOf(r)] = [done ? 1 : 0, Date.now()];
+    for (const l of [ticks, marks]) for (const k of Object.keys(l)) if (k.replace(/.*\//, '') < old) delete l[k];
+    this.s.rewrite = true; // the phone reads the ticks in this Mac's file
     this.keep();
     const to = e && last && u.status ? done ? u.done : was?.was || u.doing[0] || u.first : '';
-    if (to) this.add({ kind: 'event', task: id, status: to }); else this.tell();
+    if (to) this.add({ kind: 'event', task: id, status: to }); else this.sent();
   }
   retry(id) { const q = this.s.queue.find(q => q.id === id); if (q) { q.state = 'waiting'; delete q.why; } this.sent(); }
   remove(id) {
@@ -100,6 +118,7 @@ class Core {
     const s = this.s, t = s.tasks.find(t => t.id === i.task);
     if (i.kind === 'status' && t) t.doneOn = i.done ? this.today() : '';
     if (i.kind === 'due' && t) t.due = i.day;
+    if (i.kind === 'session' && t && !t.sessions?.includes(i.id)) { t.minutes = (t.minutes || 0) + i.minutes; (t.sessions ||= []).push(i.id); }
     if (i.kind === 'task' && !s.tasks.some(t => t.id === 'new-' + i.id)) s.tasks.push({ id: 'new-' + i.id, name: i.text, due: i.day || '', status: '', priority: '', parent: i.parent || '', projects: i.project ? [i.project] : [] });
     if (i.kind === 'stage') { const p = s.projects.find(p => p.id === i.task); if (p) Notion.project(this.use('projects'), p, i.status); }
     if (i.kind === 'event') { const e = s.events.find(e => e.id === i.task); if (e) { e.status = i.status; e.state = Schema.event(this.use('events'), i.status); } }
@@ -122,7 +141,7 @@ class Core {
         this.s.queue = this.s.queue.filter(q => q.id !== i.id);
         await this.keep();
         this.message = ''; held.clear();
-        this.say({ note: 'Saved to ' + i.projectName + '.', task: 'Task saved.', project: i.stage === 'idea' ? 'Idea saved.' : 'Project saved.', jot: 'Note saved.' }[i.kind] || '');
+        this.say({ note: 'Saved to ' + i.projectName + '.', task: 'Task saved.', project: i.stage === 'idea' ? 'Idea saved.' : 'Project saved.', jot: 'Note saved.', session: span(i.minutes) + ' saved' + (i.projectName ? '\n' + i.projectName : '.') }[i.kind] || '');
       } catch (e) {
         if (!(e instanceof Refused)) { if (!e.offline) console.error(e); if (e.offline) { left = true; this.tell(); break; } i.state = 'failed'; i.why = "Notion's answer was not understood."; }
         else { this.message = e.message; if (e.later || e.status === 401) { left = e.later; this.tell(); break; } i.state = 'failed'; i.why = e.message; }
@@ -142,12 +161,23 @@ class Core {
       const id = await n.newTask(i.text, i.day || '', i.project || '', i.parent || '', i.at, again), was = 'new-' + i.id;
       for (const t of s.tasks) { if (t.id === was) t.id = id; if (t.parent === was) t.parent = id; }
       for (const q of s.queue) { if (q.task === was) q.task = id; if (q.parent === was) q.parent = id; }
+      if (s.timer?.task === was) s.timer.task = id;
     }
     if (i.kind === 'project') { const st = i.stage && this.use('projects').stages?.[i.stage] || ''; this.addProject(await n.newProject(i.text, st, i.at, again, zone), i.text, st); }
     if (i.kind === 'jot') {
       await n.addJot(s.picks.notes, iso(at), clock(at), i.text, again);
       // The note is saved by now, so the list may fail: the next reading brings it.
       try { s.jots = await n.jots(s.picks.notes, this.today()); } catch (e) { }
+    }
+    if (i.kind === 'session') {
+      const a = new Date(i.from), b = new Date(i.to), half = d => clock(d).slice(-2), since = half(a) === half(b) ? clock(a).slice(0, -3) : clock(a);
+      if (!i.noted) await n.addNote(i.project || i.task, `${a.getDate()} ${MONTHS[a.getMonth()].slice(0, 3)} ${a.getFullYear()}, ${since} to ${clock(b)}`, span(i.minutes) + (i.project ? ' on ' + i.name : '') + (i.text ? ': ' + i.text : ''), false, again);
+      i.noted = true;
+      if (this.use('tasks').minutes) {
+        // The new sum is kept before it is sent, so that a lost answer never counts the minutes twice.
+        i.sum ??= await n.minutes(i.task) + i.minutes;
+        await this.keep(); await n.setMinutes(i.task, i.sum);
+      }
     }
     if (i.kind === 'note') await n.addNote(i.project, `${at.getDate()} ${MONTHS[at.getMonth()].slice(0, 3)} ${at.getFullYear()}, ${clock(at)}`, i.text, false, again);
   }
@@ -159,9 +189,9 @@ class Core {
     const s = this.s, wait = s.queue.filter(q => q.kind === 'capture').map(q => q.id), last = s.queue.filter(q => q.kind === 'capture').pop()?.type, { changed } = s;
     if (!wait.length && !s.rewrite || !s.inbox) return true; // without a folder it waits for the person to choose one
     s.entries = s.entries.slice(-2000);
-    const since = Date.now() - 90 * 864e5, day = iso(new Date(since)), text = s.entries.filter(e => e.created >= day || (e.edited || 0) >= since || wait.includes(e.id)).map(e => JSON.stringify(e) + '\n').join('');
+    const since = Date.now() - 90 * 864e5, day = iso(new Date(since)), text = s.entries.filter(e => e.created >= day || (e.edited || 0) >= since || wait.includes(e.id)).map(e => JSON.stringify(e) + '\n').join('') + (Object.keys(s.marks).length ? JSON.stringify({ ticks: s.marks }) + '\n' : '');
     delete s.rewrite; delete s.changed; // an edit made during the write sets them again
-    const why = await this.native('capture', { dir: s.inbox, name: FILE, text }).catch(() => 'failed');
+    const why = await this.native('capture', { dir: s.inbox, name: s.file, text }).catch(() => 'failed');
     if (why) {
       s.rewrite = true; if (changed) s.changed = true;
       this.message = why === 'gone' ? 'The captures folder is not there. Is Google Drive running?' : 'The captures folder did not take the note yet. It will be tried again.';
@@ -173,13 +203,22 @@ class Core {
     this.say(wait.length ? 'Saved as ' + this.nameOf(last) + '.' : changed ? 'Change saved.' : '');
     return true;
   }
-  setInbox(dir) { this.s.inbox = dir; this.s.rewrite = this.s.entries.length > 0; this.sent(); this.look(); }
-  /** What was written on the phone, from its file in the same folder. It is only shown here. */
+  setInbox(dir) { this.s.inbox = dir; this.s.led = false; this.s.rewrite = this.s.entries.length > 0; this.sent(); this.look(); }
+  /** What the phone, or another Mac, wrote in its own file in the same folder: notes, which are only shown here, ticks on events, and the phone's folders. */
   async look() {
     if (!this.s.inbox) return;
-    const files = await this.native('captures', { dir: this.s.inbox, not: FILE }).catch(() => []), out = new Map();
-    for (const line of files.flatMap(t => t.split('\n'))) { let e; try { e = JSON.parse(line); } catch (x) { continue; } if (e?.id && e.type && e.created && e.text) out.set(e.id, { id: '' + e.id, type: ('' + e.type).toLowerCase(), created: '' + e.created, text: '' + e.text, phone: true }); }
-    if (files.length || !this.phone.length) this.phone = [...out.values()];
+    const files = await this.native('captures', { dir: this.s.inbox, not: this.s.file }).catch(() => []), out = new Map(), marks = {}; let setup = null;
+    for (const { name, text } of files) for (const line of text.split('\n')) {
+      const mac = name.startsWith('Phone captures Mac'); let e;
+      try { e = JSON.parse(line); } catch (x) { continue; }
+      if (e?.id && e.type && e.created && e.text) out.set(e.id, { id: '' + e.id, type: ('' + e.type).toLowerCase(), created: '' + e.created, text: '' + e.text, from: mac ? 'on another Mac' : 'on the phone' });
+      else if (e?.ticks) for (const [k, m] of Object.entries(e.ticks)) { if (Array.isArray(m) && !(marks[k]?.[1] >= m[1])) marks[k] = m; }
+      else if (!mac && Array.isArray(e?.setup?.folders) && !(setup?.at >= e.setup.at)) setup = e.setup;
+    }
+    if (files.length || !this.phone.length) { this.phone = [...out.values()]; this.marks = marks; }
+    // The phone leads for the folders: this Mac takes them over, and keeps them for when the file can't be read.
+    const l = (setup?.folders || []).map(n => ('' + n).trim()).filter(Boolean).slice(0, 4);
+    if (l.length && !(this.s.led && l.join('\n') === this.s.buttons.join('\n'))) { this.s.buttons = l; this.s.led = true; this.keep(); }
     this.tell();
   }
 
@@ -214,7 +253,8 @@ class Core {
   }
   async read(n) {
     const t = this.use('tasks'), p = this.use('projects'), { brief: page, notes } = this.s.picks, soft = e => { if (!(e instanceof Refused) || e.later || e.status === 401) throw e; };
-    const r = { tasks: t.id ? await n.tasks() : [], projects: p.id ? await n.projects() : [], events: this.use('events').id ? await n.events(this.today()) : [], finished: t.id && p.id ? await n.finished() : {}, brief: null };
+    const r = { tasks: t.id ? await n.tasks() : [], projects: p.id ? await n.projects() : [], events: this.use('events').id ? await n.events(this.today()) : [], finished: t.id ? await n.finished() : {}, brief: null };
+    r.closed = { day: this.today(), ids: n.closed || [] };
     // Without its page, the app writes the brief itself.
     if (page) try { r.brief = await n.brief(page); } catch (e) { soft(e); }
     if (notes) try { r.jots = await n.jots(notes, this.today()); } catch (e) { soft(e); }
@@ -240,7 +280,7 @@ class Core {
   /** What the app uses of the chosen database for tasks, projects or events. Empty if none is chosen. */
   use(what) { const p = this.s.picks, b = this.s.bases.find(b => b.id === p[what]); return b ? Schema.use(b, p.projects || '', what === 'tasks' ? p : {}) : {}; }
   /** Whether the database that a waiting change needs is known. */
-  ready(q) { return { task: 'tasks', status: 'tasks', due: 'tasks', project: 'projects', stage: 'projects', note: 'projects', event: 'events' }[q.kind] ? !!this.use({ task: 'tasks', status: 'tasks', due: 'tasks', event: 'events' }[q.kind] || 'projects').id : q.kind === 'jot' ? !!this.s.picks.notes : true; }
+  ready(q) { return { task: 'tasks', status: 'tasks', due: 'tasks', session: 'tasks', project: 'projects', stage: 'projects', note: 'projects', event: 'events' }[q.kind] ? !!this.use({ task: 'tasks', status: 'tasks', due: 'tasks', session: 'tasks', event: 'events' }[q.kind] || 'projects').id : q.kind === 'jot' ? !!this.s.picks.notes : true; }
   /** what: tasks, projects, events, brief or notes, with an id or '' for none; or status or due, with a property's name. */
   pick(what, v) {
     const { s } = this, p = s.picks; p[what] = v;
@@ -255,6 +295,14 @@ class Core {
       if (!n) return;
       try { const p = await n.page(link), l = this.s[what === 'brief' ? 'briefs' : 'notePages']; if (!l.some(x => x.id === p.id)) l.push(p); this.pick(what, p.id); }
       catch (e) { this.message = e instanceof Refused ? e.message : 'Could not reach Notion.'; this.tell(); }
+    });
+  }
+  /** Adds a field for focus time to the tasks database. */
+  addMinutes() {
+    return this.work(async () => {
+      const n = this.notion();
+      if (!n || !this.use('tasks').id) return;
+      try { await n.addMinutes(); this.lookAgain(); } catch (e) { this.message = e instanceof Refused ? e.message : 'Could not reach Notion.'; this.tell(); }
     });
   }
   lookAgain() { this.s.looked = 0; return this.refresh(); }
@@ -283,18 +331,28 @@ class Core {
     this.tell();
   }
   set(k, v) { this.s[k] = v; this.keep(); this.tell(); }
-  events() { return Day.events(this.s.events, this.mac.events.filter(e => !this.s.away.includes(e.calendar)), this.s.ticks, this.today()); }
+  events() {
+    const l = Day.events(this.s.events, this.mac.events.filter(e => !this.s.away.includes(e.calendar)), this.s.ticks, this.today()), status = !!this.use('events').status;
+    // The latest tick counts, whichever device it was made on. For the last day of an event in Notion, its status there does.
+    for (const e of l) { const k = markOf(e), a = this.s.marks[k], b = this.marks[k], m = !a || b?.[1] > a[1] ? b : a; if (m && !(status && e.last && !e.id.startsWith('cal-'))) e.done = !!m[0]; }
+    return l;
+  }
   projects() { const linked = !!this.use('tasks').project, now = new Date(); return this.s.projects.map(p => ({ ...p, look: Day.look(p, this.s.tasks, linked, this.s.finished, now) })); }
   /** Today's brief from Notion, or else the app's own. */
   brief() { const b = this.s.brief; return b && b.day === this.today() && b.paras.length ? b.paras : Brief.write(this.s.tasks, this.events(), this.s.events, this.projects(), this.today()); }
   /** The last 50 of each folder, from this Mac and the phone, the newest first. */
   recent() { const n = {}; return [...this.s.entries, ...this.phone].sort((a, b) => a.created < b.created ? 1 : -1).filter(e => (n[e.type] = (n[e.type] || 0) + 1) <= 50); }
   async notes(id) { const n = this.notion(); if (!n) return []; return n.notes(id); }
+  /** What the evening nudge is about: today's tasks that are still open, and how many are done. */
+  left() {
+    const day = this.today(), open = this.s.tasks.filter(t => !t.doneOn && dayOf(t.due) === day), { closed } = this.s;
+    return { open, done: new Set([...this.s.tasks.filter(t => t.doneOn === day).map(t => t.id), ...(closed?.day === day ? closed.ids : [])]).size };
+  }
   view() {
     const s = this.s, t = this.use('tasks'), p = this.use('projects'), name = (l, id) => l.find(x => x.id === id)?.name || '';
     return { buttons: s.buttons, queue: s.queue, recent: this.recent(), tasks: s.tasks, projects: this.projects(), events: this.events(), others: s.events, jots: s.jots, brief: this.brief(), calendars: this.mac.calendars.map(c => ({ ...c, on: !s.away.includes(c.id) })), calendar: this.mac.allowed,
-      alerts: s.alerts, cover: s.cover, theme: s.theme, inbox: s.inbox, notion: this.key || !!(this.asking && s.looked), looked: !!s.looked, next: s.next, hover: s.hover, minutes: s.minutes, message: this.message, saved: this.saved, refreshing: this.refreshing,
-      db: { tasks: t.name || '', projects: p.name || '', events: this.use('events').name || '', brief: name(s.briefs, s.picks.brief), notes: name(s.notePages, s.picks.notes), due: !!t.due, sub: !!t.parent, stages: p.stages || {}, briefs: s.briefs, notePages: s.notePages,
+      alerts: s.alerts, cover: s.cover, theme: s.theme, inbox: s.inbox, notion: this.key || !!(this.asking && s.looked), looked: !!s.looked, next: s.next, hover: s.hover, minutes: s.minutes, message: this.message, saved: this.saved, wrap: s.wrap === this.today() && this.left().open.length ? this.left() : null, led: !!s.led, focused: s.focus?.day === this.today() ? s.focus.minutes : 0, refreshing: this.refreshing,
+      db: { tasks: t.name || '', projects: p.name || '', events: this.use('events').name || '', brief: name(s.briefs, s.picks.brief), notes: name(s.notePages, s.picks.notes), minutes: t.minutes || '', due: !!t.due, sub: !!t.parent, stages: p.stages || {}, briefs: s.briefs, notePages: s.notePages,
         all: s.bases.map(b => ({ id: b.id, name: b.name, tasks: Schema.forTasks(b), events: Schema.forEvents(b), projects: true })),
         parts: t.id ? ['status', 'due'].map(part => ({ part, value: t[part], options: Schema.fit(s.bases.find(b => b.id === t.id), part).map(x => x.name) })).filter(x => x.options.length > 1) : [] } };
   }
@@ -309,12 +367,17 @@ class Core {
       const [h, m] = at.split(':').map(Number), late = min - h * 60 - m;
       if (late < 0) continue;
       rung[what] = day; this.keep();
-      if (late > 60) continue;
+      if (late > 60 && what !== 'wrap') continue;
       if (what !== 'nudge') { await this.refresh(); await this.calendar(); }
       if (what === 'brief') { const [title, body] = Brief.opening(this.brief()); if (title) this.native('alert', { id: what, title, body }); }
       if (what === 'closing') for (const e of Day.closing(s.events, plus(day, 1), plus(day, 1))) this.native('alert', { id: 'event-' + e.id, title: 'Sign-up for ' + e.name + ' closes tomorrow', body: 'Click to open the event.' });
+      // Only on a day when more is still open than done.
+      if (what === 'wrap') {
+        const { open, done } = this.left(), n = open.length;
+        if (n > done) { this.set('wrap', day); this.native('alert', { id: what, title: `${n} of ${n + done} ${n + done === 1 ? 'task' : 'tasks'} still open`, body: 'Click to close or move them.' }); }
+      }
       if (what === 'nudge') { await this.look(); if (!this.recent().some(e => e.created.startsWith(day))) this.native('alert', { id: what, title: 'Nothing written today', body: 'Click to write or speak.' }); }
     }
   }
 }
-if (typeof module !== 'undefined') module.exports = { Core, FILE };
+if (typeof module !== 'undefined') module.exports = { Core, FILE, span };

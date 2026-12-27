@@ -25,10 +25,12 @@ function item() {
 async function save() {
   if (listening) await hush();
   const text = line.value.trim();
+  if (mode === 'end') { settle('done'); return; }
   if (!text) return;
   if (edit) { core.edit(edit.id, text); stopEdit(); return; }
   const i = item();
-  line.value = ''; day = null; core.set('draft', '');
+  if (linked) core.set('links', now().name); // the next link opens in the same place
+  linked = false; line.value = ''; day = null; core.set('draft', '');
   if (card === 'projects' && i.kind === 'note' && i.project === sel) (notes[sel] ||= []).unshift?.({ when: 'Just now', text: i.text });
   const at = saves;
   if (mode === 'line') more.tall ? mode = 'board' : close();
@@ -37,28 +39,39 @@ async function save() {
   // Without a connection it stays here, and says so.
   setTimeout(() => { if (saves === at) say(i.kind === 'capture' && !S.inbox ? 'Kept. Choose a folder.' : 'Kept until it can be sent.', 'pen'); }, 1500);
 }
-let saves = 0, day = null; // a day picked by hand for the task on the line
+let saves = 0, linked = false, day = null; // a day picked by hand for the task on the line
 const step = n => { place = (Math.max(0, place) + n + places().length) % places().length; if (place < 0) place = 0; typed(); };
-function choose(i) { if (edit || i < 0 || i >= places().length) return; place = i; typed(); line.focus(); }
+/** A link that comes to an empty line goes where the last one went, until a person picks another place. */
+function link(t) { if (edit || !/board|line/.test(mode) || line.value.trim() || !/^https?:\/\/\S+$/.test(t.trim())) return; linked = true; const i = places().findIndex(p => p.name === core.s.links); if (place < 0 && i >= 0) place = i; }
+function choose(i) { if (edit || !/board|line/.test(mode) || i < 0 || i >= places().length) return; place = i; typed(); line.focus(); }
 function stopEdit() { edit = null; more.sure = false; line.value = S.draft || ''; typed(); }
 
 // ---- Opening and closing ----
 function open(to, { place: p = -1, soft = false } = {}) {
   clearTimeout(leaving); more.used = false;
-  if (to === 'board' && back) to = 'settings';
+  // A session that has ended asks first, and then the evening nudge.
+  if (to === 'board' && mode === 'closed') to = timer?.to ? 'end' : S.wrap ? 'wrap' : back ? 'settings' : to;
   back = false;
-  if (mode === 'closed') { flash = null; card = ''; page = ''; sel = ''; openTask = ''; more = {}; edit = null; line.value = core.s.draft || ''; if (!line.value) place = -1; }
+  if (mode === 'closed') { flash = null; card = ''; page = ''; sel = ''; openTask = ''; more = {}; edit = null; line.value = core.s.draft || ''; if (!line.value) place = -1; linked = false; since = Date.now(); }
   if (p >= 0) place = p;
-  mode = to; typed(); native('focus', { on: true, soft }); line.focus(); line.setSelectionRange(line.value.length, line.value.length);
+  turn(to); typed(); native('focus', { on: true, soft }); line.focus(); line.setSelectionRange(line.value.length, line.value.length);
   if (Date.now() - fresh > 60000) { fresh = Date.now(); setTimeout(() => { core.calendar(); core.look(); core.refresh(); }, 400); } // once the shape stands still
 }
-let fresh = 0, leaving;
+let fresh = 0, since = 0, leaving;
+/** The end of a session has the line for itself. The draft waits until it is over. */
+function turn(to) {
+  if (to === 'end' && mode !== 'end') { if (edit) stopEdit(); core.set('draft', line.value.trim() ? line.value : ''); line.value = timer.text || ''; }
+  if (to !== 'end' && mode === 'end') { if (timer?.to) { timer.text = line.value; core.keep(); } line.value = core.s.draft || ''; }
+  mode = to;
+}
 function close() {
   if (mode === 'closed') return;
   if (listening) hush();
+  const seen = mode === 'wrap' && Date.now() - since > 3000; // one good look at the nudge is enough
+  turn(mode === 'end' ? 'line' : mode);
   if (!edit) core.set('draft', line.value.trim() ? line.value : '');
   back = mode === 'settings' && !more.done;
-  mode = 'closed'; clearTimeout(leaving); line.blur(); native('focus', { on: false }); draw();
+  mode = 'closed'; clearTimeout(leaving); line.blur(); native('focus', { on: false }); if (seen) core.set('wrap', ''); draw();
 }
 function escape() {
   if (listening) { hush(); return; }
@@ -86,25 +99,24 @@ let lastKey = 0;
 const grow = c => { card = c; openTask = ''; more.sure = more.sub = false; if (c !== 'projects') sel = ''; draw(); };
 
 // ---- The strip beside the notch ----
-function say(words, icon = 'ok') { flash = { words, icon }; clearTimeout(say.t); say.t = setTimeout(() => { flash = null; strip(); }, 2600); strip(); }
+function say(words, icon = 'ok') { const [a, side = ''] = words.split('\n'); flash = { words: a, side, icon }; clearTimeout(say.t); say.t = setTimeout(() => { flash = null; strip(); }, 2600); strip(); }
 const today = () => iso(new Date());
 /** The next thing today that has a time. */
 function next() {
   const t = Date.now(), l = [...S.tasks.filter(t => !t.doneOn && dayOf(t.due) === today() && timeOf(t.due)).map(t => ({ name: t.name, at: +timeOf(t.due), join: '' })), ...S.events.filter(e => e.day === today() && !e.done && e.time !== Day.WHOLE)];
   return l.filter(x => x.at >= t - 5 * 60000).sort((a, b) => a.at - b.at)[0];
 }
-const left = () => Math.max(0, Math.ceil((timer.paused ? timer.left : timer.end - Date.now()) / 1000));
+
 function strip() {
   if (!S || mode !== 'closed') return;
   const L = $('left'), R = $('right'), put = (icon, t, r = []) => { const w = el('span', 't', t); L.replaceChildren(icon, w); R.replaceChildren(...r); }, mark = (k, c) => { const i = el('span'); i.innerHTML = ICON[k]; i.style.color = c; return i; }, dot = () => { const d = el('i', 'dot'); d.style.background = 'var(--strip,#b9b2e9)'; return d; };
   const small = (k, name, fn) => { const b = el('button'); b.innerHTML = ICON[k]; b.setAttribute('aria-label', name); b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
   let bare = false; const n = S.next || over ? next() : null;
-  if (flash) put(mark(flash.icon, flash.icon === 'ok' ? '#5fd39a' : '#ffc83d'), flash.words);
-  else if (timer) {
-    const s = left();
-    if (!s && !timer.paused) put(mark('ok', '#5fd39a'), timer.name, [el('span', '', 'Time is up'), small('x', 'Close', stop)]);
-    else put(dot(), timer.name, [el('span', '', Math.floor(s / 60) + ':' + pad(s % 60)), small(timer.paused ? 'play' : 'pause', timer.paused ? 'Go on' : 'Pause', pause), small('x', 'Stop the timer', stop)]);
-  } else if (core.s.draft) put(mark('pen', '#ffc83d'), 'Draft', n ? [el('span', '', clock(new Date(n.at)))] : []);
+  if (flash) put(mark(flash.icon, flash.icon === 'ok' ? '#5fd39a' : '#ffc83d'), flash.words, flash.side ? [el('span', '', flash.side)] : []);
+  else if (timer?.to) put(mark('ok', '#5fd39a'), 'Time is up', [el('span', '', 'What got done?')]);
+  else if (timer) put(dot(), timer.name, [el('span', '', watch()), small(timer.since ? 'pause' : 'play', timer.since ? 'Pause' : 'Go on', pause), small('x', 'Stop the timer', stop)]);
+  else if (S.wrap) put(dot(), `${S.wrap.open.length} of ${S.wrap.open.length + S.wrap.done} still open`, [el('span', '', 'Close or move')]);
+  else if (core.s.draft) put(mark('pen', '#ffc83d'), 'Draft', n ? [el('span', '', clock(new Date(n.at)))] : []);
   else if (n) put(dot(), n.name, [el('span', '', clock(new Date(n.at)))]);
   else if (over) { const t = S.tasks.filter(t => !t.doneOn && dayOf(t.due) && dayOf(t.due) <= today()).length; put(dot(), 'Today', [el('span', '', t === 1 ? '1 task' : t + ' tasks')]); }
   else { L.replaceChildren(); R.replaceChildren(); bare = true; }
@@ -113,17 +125,74 @@ function strip() {
   let wing = 0; if (!bare) { $('strip').style.width = '900px'; wing = Math.min(190, Math.max(56, L.scrollWidth, R.scrollWidth) + 24); $('strip').style.width = ''; }
   size(screen.nw + 2 * wing, screen.nh + (over && !bare ? 6 : 0));
 }
-setInterval(() => { if (timer && !timer.paused) { if (!left() && !timer.rung) { timer.rung = true; native('alert', { id: 'timer', title: 'Time is up', body: timer.name, sound: true }); setTimeout(() => { if (timer?.rung) stop(); }, 60000); } strip(); clockRow(); } }, 1000);
-function focusOn(name) { timer = { name, end: Date.now() + core.s.minutes * 60000 }; native('timer', { name }); if (mode === 'closed') strip(); else close(); }
-function pause() { if (timer.paused) timer = { name: timer.name, end: Date.now() + timer.left }; else timer = { name: timer.name, paused: true, left: timer.end - Date.now() }; strip(); draw(); }
-function stop() { timer = null; native('timer', { name: '' }); strip(); draw(); }
+// ---- A focus session: time for one task ----
+// timer: {task, name, project, from, len, spent, since, to, text}. since is 0 while it stands still, and to is set once it is over.
+// It is kept with everything else, so quitting the app does not lose it.
+const MIN = 60000, spent = (at = Date.now()) => Math.min(timer.len, timer.spent + (timer.since ? Math.max(0, at - timer.since) : 0)), left = () => Math.ceil((timer.len - spent()) / 1000), watch = () => Math.floor(left() / 60) + ':' + pad(left() % 60);
+const keepTimer = t => core.set('timer', timer = t);
+setInterval(() => {
+  if (!timer) return;
+  if (timer.to) { if (mode !== 'end' && Date.now() - timer.to > 30 * MIN) settle('later'); return; } // without an answer, the time counts all the same
+  if (timer.since && !left()) { finishAt(timer.since + timer.len - timer.spent); native('alert', { id: 'timer', title: 'Time is up', body: 'What got done on ' + timer.name + '?', sound: true }); }
+  strip(); clockRow();
+}, 1000);
+function finishAt(at) { timer.spent = spent(at); timer.since = 0; timer.to = at; keepTimer(timer); }
+function focusOn(t) {
+  if (timer) { if (!timer.to) finishAt(Date.now()); record(timer.text); }
+  native('allow', { what: 'alerts' });
+  const at = Date.now(); keepTimer({ task: t.id, name: t.name, project: (t.projects || [])[0] || '', from: at, len: core.s.minutes * MIN, spent: 0, since: at });
+  if (mode !== 'closed') close();
+}
+function pause() { timer.spent = spent(); timer.since = timer.since ? 0 : Date.now(); keepTimer(timer); }
+/** Stops it, and asks what got done. Less than a minute is a slip, and leaves nothing behind. */
+function stop() { if (!timer) return; if (!timer.to) finishAt(Date.now()); if (timer.spent < MIN) keepTimer(null); else open('end'); }
+/** Gives the session to Notion, with one line about it or none. */
+function record(text = '') { const t = timer; keepTimer(null); if (t.spent >= MIN) core.session({ task: t.task, name: t.name, project: t.project, from: t.from, to: t.to, minutes: Math.round(t.spent / MIN), text }); }
+/** how: done (ticks the task), more (goes on with it), later, or drop (keeps nothing). */
+async function settle(how) {
+  if (listening) await hush();
+  const t = timer, text = mode === 'end' ? line.value : t.text, at = saves;
+  if (mode === 'end') close();
+  if (how === 'drop') keepTimer(null); else record(text);
+  if (how === 'done') core.finish(t.task, true);
+  if (how === 'more') focusOn({ id: t.task, name: t.name, projects: [t.project] });
+  if (how !== 'drop' && how !== 'more') setTimeout(() => { if (saves === at) say('Kept until it can be sent.', 'pen'); }, 1500);
+}
 /** The running timer also stands on the open board, since the strip gives way to it. */
 function clockRow() {
-  const c = $('timer'), s = timer && left(); c.hidden = !timer || !/board|settings/.test(mode);
+  const c = $('timer'); c.hidden = !timer || !/board|settings/.test(mode);
   if (c.hidden) return;
-  const words = s || timer.paused ? Math.floor(s / 60) + ':' + pad(s % 60) : 'Time is up', state = timer.name + !!timer.paused;
-  if (c.dataset.state !== state || !c.firstChild) { c.dataset.state = state; c.replaceChildren(el('span', 'n', timer.name), el('b', '', words), button('', timer.paused ? 'Go on' : 'Pause', pause), button('', 'Stop', stop)); }
-  c.querySelector('b').textContent = words;
+  const state = timer.name + !!timer.since + !!timer.to;
+  if (c.dataset.state !== state || !c.firstChild) { c.dataset.state = state; c.replaceChildren(el('span', 'n', timer.name), el('b'), ...(timer.to ? [button('', 'What got done?', () => open('end'))] : [button('', timer.since ? 'Pause' : 'Go on', pause), button('', 'Stop', stop)])); }
+  c.querySelector('b').textContent = timer.to ? 'Time is up' : watch();
+}
+/** Under the line of a session that is over. */
+function ending() {
+  const p = S.projects.find(p => p.id === timer.project), a = new Date(timer.from), b = new Date(timer.to), t = d => clock(d).slice(0, -3), m = Math.round(timer.spent / MIN), h = el('span', '', p ? 'Goes to ' + p.name + '’s notes' : 'Goes to the task’s page'); h.id = 'hint';
+  $('sess').replaceChildren(el('span', '', timer.name), el('small', '', `${t(a)} to ${t(b)}, ${span(m)}`));
+  $('places').replaceChildren(button('pl ask on', 'Done', () => settle('done')), button('pl ask', core.s.minutes + ' more', () => settle('more')), button('pl ask', 'Later', () => settle('later')), button('drop', 'Don’t save', () => settle('drop')), h);
+}
+
+// ---- The evening nudge: what is still open today, to close or to move ----
+/** Another day keeps the time of day. */
+function move(t, day) { const at = timeOf(t.due), z = at && -at.getTimezoneOffset(); core.add({ kind: 'due', task: t.id, day: day && at ? `${day}T${pad(at.getHours())}:${pad(at.getMinutes())}:00${z < 0 ? '-' : '+'}${pad(Math.floor(Math.abs(z) / 60))}:${pad(Math.abs(z) % 60)}` : day }); }
+function wrapUp() {
+  const { open: l, done } = S.wrap || { open: [], done: 0 }, d = el('div', 'cd left'), h = el('div', 'hd'), b = el('div', 'bd'), f = el('div', 'end'), t1 = plus(today(), 1);
+  const act = fn => () => { fn(); if (!core.left().open.length) { close(); core.set('wrap', ''); } };
+  h.append(el('span', '', 'Still open today'), el('small', '', `${done} of ${done + l.length} done`));
+  for (const t of l) {
+    const go = (n, fn) => { const x = button('go', n, fn); x.setAttribute('aria-label', n + ': ' + t.name); return x; }, r = row(t.name), of = S.projects.find(p => (t.projects || []).includes(p.id)), other = go('Another day', () => { more.move = more.move === t.id ? '' : t.id; draw(); });
+    if (of) r.append(el('small', 'of', of.name));
+    other.setAttribute('aria-expanded', more.move === t.id);
+    r.append(go('Close', act(() => core.finish(t.id, true))), go('Tomorrow', act(() => move(t, t1))), other); b.append(r);
+    if (more.move !== t.id) continue;
+    const c = el('div', 'chips'), to = d => act(() => move(t, d)), t2 = plus(today(), 2), n = (8 - new Date().getDay()) % 7 || 7, i = el('input'), p = button('', 'Pick a date', () => { const l = el('label'); l.append(i); p.replaceWith(l); i.focus(); });
+    i.type = 'date'; i.setAttribute('aria-label', 'Pick a date'); i.onchange = () => i.value && to(i.value)();
+    c.append(button('', DAYS[noon(t2).getDay()], to(t2)), button('', 'Next Monday', to(plus(today(), n < 3 ? n + 7 : n))), p, button('', 'No day', to(''))); b.append(c);
+  }
+  if (!l.length) b.append(row('Nothing is left open', '', null, 'soft'));
+  f.append(button('', 'Leave them', () => { close(); core.set('wrap', ''); }), button('pl on', 'All to tomorrow', act(() => l.forEach(t => move(t, t1)))));
+  d.append(h, b); return l.length ? [d, f] : [d];
 }
 
 // ---- The size of the shape. The window around it keeps its size, so nothing jumps while the shape grows ----
@@ -141,6 +210,8 @@ function show() {
   S = core.view();
   if (S.saved) { saves++; if (mode === 'closed') say(S.saved); }
   document.documentElement.dataset.cover = S.cover;
+  const today_ = [...Day.tasks(S.tasks, today()), ...S.tasks.filter(t => Day.late(t, today()))].filter(t => !t.doneOn).slice(0, 8), menu = { timer: timer && !timer.to ? timer.name : '', tasks: today_.map(t => ({ id: t.id, name: t.name })) }, now_ = JSON.stringify(menu);
+  if (show.menu !== now_) { show.menu = now_; native('menu', menu); }
   if (show.theme !== S.theme) native('look', { theme: show.theme = S.theme });
   draw();
 }
@@ -166,8 +237,9 @@ function tree(l, side = t => due(t.due), named = true) {
 function task(t, side = due(t.due), of = '', kid = false) {
   const r = row(t.name, '', () => { if (t.draft) return; openTask = openTask === t.id ? '' : t.id; draw(); }, (t.doneOn ? 'did ' : '') + (t.draft ? 'new ' : '') + (openTask === t.id ? 'whole ' : '') + (kid ? 'kid' : ''));
   r.prepend(tickBox(t.name, t.doneOn, () => { if (!t.draft) core.finish(t.id, !t.doneOn); }));
-  if (!t.doneOn && !t.draft) r.append(icon('play', 'Start the focus timer for ' + t.name, () => focusOn(t.name), 'play'));
+  if (!t.doneOn && !t.draft) r.append(icon('play', 'Start the focus timer for ' + t.name, () => focusOn(t), 'play'));
   if (of) r.append(el('small', 'of', of));
+  if (t.minutes) r.append(el('small', '', span(t.minutes)));
   r.append(el('small', Day.late(t, today()) ? 'hot' : '', side));
   if (t.draft ? !S.db.due : openTask !== t.id || t.doneOn) return [r];
   const c = el('div', 'chips'), mon = plus(today(), (8 - new Date().getDay()) % 7 || 7), set = t.draft ? d => { day = d; typed(); line.focus(); } : d => { openTask = ''; core.add({ kind: 'due', task: t.id, day: d }); };
@@ -206,13 +278,15 @@ function run(r) {
 const brief = () => { const d = el('div', 'br'); d.append(...S.brief.map(p => { const x = el('p'); x.append(...p.map(run)); return x; })); return d; };
 const connect = (words, to = 'connect') => row(words, '', () => { mode = 'settings'; page = to; draw(); }, 'act');
 
+/** The heading over today's tasks, with the day's focus time. */
+const focused = () => { const h = sub('Tasks'); if (S.focused) h.append(el('small', '', span(S.focused) + ' focused')); return h; };
 const cards = {
   today: { name: 'Today', cls: 'pp', mini: () => { const t = S.tasks.filter(t => !t.doneOn && isNow(t)).length, e = S.events.filter(e => e.day === today() && !e.done).length; return [t && t + (t > 1 ? ' tasks' : ' task'), e && e + (e > 1 ? ' events' : ' event')].filter(Boolean).join(', ') || 'Clear'; },
     side: () => { const d = new Date(); return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`; },
     lists({ tasks }) {
       const close = Day.closing(S.others, today(), today()).map(e => row(e.name + ' sign-up closes', 'Today', () => see(e.id)));
       const l = tasks.filter(isNow), late = l.filter(t => Day.late(t, today())).sort(byDay), rest = Day.tasks(l.filter(t => !late.includes(t)), today()), ev = S.events.filter(e => e.day === today());
-      return [...(S.db.tasks || l.length ? [sub('Tasks'), ...(late.length ? [row(late.length + ' overdue', '', () => { more.late = !more.late; draw(); }, 'hot'), ...(more.late ? tree(late) : [])] : []), ...tree(rest), ...(l.length ? [] : [row('Nothing due today', '', null, 'soft')])] : []),
+      return [...(S.db.tasks || l.length ? [focused(), ...(late.length ? [row(late.length + ' overdue', '', () => { more.late = !more.late; draw(); }, 'hot'), ...(more.late ? tree(late) : [])] : []), ...tree(rest), ...(l.length ? [] : [row('Nothing due today', '', null, 'soft')])] : []),
         ...(S.db.events || S.calendar || ev.length ? [sub('Events'), ...close, ...ev.map(e => event(e)), ...(ev.length || close.length ? [] : [row('No events today', '', null, 'soft')])] : []), ...setup()];
     },
     // On the board the brief gives its first part, so that the tasks can be seen.
@@ -252,14 +326,14 @@ const cards = {
     small({ draft }) { if (!S.db.notes && !jots().length && draft?.kind !== 'jot') return [connect(S.notion ? 'Choose your notes page' : 'Connect Notion')]; const l = jots(); return [...(draft?.kind === 'jot' ? [row(draft.text, 'Now', null, 'new')] : []), ...l.slice(0, 30).map(n => row(n.text, n.type || (n.day === today() ? n.time : n.day ? near(n.day) : ''), () => opened(n))), ...(l.length || draft ? [] : [row('No notes yet', '', null, 'soft')])]; },
     big({ draft }) { const out = []; let day = '-'; if (draft?.kind === 'jot') out.push(row(draft.text, 'Now', null, 'new')); for (const n of jots()) { if (n.day !== day) out.push(sub(n.day ? dayName(n.day) : 'Without a day')); day = n.day; out.push(row(n.text, n.type || n.time, () => opened(n), 'whole')); } return out.length ? out : this.small({}); } },
   capture: { name: 'Capture', cls: 'c0', mini: () => { const n = S.recent.filter(e => e.created.startsWith(today())).length; return n ? n + ' today' : ''; },
-    small({ draft }) { const l = S.recent; return [...(S.inbox ? [] : [connect('Choose where notes go')]), ...(draft?.kind === 'capture' ? [entry(draft.text.split('\n')[0], now().name + ', now', 'new')] : []), ...l.slice(0, 20).map(e => entry(e.text.split('\n')[0], core.nameOf(e.type) + ', ' + when(e), '', () => { folder = Math.max(0, S.buttons.findIndex(b => b.toLowerCase() === e.type)); grow('capture'); if (!e.phone) startEdit(e); })), ...(l.length || draft || !S.inbox ? [] : [row('Nothing here yet', '', null, 'soft')])]; },
+    small({ draft }) { const l = S.recent; return [...(S.inbox ? [] : [connect('Choose where notes go')]), ...(draft?.kind === 'capture' ? [entry(draft.text.split('\n')[0], now().name + ', now', 'new')] : []), ...l.slice(0, 20).map(e => entry(e.text.split('\n')[0], core.nameOf(e.type) + ', ' + when(e), '', () => { folder = Math.max(0, S.buttons.findIndex(b => b.toLowerCase() === e.type)); grow('capture'); if (!e.from) startEdit(e); })), ...(l.length || draft || !S.inbox ? [] : [row('Nothing here yet', '', null, 'soft')])]; },
     big({ draft }) {
       const c = el('div', 'chips'), names = S.buttons, known = t => names.some(b => b.toLowerCase() === t), here = names[folder] ? names[folder].toLowerCase() : names[folder = 0].toLowerCase();
       names.forEach((n, i) => { const b = button('', n, () => { folder = i; draw(); }); b.setAttribute('aria-pressed', i === folder); c.append(b); });
       // Notes from a folder that is gone stand in the first one, with its name.
       const l = S.recent.filter(e => e.type === here || folder === 0 && !known(e.type));
       return [c, ...waiting(), ...(draft?.kind === 'capture' && draft.type === here ? [entry(draft.text, 'Now', 'new')] : []), ...l.flatMap(e => {
-        const x = entry(e.text, (known(e.type) ? '' : core.nameOf(e.type) + ', ') + dayName(e.created.slice(0, 10)) + ', ' + clock(new Date(e.created)) + (e.phone ? ', on the phone' : ''), '', e.phone ? null : () => startEdit(e));
+        const x = entry(e.text, (known(e.type) ? '' : core.nameOf(e.type) + ', ') + dayName(e.created.slice(0, 10)) + ', ' + clock(new Date(e.created)) + (e.from ? ', ' + e.from : ''), '', e.from ? null : () => startEdit(e));
         if (edit?.id !== e.id) return [x];
         const k = el('div', 'chips'), del = button('', more.sure ? 'Click again to delete' : 'Delete', () => { if (!more.sure) { more.sure = true; draw(); return; } const id = edit.id; stopEdit(); core.erase(id); }); k.append(button('', 'Cancel', stopEdit), del);
         return [x, k, ...(more.sure ? [el('div', 'tip', 'If Obsidian has it already, its copy stays there.')] : [])];
@@ -314,7 +388,7 @@ const chips = (l, on, fn) => { const c = el('div', 'chips'); for (const [n, v] o
 const field = (ph, btn, fn, type = 'text') => { const f = el('form', 'f'), i = el('input'); i.type = type; i.placeholder = ph; i.setAttribute('aria-label', ph); i.autocomplete = 'off'; f.append(i, el('button', '', btn)); f.onsubmit = e => { e.preventDefault(); if (i.value.trim()) fn(i.value.trim(), i); }; return f; };
 const folders = l => { more.dup = new Set(l.map(n => n.trim().toLowerCase())).size < l.length; more.dup ? draw() : core.setButtons(l); };
 const hour = at => { const d = new Date(); const [h, m] = at.split(':'); d.setHours(h, m); return clock(d); };
-const alerts = () => [['brief', 'Morning brief', '07:00'], ['closing', 'Registration deadlines', '09:00'], ['nudge', 'Evening nudge to write', '21:00']];
+const alerts = () => [['brief', 'Morning brief', '07:00'], ['closing', 'Registration deadlines', '09:00'], ['nudge', 'Evening nudge to write', '21:00'], ['wrap', 'Evening wrap-up', '21:00']];
 const setAlert = (k, at) => { core.set('alerts', { ...core.s.alerts, [k]: at }); if (at) native('allow', { what: 'alerts' }); };
 const pages = {
   mac: { name: 'This Mac', cls: 'pp', mini: () => KEYS[core.s.hot || 0],
@@ -329,15 +403,15 @@ const pages = {
       if (more.pick) return pick(more.pick);
       const p = (n, k, v) => row(n, v || 'None', () => { more.pick = k; if (/brief|notes/.test(k) && !S.db[k]) core.lookAgain(); draw(); });
       return [sub('Obsidian'), row('Captures folder', S.inbox ? S.inbox.split('/').pop() : 'Choose', async () => { const d = await native('folder', { dir: S.inbox }); if (d) core.setInbox(d); }), ...(S.inbox ? [] : [el('div', 'tip', 'Pick the folder in Google Drive that the phone saves to. This Mac writes its own file there, and Obsidian’s add-on reads both.')]),
-        sub('Notion'), ...(S.notion ? [...(S.looked ? [p('Tasks', 'tasks', S.db.tasks), ...S.db.parts.map(x => p(x.part === 'due' ? 'Due date' : 'Status', x.part, x.value)), p('Projects', 'projects', S.db.projects), p('Events', 'events', S.db.events), p('Daily brief', 'brief', S.db.brief || 'By the app'), p('Notes', 'notes', S.db.notes)] : [row('Loading…', '', null, 'soft')]), row('Disconnect Notion', '', () => core.forget(), 'hot')]
+        sub('Notion'), ...(S.notion ? [...(S.looked ? [p('Tasks', 'tasks', S.db.tasks), ...S.db.parts.map(x => p(x.part === 'due' ? 'Due date' : 'Status', x.part, x.value)), ...(S.db.tasks ? [row('Focus minutes', S.db.minutes || 'Add a Minutes field', S.db.minutes ? null : () => core.addMinutes())] : []), p('Projects', 'projects', S.db.projects), p('Events', 'events', S.db.events), p('Daily brief', 'brief', S.db.brief || 'By the app'), p('Notes', 'notes', S.db.notes)] : [row('Loading…', '', null, 'soft')]), row('Disconnect Notion', '', () => core.forget(), 'hot')]
           : [field('Paste your Notion key', 'Connect', async (k, i) => { i.value = ''; more.key = 'Checking the key…'; draw(); more.key = await core.setKey(k); draw(); }, 'password'), el('div', 'tip', more.key || 'The same key as on the phone works, or a new one from notion.so/my-integrations. It stays in this Mac’s keychain.')])];
     } },
   alerts: { name: 'Notifications', cls: 'c3', mini: () => { const n = Object.values(S.alerts).filter(Boolean).length; return n ? n + ' on' : 'Off'; },
     small: () => alerts().map(([k, n, at]) => row(n, S.alerts[k] ? k === 'closing' ? 'The day before' : hour(S.alerts[k]) : 'Off', to('alerts'))),
-    big: () => [...alerts().flatMap(([k, n, at]) => { const on = !!S.alerts[k], r = flip(n, on, () => setAlert(k, on ? '' : at)), i = el('input'); if (!on) return [r]; i.type = 'time'; i.value = S.alerts[k]; i.setAttribute('aria-label', 'Time of ' + n); i.onchange = () => i.value && setAlert(k, i.value); const l = el('label'); l.append(i); const c = el('div', 'chips'); c.append(l); return [r, c]; }), el('div', 'tip', 'Each device has its own. If they are on for the phone too, both will ring.')] },
+    big: () => [...alerts().flatMap(([k, n, at]) => { const on = !!S.alerts[k], r = flip(n, on, () => setAlert(k, on ? '' : at)), i = el('input'); if (!on) return [r]; i.type = 'time'; i.value = S.alerts[k]; i.setAttribute('aria-label', 'Time of ' + n); i.onchange = () => i.value && setAlert(k, i.value); const l = el('label'); l.append(i); const c = el('div', 'chips'); c.append(l); return [r, c]; }), el('div', 'tip', 'The wrap-up comes only when more of today’s tasks are open than done. Each device has its own notifications. If they are on for the phone too, both will ring.')] },
   folders: { name: 'Folders', cls: 'c0', mini: () => S.buttons.length + ' folders',
-    small: () => [...S.buttons.map((n, i) => row(n, i ? '' : 'Opens first', to('folders'))), ...(S.buttons.length < 4 ? [row('New folder', '', to('folders'), 'act')] : [])],
-    big: () => [...S.buttons.map((n, i) => { const f = field('Name', 'Save', v => folders(S.buttons.map((x, k) => k === i ? v : x))); f.firstChild.value = n; const up = el('button', '', '↑'); up.type = 'button'; up.setAttribute('aria-label', 'Move ' + n + ' up'); up.onclick = () => { const l = S.buttons.slice(); l.splice(i - 1, 0, ...l.splice(i, 1)); core.setButtons(l); }; const x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + n); x.onclick = () => core.setButtons(S.buttons.filter((_, k) => k !== i)); if (i) f.append(up); if (S.buttons.length > 1) f.append(x); return f; }),
+    small: () => [...S.buttons.map((n, i) => row(n, i ? '' : 'Opens first', to('folders'))), ...(S.led ? [row('Set on the phone', '', null, 'soft')] : S.buttons.length < 4 ? [row('New folder', '', to('folders'), 'act')] : [])],
+    big: () => S.led ? [...S.buttons.map((n, i) => row(n, i ? '' : 'Opens first')), el('div', 'tip', 'These come from the phone. Change their names or order there, and this Mac follows.')] : [...S.buttons.map((n, i) => { const f = field('Name', 'Save', v => folders(S.buttons.map((x, k) => k === i ? v : x))); f.firstChild.value = n; const up = el('button', '', '↑'); up.type = 'button'; up.setAttribute('aria-label', 'Move ' + n + ' up'); up.onclick = () => { const l = S.buttons.slice(); l.splice(i - 1, 0, ...l.splice(i, 1)); core.setButtons(l); }; const x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + n); x.onclick = () => core.setButtons(S.buttons.filter((_, k) => k !== i)); if (i) f.append(up); if (S.buttons.length > 1) f.append(x); return f; }),
       ...(S.buttons.length < 4 ? [field('New folder', 'Add', v => folders([...S.buttons, v]))] : []), ...(more.dup ? [el('div', 'tip hot', 'Another folder has that name.')] : []), el('div', 'tip', 'Obsidian’s add-on has a route for each folder, by its name. A new name needs one there too. Removing a folder keeps its notes.')] },
   colours: { name: 'Colours', cls: 'pp', mini: () => COVERS[S.cover], cover() { const c = el('div', 'cov'); COLOURS.forEach((x, i) => { const b = button('', undefined, () => core.set('cover', i)); b.style.background = x; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', S.cover === i); b.setAttribute('aria-label', COVERS[i]); c.append(b); }); return row('Background', c); },
     looks() { const g = el('div', 'sg'); for (const [n, v] of [['Auto', ''], ['Light', 'light'], ['Dark', 'dark']]) { const b = button('', n, () => core.set('theme', v)); b.setAttribute('aria-pressed', S.theme === v); g.append(b); } return row('Appearance', g); },
@@ -367,28 +441,29 @@ function draw(typing) {
   if (!S) return;
   const o = mode !== 'closed'; $('n').classList.toggle('open', o);
   if (!o) { strip(); return; }
-  const l = places(), words = !!line.value.trim(), tall = mode === 'line' && more.tall, w = Math.min(mode === 'line' && !tall ? 620 + 90 * Math.max(0, l.length - 6) : 880, screen.w - 60);
+  if (mode === 'end' && !timer?.to) turn('board');
+  const l = places(), words = !!line.value.trim(), tall = mode === 'line' && more.tall, w = Math.min(/end|wrap/.test(mode) ? 620 : mode === 'line' && !tall ? 620 + 90 * Math.max(0, l.length - 6) : 880, screen.w - 60);
   $('open').style.width = w + 'px'; $('gear').setAttribute('aria-pressed', mode === 'settings');
   $('tabs').replaceChildren(...TABS.map(k => { const on = mode === 'board' && card === k, b = button('', undefined, () => tab(on ? '' : k)); b.append(el('span', '', cards[k].name)); b.setAttribute('aria-pressed', on); return b; }));
-  $('ln').hidden = mode === 'settings';
+  $('ln').hidden = mode === 'settings' || mode === 'wrap'; $('sess').hidden = mode !== 'end';
   // On the board a short text stands beside the notch; a longer one gets a line of its own.
   $('open').classList.toggle('side', mode === 'board');
   if (mode === 'board' && (line.value.includes('\n') || line.scrollHeight > 30)) $('open').classList.remove('side');
-  $('open').classList.toggle('tall', !!tall); line.placeholder = listening ? 'Listening…' : 'Write or speak';
+  $('open').classList.toggle('tall', !!tall); line.placeholder = listening ? 'Listening…' : mode === 'end' ? 'What did you get done?' : 'Write or speak';
   const [low, high] = tall ? [148, 244] : [40, 130]; line.style.height = low + 'px'; line.style.height = Math.min(high, Math.max(low, line.scrollHeight)) + 'px';
- $('places').hidden = mode !== 'line';
+  $('places').hidden = !/line|end/.test(mode); if (mode === 'end') ending();
   if (mode === 'line') {
     const on = words ? Math.max(0, place) : place, of = card === 'projects' && /^(task|jot)$/.test(now().kind) && S.projects.find(x => x.id === sel), h = el('span', '', words ? '↩ Save' + (of ? ' in ' + of.name : '') : tall ? 'esc Back' : '↓ more'); h.id = 'hint';
     $('places').replaceChildren(...l.map((p, i) => { const b = button('pl ' + (p.cls || '') + (i === on ? ' on' : ''), undefined, () => choose(i)), k = el('kbd', '', '⌘' + (i + 1)); k.style.color = p.cls ? `color-mix(in srgb, var(--${p.cls}) var(--mix, 100%), var(--tx))` : 'var(--a)'; b.setAttribute('aria-pressed', i === on); b.append(k, p.name); return b; }), h);
   }
   const p = now(), of = card === 'projects' && /^(task|jot)$/.test(p.kind) && S.projects.find(x => x.id === sel); $('pill').hidden = mode !== 'board' || !words && place < 0 && !edit; $('pill').className = 'pl on ' + (edit ? 'c0' : p.cls || ''); $('pill').textContent = edit ? '↩ Save changes' : p.name + (of ? ' in ' + of.name : '');
-  const bad = S.queue.filter(q => q.state === 'failed').length, m = $('msg'), t = S.message || (bad ? bad + ' not saved' : ''); m.hidden = !t || mode === 'line' && !bad; m.replaceChildren(t); if (bad) m.append(' ', button('', 'Show', () => { mode = 'board'; folder = 0; grow('capture'); }));
+  const bad = S.queue.filter(q => q.state === 'failed').length, m = $('msg'), t = S.message || (bad ? bad + ' not saved' : ''); m.hidden = !t || mode === 'line' && !bad; m.replaceChildren(t); if (bad) m.append(' ', button('', 'Show', () => { turn('board'); folder = 0; grow('capture'); }));
   clockRow();
   // A list that was scrolled stays where it was, and a field that is being written in stays too.
   const at = document.activeElement, busy = $('body').contains(at) && at.tagName === 'INPUT' && !typing && draw.mode === mode + card + page + more.pick && !(at.type !== 'password' && at.type !== 'text');
   if (!busy) {
     const key = mode + card + page, keep = draw.key === key ? [...$('body').querySelectorAll('.bd,.two>div')].map(x => x.scrollTop) : [];
-    $('body').replaceChildren(...(mode === 'board' ? [board()] : mode === 'settings' ? [settings()] : tall ? asTask() : []));
+    $('body').replaceChildren(...(mode === 'board' ? [board()] : mode === 'settings' ? [settings()] : mode === 'wrap' ? wrapUp() : tall ? asTask() : []));
     draw.key = key; [...$('body').querySelectorAll('.bd,.two>div')].forEach((x, i) => { if (keep[i]) x.scrollTop = keep[i]; });
     if (typing) { const n = $('body').querySelector('.new'), b = n?.closest('.two>div,.bd'); if (b) { const y = n.getBoundingClientRect(), z = b.getBoundingClientRect(); if (y.bottom > z.bottom) b.scrollTop += y.bottom - z.bottom + 4; else if (y.top < z.top) b.scrollTop -= z.top - y.top; } }
   }
@@ -401,21 +476,22 @@ line.oninput = () => { lastKey = Date.now(); if (listening) heard = -1; typed();
 line.onkeydown = e => {
   if (e.isComposing || e.keyCode === 229) return;
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); }
-  else if (e.key === 'Tab' && !edit) { e.preventDefault(); step(place < 0 && !line.value.trim() ? e.shiftKey ? -1 : 0 : e.shiftKey ? -1 : 1); }
+  else if (e.key === 'Tab' && !edit && mode !== 'end') { e.preventDefault(); step(place < 0 && !line.value.trim() ? e.shiftKey ? -1 : 0 : e.shiftKey ? -1 : 1); }
   else if (e.key === 'ArrowDown' && mode === 'line' && line.selectionStart === line.value.length) { e.preventDefault(); mode = 'board'; draw(true); }
 };
 addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); escape(); } else if (e.metaKey && /^[1-9]$/.test(e.key)) { e.preventDefault(); choose(e.key - 1); } });
 $('gear').innerHTML = ICON.gear; $('gear').onclick = () => { if (mode === 'settings') { more.done = true; mode = 'board'; page = ''; draw(true); line.focus(); } else { gearOpen(); } };
 // The phone's three pages stand left of the notch. A second click goes back to the board.
 const TABS = ['capture', 'today', 'projects'];
-function tab(k) { if (mode === 'settings') more.done = true; mode = 'board'; page = ''; more.pick = ''; grow(k); line.focus(); }
-function gearOpen() { if (mode === 'closed') open('settings'); mode = 'settings'; page = ''; more.pick = ''; draw(); native('login', {}).then(on => { more.login = on; draw(); }); }
+function tab(k) { if (mode === 'settings') more.done = true; turn('board'); page = ''; more.pick = ''; grow(k); line.focus(); }
+function gearOpen() { if (mode === 'closed') open('settings'); turn('settings'); page = ''; more.pick = ''; draw(); native('login', {}).then(on => { more.login = on; draw(); }); }
 $('mic').innerHTML = ICON.mic; $('mic').onclick = () => { if (listening) hush(); else { write(); speak(); } };
 /** Under the writing, a task with its day. */
 function asTask() { const i = item(); if (i.kind !== 'task' || !i.text) return []; const d = el('div', 'cd as'); d.append(...task({ id: 'draft', draft: true, name: i.text, due: i.day, projects: i.project ? [i.project] : [] })); return [d]; }
 /** A click on the text bar or the microphone gives the whole notch to writing. */
 function write() { if (mode !== 'board' || edit) return; mode = 'line'; more.tall = true; draw(true); line.focus(); }
 line.onclick = write;
+line.addEventListener('paste', e => link(e.clipboardData?.getData('text/plain') || ''));
 $('pill').onclick = () => { if (edit) save(); else step(1); line.focus(); };
 $('strip').onmousedown = e => { if (e.button || e.target.closest('button')) return; e.preventDefault(); open('board'); };
 document.body.onmousedown = e => { if (e.target === document.body || e.target === document.documentElement) mode === 'closed' ? e.button || open('board') : close(); else if (mode !== 'closed' && e.target.closest('#in') && !e.target.closest('textarea,input,button,.br [role=button]')) e.preventDefault(); }; // the line keeps the keyboard
@@ -433,18 +509,19 @@ const qt = {
   hot(i) { if (mode !== 'closed' && (i < 0 || i === place)) close(); else open(mode === 'board' ? 'board' : 'line', { place: i }); },
   key: i => choose(i),
   /** From the menu bar. */
-  timer() { if (timer) stop(); else focusOn('Focus'); },
+  focus(id) { const t = S.tasks.find(t => t.id === id); if (t) focusOn(t); },
+  stop: () => stop(),
   settings: () => gearOpen(),
   heard(t, end) { if (heard < 0 || !t && !end) return; line.value = before + t; if (end) before = line.value; typed(); },
   deaf(why) { listening = false; $('mic').classList.remove('on'); if (why) { core.message = why; mode === 'line' ? (mode = 'board', show()) : show(); } },
-  drop(t) { open(mode === 'closed' ? 'line' : mode === 'settings' ? 'board' : mode); line.value = (line.value.trim() ? line.value.trimEnd() + '\n' : '') + t; typed(); },
+  drop(t) { open(mode === 'closed' ? 'line' : /settings|wrap/.test(mode) ? 'board' : mode); link(t); line.value = (line.value.trim() ? line.value.trimEnd() + '\n' : '') + t; typed(); },
   /** A click on a notification. */
-  tapped(id) { if (id.startsWith('event-')) see(id.slice(6)); else if (id === 'nudge') open('line'); else open('board'); },
+  tapped(id) { if (id.startsWith('event-')) see(id.slice(6)); else if (id === 'nudge') open('line'); else if (id === 'timer' && timer?.to) open('end'); else open('board'); },
   calendar: () => core.calendar(),
   wake() { fresh = Date.now(); core.calendar(); core.look(); core.refresh(); },
 };
 core.start().then(async () => {
-  show(); qt.ready = true; keys(); await native('ready'); qt.wake(); core.asked.then(() => core.refresh());
+  timer = core.s.timer || null; show(); qt.ready = true; keys(); await native('ready'); qt.wake(); core.asked.then(() => core.refresh());
   // The first time, the settings show what is left to connect.
   if (!core.s.met) { core.set('met', true); if (!core.s.inbox) { const d = await native('guess'); if (d) core.setInbox(d); } gearOpen(); page = 'connect'; draw(); }
   setInterval(() => { core.ring(); if (mode === 'closed') strip(); if (core.s.queue.some(q => q.state === 'waiting') || core.s.rewrite) core.work(() => core.flush()); }, 60000);

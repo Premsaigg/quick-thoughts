@@ -32,7 +32,7 @@ const Schema = (() => {
         groups.forEach((g, i) => (g.option_ids || []).forEach(id => { group[id] = i === 0 ? 'todo' : i === groups.length - 1 ? 'closed' : 'doing'; }));
         k.options = (c.options || []).map(x => ({ name: x.name, group: group[x.id] || (/^\W*not /i.test(x.name) ? 'todo' : CLOSED.test(x.name) ? 'closed' : DOING.test(x.name) ? 'doing' : 'todo') }));
         if (c.default_option) k.first = c.default_option;
-      } else if (!['title', 'date', 'checkbox'].includes(p.type)) continue;
+      } else if (!['title', 'date', 'checkbox', 'number'].includes(p.type)) continue;
       props.push(k);
     }
     return { id: ds.id, name: plain(ds.title).trim() || 'Untitled', props };
@@ -48,6 +48,7 @@ const Schema = (() => {
         case 'due': return t !== 'date' ? 0 : /due|deadline/i.test(n) ? 9 : /\b(do|when|date|day)\b/i.test(n) ? 5 : 1;
         case 'date': return t !== 'date' || DEADLINE.test(n) ? 0 : /\b(event )?(date|when|day)\b/i.test(n) ? 9 : 5;
         case 'by': return t === 'date' && DEADLINE.test(n) ? 9 : 0;
+        case 'minutes': return t === 'number' && /\b(focus|minutes?|mins?)\b/i.test(n) && !/estimat|\best\b|plan/i.test(n) ? 9 : 0;
         case 'priority': return (t === 'select' || t === 'status') && /priority|importance|urgency/i.test(n) ? 9 : 0;
         case 'parent': return t === 'relation' && same(p.to, b.id) && /parent/i.test(n) ? 9 : 0;
         default: return 0;
@@ -67,7 +68,7 @@ const Schema = (() => {
     if (st?.type === 'checkbox') { done = 'Done'; first = 'Not started'; closed = [done]; }
     const rel = b.props.filter(p => p.type === 'relation' && same(p.to, projects)), pr = chosen(b, 'priority'), name = p => p?.name || '';
     return { id: b.id, name: b.name, title: name(chosen(b, 'title')), status: name(st), kind: st?.type || '', closed, doing: group('doing'), order: (st?.options || []).map(x => x.name), done, first,
-      due: name(chosen(b, 'due', picks.due)), priority: name(pr), priorityKind: pr?.type || '', project: name(rel.filter(p => /project/i.test(p.name)).pop() || rel[0]), parent: name(chosen(b, 'parent')),
+      due: name(chosen(b, 'due', picks.due)), priority: name(pr), priorityKind: pr?.type || '', project: name(rel.filter(p => /project/i.test(p.name)).pop() || rel[0]), parent: name(chosen(b, 'parent')), minutes: name(chosen(b, 'minutes')),
       date: name(chosen(b, 'date')), by: name(chosen(b, 'by')), stages: stages(st, done, first) };
   }
   /** The four stages of a project, an idea before them, and dropped, each with the status that the database has for it. One without a status is left out. */
@@ -137,7 +138,7 @@ class Notion {
     }
   }
 
-  /** Every open task: {id, name, due, status, doing, priority, projects, parent, edited}. due keeps the time if it has one. */
+  /** Every open task: {id, name, due, status, doing, priority, projects, parent, minutes, edited}. due keeps the time if it has one. */
   async tasks() {
     const u = this.tasks_, open = u.kind === 'checkbox' ? [{ property: u.status, checkbox: { equals: false } }] : u.closed.map(c => ({ property: u.status, [u.kind]: { does_not_equal: c } }));
     return (await this.query(u.id, open.length ? { and: open } : null, u.due ? [{ property: u.due, direction: 'ascending' }] : null, 500)).map(p => this.task(p));
@@ -145,7 +146,7 @@ class Notion {
   task(page) {
     const u = this.tasks_, st = state(page, u);
     return { id: page.id, name: titled(page, u) || 'Untitled', due: value(page, u.due).date?.start || '', status: st, doing: u.doing.includes(st), priority: value(page, u.priority)[u.priorityKind]?.name || '',
-      projects: links(page, u.project), parent: links(page, u.parent)[0] || '', edited: page.last_edited_time || '' };
+      projects: links(page, u.project), parent: links(page, u.parent)[0] || '', minutes: value(page, u.minutes).number || 0, edited: page.last_edited_time || '' };
   }
   /** Every project: {id, name, status, stage, old, order, edited}. */
   async projects() {
@@ -158,12 +159,16 @@ class Notion {
     const old = Schema.old(u, status), at = Math.max(0, (u.order || []).indexOf(status)), stage = Schema.stage(u, status);
     return Object.assign(p, { status, old, stage, order: old ? 10 + at : stage === 'active' ? 0 : 1 });
   }
-  /** When a task of each project was last finished, from the latest hundred: {project: time}. */
+  /** When a task of each project was last finished, from the latest hundred: {project: time}. closed: the tasks among them that changed today. */
   async finished() {
-    const u = this.tasks_, to = {};
-    if (!u.project || !u.closed.length) return to;
+    const u = this.tasks_, to = {}, today = iso(new Date());
+    this.closed = [];
+    if (!u.closed.length) return to;
     const any = u.kind === 'checkbox' ? [{ property: u.status, checkbox: { equals: true } }] : u.closed.map(c => ({ property: u.status, [u.kind]: { equals: c } }));
-    for (const p of await this.query(u.id, { or: any }, [{ timestamp: 'last_edited_time', direction: 'descending' }], 100)) for (const id of links(p, u.project)) to[id] ??= p.last_edited_time || '';
+    for (const p of await this.query(u.id, { or: any }, [{ timestamp: 'last_edited_time', direction: 'descending' }], 100)) {
+      if (dayOf(p.last_edited_time) === today) this.closed.push(p.id);
+      for (const id of links(p, u.project)) to[id] ??= p.last_edited_time || '';
+    }
     return to;
   }
   /** Events of the coming weeks, those still running, and those whose sign-up is still open: {id, name, start, end, status, state, by}. */
@@ -247,6 +252,12 @@ class Notion {
   setStage(id, to) { return this.set(id, this.projects_.status, status(this.projects_, to)); }
   setEvent(id, to) { return this.set(id, this.events_.status, status(this.events_, to)); }
   setDue(id, day) { return this.set(id, this.tasks_.due, { date: day ? { start: day } : null }); }
+
+  /** The minutes that a task has so far. */
+  async minutes(id) { return value(await this.call('GET', 'pages/' + id), this.tasks_.minutes).number || 0; }
+  setMinutes(id, n) { return this.set(id, this.tasks_.minutes, { number: n }); }
+  /** Gives the tasks database a field for focus time. */
+  addMinutes() { return this.call('PATCH', 'data_sources/' + this.tasks_.id, { properties: { Minutes: { type: 'number', number: { format: 'number' } } } }); }
 
   /** Makes a task. After a lost connection (again), it first looks for the one it may have made. */
   async newTask(name, day, project, parent, at, again) {

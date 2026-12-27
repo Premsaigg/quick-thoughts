@@ -80,14 +80,19 @@ func test(_ p: Page) {
         // The icon in the menu bar
         @MainActor func choose(_ title: String) { let m = p.bar.menu; p.bar.menuNeedsUpdate(m); if let i = m.items.firstIndex(where: { $0.title == title }) { m.performActionForItem(at: i) } else { fail("no " + title + " in the menu") } }
         await until("the icon stands in the menu bar") { p.bar.item.button?.window != nil && p.bar.item.isVisible }
-        choose("Start the focus timer")
-        await until("the menu starts the timer") { await js("timer && timer.name") == "Focus" && !p.bar.timer.isEmpty }
+        choose("Call the bank")
+        await until("the menu starts a session on a task") { await js("timer && timer.name") == "Call the bank" && !p.bar.timer.isEmpty }
         choose("Open")
-        await until("the menu opens the board, with the timer on it") { let m = await js("mode"), t = await js("$('timer').innerText"); return m == "board" && t.contains("Focus") && p.panel.isKeyWindow }
+        await until("the menu opens the board, with the timer on it") { let m = await js("mode"), t = await js("$('timer').innerText"); return m == "board" && t.contains("Call the bank") && p.panel.isKeyWindow }
         await shot("timer")
-        choose("Stop the focus timer")
-        await until("the menu stops the timer") { await js("$('timer').hidden") == "true" && p.bar.timer.isEmpty }
-        p.tell("close()"); await until("the board is closed again") { await js("mode") == "closed" }
+        _ = await js("(timer.since -= 5 * 60000, timer.from -= 5 * 60000, 1)")
+        choose("Stop: Call the bank")
+        await until("the menu stops it, and it asks what got done") { let m = await js("mode"), at = await js("document.activeElement.id"); return m == "end" && at == "line" && p.bar.timer.isEmpty }
+        for c in "Paid" { key(String(c)) }
+        await until("the answer reaches the line") { await js("line.value") == "Paid" }
+        await shot("ending")
+        key("\r", 36)
+        await until("Return ends the session") { let m = await js("mode"), f = await js("core.s.focus.minutes"); return m == "closed" && f == "5" }
         choose("Settings…")
         await until("the settings open") { await js("mode") == "settings" }
         await shot("settings")
