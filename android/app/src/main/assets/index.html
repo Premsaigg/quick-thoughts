@@ -124,7 +124,7 @@ button:focus-visible{outline:3px solid var(--lab);outline-offset:-4px}
 <div class="tabs" id="tabs" hidden></div>
 <div class="pg">
 <div class="top"><button id="capback" aria-label="Back" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><h2 id="date"></h2><button id="out" aria-label="Share" hidden><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4"/></svg></button><button id="mic" aria-label="Speak" aria-pressed="false" hidden><svg width="24" height="24" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
-<textarea id="note" aria-label="Your thought" placeholder="Write or speak"></textarea>
+<textarea id="note" spellcheck="true" aria-label="Your thought" placeholder="Write or speak"></textarea>
 <div class="lines" id="saved" hidden></div>
 <div id="shot" hidden><img alt="Your note as a picture"></div>
 <p id="heard"></p><p class="msg" id="msg" role="alert"></p><p id="hint" role="status"></p><ul id="list" aria-label="Not saved yet"></ul>
@@ -302,7 +302,7 @@ function tree(l,named=false,dated=true){
   const seen=new Set(),out=[],put=(t,under,above='')=>{if(seen.has(t.id))return;seen.add(t.id);const n=of(t);out.push(...task(t,under,n===above?'':n,dated));l.filter(c=>c.parent===t.id).forEach(c=>put(c,true,n))};
   l.filter(t=>!t.parent||!l.some(p=>p.id===t.parent)).forEach(t=>put(t,false));l.forEach(t=>put(t,false));return out;
 }
-const form=(ph,btn,fn,id='new')=>{const f=el('form','new'),i=el('input');i.placeholder=ph;i.maxLength=200;i.autocomplete='off';i.id=id;i.setAttribute('aria-label',ph);f.append(i,el('button','',btn));f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v){i.value='';i.blur();fn(v)}};return f};
+const form=(ph,btn,fn,id='new')=>{const f=el('form','new'),i=el('input');i.placeholder=ph;i.spellcheck=true;i.maxLength=200;i.autocomplete='off';i.id=id;i.setAttribute('aria-label',ph);f.append(i,el('button','',btn));f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v){i.value='';i.blur();fn(v)}};return f};
 // A new task, with its day. The days show once its name is being written.
 function taskForm(ph,fn,id='new'){
   const own='due-'+id, f=form(ph,'Add',text=>{const day=more[own]?.day||'';more[own]=null;fn(text,day);draw()},id), i=f.querySelector('input');if(!S.db.due)return[f];
@@ -497,7 +497,7 @@ function adding(what){
 }
 // A line for a longer text, which grows to four lines.
 function words(ph,fn){
-  const f=el('form','new'),i=el('textarea'),b=el('button','','Add'),fit=()=>{i.style.height='';i.style.height=i.scrollHeight-2+'px'};i.id='new';i.rows=1;i.placeholder=ph;i.setAttribute('aria-label',ph);i.oninput=fit;
+  const f=el('form','new'),i=el('textarea'),b=el('button','','Add'),fit=()=>{i.style.height='';i.style.height=i.scrollHeight-2+'px'};i.id='new';i.spellcheck=true;i.rows=1;i.placeholder=ph;i.setAttribute('aria-label',ph);i.oninput=fit;
   b.onpointerdown=b.onmousedown=e=>e.preventDefault();i.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit()}}; // the keyboard stays open
   f.append(i,b);f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v){i.value='';fit();fn(v)}};return f;
 }

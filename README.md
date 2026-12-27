@@ -10,7 +10,7 @@ If it's about your day, tap **Journal** and it joins today's daily note. If it's
 
 ![Writing a thought, the day as a short brief with its tasks and events, notes by day, projects with their next task, and the home screen widgets](docs/today.png)
 
-- **Capture:** speak or type, then tap where it goes. You can correct or delete a note later.
+- **Capture:** speak or type, then tap where it goes. You can correct or delete a note later. Your phone's spell checker underlines mistakes, if it's switched on.
 - **Folders:** swipe up to open the first folder and read what you saved from this phone. Swipe up again for the next one, and down to go back.
 - **Share:** share an article or some text from another app to Quick thoughts, and add your thought above the link, which stays in the note. Open a saved note and tap the share icon to send it to any app on your phone, as text or as a picture.
 - **Today:** read the day as a short brief, with today's tasks and events under it. Tick them off, and tap **+** to add a task with a due date. Tap a name in the brief to open that task, event or project. The app writes the brief from your lists, or shows one that Claude or anything else writes in Notion each morning.
