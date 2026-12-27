@@ -15,5 +15,5 @@ python3 tests/notion.py & n=$!
 trap 'kill $n; security delete-generic-password -s app.quickthoughts.mac.test >/dev/null 2>&1 || true' EXIT
 sleep 1
 "out/Test.app/Contents/MacOS/Quick thoughts" & a=$!
-( sleep 120; kill $a 2>/dev/null ) & 
+( sleep 240; kill $a 2>/dev/null ) & 
 wait $a

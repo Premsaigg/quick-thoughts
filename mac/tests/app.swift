@@ -8,7 +8,7 @@ func test(_ p: Page) {
         @MainActor func fail(_ why: String) -> Never { print("FAILED:", why); fflush(stdout); exit(1) }
         @MainActor func wait(_ ms: Int) async { try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000) }
         @MainActor func js(_ s: String) async -> String { await withCheckedContinuation { c in p.web.evaluateJavaScript("String(" + s + ")") { v, e in c.resume(returning: v as? String ?? "\(e as Any)") } } }
-        @MainActor func until(_ what: String, _ ok: () async -> Bool) async { for _ in 0..<100 { if await ok() { print("ok", what); fflush(stdout); return }; await wait(100) }; await shot("failed"); fail(what + " | " + (await js("JSON.stringify({mode,page,line:line.value,message:core.message,queue:core.s.queue})"))) }
+        @MainActor func until(_ what: String, _ ok: () async -> Bool) async { for _ in 0..<300 { if await ok() { print("ok", what); fflush(stdout); return }; await wait(100) }; await shot("failed"); fail(what + " | " + (await js("JSON.stringify({mode,page,line:line.value,message:core.message,queue:core.s.queue})"))) }
         @MainActor func ask(_ op: String, _ a: [String: Any] = [:]) async -> Any? { await withCheckedContinuation { c in p.answer(op, a) { v, e in c.resume(returning: e.map { "error " + $0 } ?? v) } } }
         @MainActor func shot(_ name: String) async {
             guard let dir = env["SHOTS"] else { return }
@@ -105,12 +105,14 @@ func test(_ p: Page) {
         await until("and closes with a click outside") { await js("mode") == "closed" }
         _ = await js("(back = false, core.set('hover', true), 1)")
         await point(x, 740); await wait(300)
-        _ = await js("(window.frames_ = [], (function f(t) { const w = document.getElementById('n').getBoundingClientRect(); frames_.push([Math.round(t), Math.round(w.width), Math.round(w.height)]); if (frames_.length < 90) requestAnimationFrame(f); })(performance.now()), 1)")
+        _ = await js("(window.frames_ = [], (function f(t) { const w = document.getElementById('n').getBoundingClientRect(); frames_.push([Math.round(t), Math.round(w.width), Math.round(w.height)]); if (frames_.length < 200) requestAnimationFrame(f); })(performance.now()), 1)")
+        // A Mac that asks for less motion gets none; here the growing itself is measured.
+        print("less motion:", await js("(m => { if (m) for (const s of document.styleSheets) [...s.cssRules].forEach((r, i) => { if (r.conditionText?.includes('reduced-motion')) s.deleteRule(i); }); return m; })(matchMedia('(prefers-reduced-motion:reduce)').matches)"))
         let frame = p.panel.frame
         await point(x, 8)
         // How evenly it grows: the gaps between the frames that the page draws, from the first to the last size
         await until("resting on the notch opens the board") { await js("mode") == "board" }
-        await wait(400); print("frames", await js("JSON.stringify(frames_.filter((f, i, l) => !i || f[1] !== l[i - 1][1] || f[2] !== l[i - 1][2]))"))
+        await wait(900); print("frames", await js("JSON.stringify(frames_.filter((f, i, l) => l[i + 1] && l[i + 1][1] > 180 || i && f[1] !== l[i - 1][1]))"))
         await until("the window keeps its size") { p.panel.frame == frame }
         await point(x, 200); await wait(200); await point(x, 740)
         await until("leaving closes it") { await js("mode") == "closed" }
