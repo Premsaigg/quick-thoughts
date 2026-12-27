@@ -46,8 +46,10 @@ final class Core {
       s = new JSONObject();
     }
     try {
-      for (String k : new String[]{"queue", "entries", "tasks", "projects", "bases", "events", "briefs", "away", "jots", "notePages"}) if (!s.has(k)) s.put(k, new JSONArray());
-      for (String k : new String[]{"ticks", "finished", "alerts", "colours"}) if (!s.has(k)) s.put(k, new JSONObject());
+      for (String k : new String[]{"queue", "entries", "tasks", "projects", "bases", "events", "briefs", "away", "jots", "notePages", "macs", "macNotes"}) if (!s.has(k)) s.put(k, new JSONArray());
+      for (String k : new String[]{"ticks", "finished", "alerts", "colours", "marks", "macMarks"}) if (!s.has(k)) s.put(k, new JSONObject());
+      // Up to version 4.0, the captures file did not say which folders there are.
+      if (!s.has("foldersAt")) s.put("foldersAt", System.currentTimeMillis()).put("rewrite", true);
       if (!s.has("buttons")) s.put("buttons", new JSONArray().put("Journal").put("Thought"));
       if (!s.has("picks")) s.put("picks", new JSONObject());
       // Up to version 1.5, the kind was the button's name.
@@ -147,11 +149,12 @@ final class Core {
     try {
       String to = "";
       synchronized (this) {
-        JSONObject ticks = s.getJSONObject("ticks"), was = ticks.optJSONObject(id + "/" + day), e = by(list("events"), id), db = use("events");
+        JSONObject ticks = s.getJSONObject("ticks"), marks = s.getJSONObject("marks"), was = ticks.optJSONObject(id + "/" + day), e = by(list("events"), id), db = use("events");
         boolean last = false;
-        for (JSONObject r : events()) if (r.optString("id").equals(id) && r.optString("day").equals(day)) last = r.optBoolean("last");
+        for (JSONObject r : events()) if (r.optString("id").equals(id) && r.optString("day").equals(day)) { last = r.optBoolean("last"); marks.put(mark(r), new JSONArray().put(done ? 1 : 0).put(System.currentTimeMillis())); }
         if (done) ticks.put(id + "/" + day, new JSONObject().put("was", e == null || e.optString("state").equals("done") ? "" : e.optString("status"))); else ticks.remove(id + "/" + day);
-        for (Iterator<String> k = ticks.keys(); k.hasNext(); ) if (k.next().replaceAll(".*/", "").compareTo(LocalDate.now().minusDays(60).toString()) < 0) k.remove();
+        s.put("rewrite", true); // the Mac reads the ticks in the captures file
+        for (JSONObject l : new JSONObject[]{ticks, marks}) for (Iterator<String> k = l.keys(); k.hasNext(); ) if (k.next().replaceAll(".*/", "").compareTo(LocalDate.now().minusDays(60).toString()) < 0) k.remove();
         if (e != null && last && !db.optString("status").isEmpty()) {
           String before = was == null ? "" : was.optString("was");
           if (before.isEmpty()) before = db.getJSONArray("doing").length() > 0 ? db.getJSONArray("doing").getString(0) : db.optString("first");
@@ -159,9 +162,11 @@ final class Core {
         }
         keep();
       }
-      if (!to.isEmpty()) add(new JSONObject().put("kind", "event").put("task", id).put("status", to)); else tell();
+      if (!to.isEmpty()) add(new JSONObject().put("kind", "event").put("task", id).put("status", to)); else { tell(); SyncJob.now(ctx); WORK.execute(this::flush); }
     } catch (JSONException e) { throw new IllegalStateException(e); }
   }
+  /** The name of an event's tick in the files. A calendar gives the same event another id on each device, so its name and time stand for it. */
+  private static String mark(JSONObject e) { String id = e.optString("id"); return (id.startsWith("cal-") ? "cal/" + e.optString("name").trim().toLowerCase(Locale.ROOT) + "/" + e.optString("time") : id) + "/" + e.optString("day"); }
   void retry(String id) {
     synchronized (this) { JSONObject i = by(list("queue"), id); if (i != null) try { i.put("state", "waiting").remove("why"); } catch (JSONException ignored) { } keep(); }
     message = ""; tell(); WORK.execute(this::flush);
@@ -299,6 +304,11 @@ final class Core {
         JSONObject x = e.optJSONObject(k);
         if (x.optString("created").compareTo(day) >= 0 || x.optLong("edited") >= since || ids.contains(x.optString("id"))) b.append(x).append('\n');
       }
+      // Two lines for the Mac app: the ticks on events, and the folders. Obsidian's add-on takes no notice of them.
+      try {
+        if (s.getJSONObject("marks").length() > 0) b.append(new JSONObject().put("ticks", s.get("marks"))).append('\n');
+        b.append(new JSONObject().put("setup", new JSONObject().put("folders", list("buttons")).put("at", s.optLong("foldersAt")))).append('\n');
+      } catch (JSONException x) { throw new IllegalStateException(x); }
       changed = s.optBoolean("changed");
       s.remove("rewrite"); s.remove("changed"); // an edit made during the write sets them again
     }
@@ -324,9 +334,43 @@ final class Core {
     message = ""; tell(); WORK.execute(this::flush);
   }
 
+  // ---- The Mac ----
+
+  /** The files that the Mac app writes in the captures folder, picked once by the person. */
+  void setMacs(List<Uri> l) {
+    synchronized (this) { try { JSONArray a = new JSONArray(); for (Uri u : l) a.put(u.toString()); s.put("macs", a).remove("macLost"); } catch (JSONException e) { throw new IllegalStateException(e); } keep(); }
+    message = ""; tell(); WORK.execute(this::look);
+  }
+  /** Reads the notes and the ticks that were made on the Mac. They are only shown here. */
+  void look() {
+    List<String> files = new ArrayList<>();
+    synchronized (this) { for (int i = 0; i < list("macs").length(); i++) files.add(list("macs").optString(i)); }
+    if (files.isEmpty()) return;
+    JSONArray notes = new JSONArray(); JSONObject marks = new JSONObject();
+    try {
+      for (String f : files) try (InputStream in = ctx.getContentResolver().openInputStream(Uri.parse(f))) {
+        if (in == null) throw new FileNotFoundException(f);
+        ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] part = new byte[16384];
+        for (int n; (n = in.read(part)) > 0 && b.size() < 8 << 20; ) b.write(part, 0, n);
+        for (String line : b.toString("UTF-8").split("\n")) {
+          JSONObject e; try { e = new JSONObject(line); } catch (JSONException x) { continue; }
+          JSONObject t = e.optJSONObject("ticks");
+          if (t != null) for (Iterator<String> k = t.keys(); k.hasNext(); ) { String m = k.next(); if (t.optJSONArray(m) != null && newer(t.optJSONArray(m), marks.optJSONArray(m))) marks.put(m, t.get(m)); }
+          else if (!e.optString("id").isEmpty() && !e.optString("type").isEmpty() && !e.optString("text").isEmpty() && e.optString("created").length() >= 19)
+            notes.put(new JSONObject().put("id", e.getString("id")).put("type", e.getString("type").toLowerCase(Locale.ROOT)).put("created", e.getString("created")).put("text", e.getString("text")).put("mac", true));
+        }
+      }
+      synchronized (this) { s.put("macNotes", notes).put("macMarks", marks).remove("macLost"); keep(); }
+    } catch (SecurityException | FileNotFoundException e) { Log.w("QuickThoughts", e); synchronized (this) { try { s.put("macLost", true); } catch (JSONException x) { throw new IllegalStateException(x); } keep(); } } // what was read before stays on show
+    catch (Exception e) { Log.w("QuickThoughts", e); } // offline
+    tell();
+  }
+  private static boolean newer(JSONArray a, JSONArray b) { return b == null || a != null && a.optLong(1) > b.optLong(1); }
+
   // ---- Reading ----
 
-  void refresh() {
+  void refresh() { fromNotion(); look(); }
+  private void fromNotion() {
     flush();
     Notion n = notion();
     if (n == null) { tell(); return; }
@@ -379,7 +423,7 @@ final class Core {
   /** Databases change, so the app looks again after a day, and after an hour while there is no events database, brief or page for notes yet. */
   private synchronized boolean known() {
     JSONObject p = s.optJSONObject("picks");
-    return s.optInt("schema") == 4 && System.currentTimeMillis() - s.optLong("looked") < (p.has("events") && p.has("brief") && p.has("notes") ? 24 : 1) * 3600 * 1000L;
+    return s.optInt("schema") == 5 && System.currentTimeMillis() - s.optLong("looked") < (p.has("events") && p.has("brief") && p.has("notes") ? 24 : 1) * 3600 * 1000L;
   }
   /** Asks Notion which databases the key can open. The first time, it picks the ones plainly meant. */
   private void look(Notion n) throws IOException, Notion.Refused, JSONException {
@@ -391,7 +435,7 @@ final class Core {
         JSONObject was = by(list(k.equals("brief") ? "briefs" : "notePages"), s.getJSONObject("picks").optString(k));
         if (was != null && by(found, was.getString("id")) == null) found.put(was);
       }
-      s.put("bases", b).put("briefs", briefs).put("notePages", pages).put("schema", 4);
+      s.put("bases", b).put("briefs", briefs).put("notePages", pages).put("schema", 5);
       List<JSONObject> l = new ArrayList<>();
       for (int i = 0; i < b.length(); i++) l.add(b.getJSONObject(i));
       JSONObject picks = s.getJSONObject("picks");
@@ -481,8 +525,8 @@ final class Core {
     JSONArray to = new JSONArray(), colours = new JSONArray(); Set<String> seen = new HashSet<>();
     for (int i = 0; i < names.length() && to.length() < 4; i++) { String n = names.optString(i).trim(); if (!n.isEmpty() && seen.add(n.toLowerCase(Locale.ROOT))) { to.put(n); colours.put(looks == null ? i : looks.optInt(i, -1)); } }
     if (to.length() == 0) return;
-    synchronized (this) { try { s.put("buttons", to).put("looks", new JSONArray(looks(colours, to.length()))); } catch (JSONException e) { throw new IllegalStateException(e); } keep(); }
-    tell();
+    synchronized (this) { try { s.put("buttons", to).put("looks", new JSONArray(looks(colours, to.length()))).put("foldersAt", System.currentTimeMillis()).put("rewrite", true); } catch (JSONException e) { throw new IllegalStateException(e); } keep(); }
+    tell(); WORK.execute(this::flush); // the Mac app takes the folders over from the captures file
   }
 
   /** The colours that show. They match the background (8 to 23, four for each), unless a person chose their own. */
@@ -512,8 +556,8 @@ final class Core {
     synchronized (this) { try { s.getJSONObject("alerts").put(what, at.matches("\\d\\d:\\d\\d") ? at : ""); } catch (JSONException e) { throw new IllegalStateException(e); } keep(); }
     Alerts.set(ctx); tell();
   }
-  /** Whether nothing was written since midnight. */
-  synchronized boolean quiet() { JSONArray e = list("entries"); for (int i = 0; i < e.length(); i++) if (e.optJSONObject(i).optString("created").startsWith(LocalDate.now().toString())) return false; return true; }
+  /** Whether nothing was written since midnight, on the phone or on the Mac. */
+  synchronized boolean quiet() { for (String k : new String[]{"entries", "macNotes"}) { JSONArray e = list(k); for (int i = 0; i < e.length(); i++) if (e.optJSONObject(i).optString("created").startsWith(LocalDate.now().toString())) return false; } return true; }
   /** Events whose sign-up closes tomorrow. */
   synchronized List<JSONObject> closing() { LocalDate d = LocalDate.now().plusDays(1); return Day.closing(list("events"), d, d, ZoneId.systemDefault()); }
 
@@ -567,7 +611,16 @@ final class Core {
     return to;
   }
   /** What stands under Events. */
-  synchronized List<JSONObject> events() { return Day.events(list("events"), phone(), s.optJSONObject("ticks"), LocalDate.now(), ZoneId.systemDefault()); }
+  synchronized List<JSONObject> events() {
+    List<JSONObject> l = Day.events(list("events"), phone(), s.optJSONObject("ticks"), LocalDate.now(), ZoneId.systemDefault());
+    boolean status = !use("events").optString("status").isEmpty();
+    // The latest tick counts, whichever device it was made on. For the last day of an event in Notion, its status there does.
+    for (JSONObject e : l) {
+      JSONArray a = s.optJSONObject("marks").optJSONArray(mark(e)), b = s.optJSONObject("macMarks").optJSONArray(mark(e)), m = b != null && newer(b, a) ? b : a;
+      if (m != null && !(status && e.optBoolean("last") && !e.optString("id").startsWith("cal-"))) try { e.put("done", m.optInt(0) == 1); } catch (JSONException x) { throw new IllegalStateException(x); }
+    }
+    return l;
+  }
   /** The next event left today that has a time. */
   JSONObject event() { return Day.next(events(), LocalDate.now(), System.currentTimeMillis()); }
   boolean calendar() { return ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED; }
@@ -603,14 +656,16 @@ final class Core {
   String view() {
     synchronized (this) {
       try {
-        JSONArray q = new JSONArray(), recent = new JSONArray(), e = list("entries");
-        // The last 50 of each folder.
-        Map<String, Integer> shown = new HashMap<>();
-        for (int i = e.length() - 1; i >= 0 && recent.length() < 250; i--) if (shown.merge(e.getJSONObject(i).optString("type"), 1, Integer::sum) <= 50) recent.put(e.get(i));
+        JSONArray q = new JSONArray(), recent = new JSONArray();
+        // The last 50 of each folder, from the phone and the Mac, the newest first.
+        List<JSONObject> e = new ArrayList<>(); Map<String, Integer> shown = new HashMap<>();
+        for (String k : new String[]{"macNotes", "entries"}) for (int i = list(k).length() - 1; i >= 0; i--) e.add(list(k).getJSONObject(i));
+        e.sort((a, b) -> b.optString("created").compareTo(a.optString("created")));
+        for (JSONObject x : e) if (recent.length() < 250 && shown.merge(x.optString("type"), 1, Integer::sum) <= 50) recent.put(x);
         for (int i = 0; i < list("queue").length(); i++) q.put(list("queue").get(i));
         return new JSONObject().put("buttons", list("buttons")).put("looks", new JSONArray(looks())).put("db", choices()).put("queue", q).put("recent", recent).put("tasks", list("tasks")).put("projects", new JSONArray(projects()))
             .put("events", new JSONArray(events())).put("others", list("events")).put("jots", list("jots")).put("brief", brief()).put("calendars", calendars()).put("alerts", s.get("alerts"))
-            .put("colours", new JSONObject().put("cover", colour("cover")).put("tasks", colour("tasks")).put("projects", colour("projects")).put("own", own())).put("inbox", !s.optString("inbox").isEmpty()).put("notion", s.has("key")).put("calendar", calendar())
+            .put("colours", new JSONObject().put("cover", colour("cover")).put("tasks", colour("tasks")).put("projects", colour("projects")).put("own", own())).put("inbox", !s.optString("inbox").isEmpty()).put("mac", list("macs").length() == 0 ? "" : s.optBoolean("macLost") ? "lost" : "on").put("notion", s.has("key")).put("calendar", calendar())
             .put("message", message).put("saved", saved).put("refreshing", refreshing).put("read", s.optLong("read")).toString();
       } catch (JSONException e) { throw new IllegalStateException(e); }
     }

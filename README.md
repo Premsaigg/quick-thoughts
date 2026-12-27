@@ -13,7 +13,7 @@ If it's about your day, tap **Journal** and it joins today's daily note. If it's
 - **Capture:** speak or type, then tap where it goes. You can correct or delete a note later. Your phone's spell checker underlines mistakes, if it's switched on.
 - **Folders:** swipe up to open the first folder and read what you saved from this phone. Swipe up again for the next one, and down to go back.
 - **Share:** share an article or some text from another app to Quick thoughts, and add your thought above the link, which stays in the note. Open a saved note and tap the share icon to send it to any app on your phone, as text or as a picture.
-- **Today:** read the day as a short brief, with today's tasks and events under it. Tick them off, and tap **+** to add a task with a due date. Tap a name in the brief to open that task, event or project. The app writes the brief from your lists, or shows one that Claude or anything else writes in Notion each morning.
+- **Today:** read the day as a short brief, with today's tasks and events under it. Tick them off, and tap **+** to add a task with a due date. You can write the day into it, such as "Pay the rent friday 10am". Tap a name in the brief to open that task, event or project. The app writes the brief from your lists, or shows one that Claude or anything else writes in Notion each morning.
 - **Coming up:** swipe up on Today for the tasks and events of the next two weeks, later dates, and tasks with no day yet.
 - **Notes:** swipe up again for everything that is neither journal, thought nor project, such as a book to read or a number to keep. Notes go to one page in Notion, by day.
 - **Projects:** a tab of its own, with each active project and its next task, then the planned ones. Open one to change its status, tick its tasks and add notes.
@@ -186,7 +186,7 @@ It works with the phone app, or without it. Both use the same Notion databases a
 
 ## Privacy
 
-The app has no server of its own and no third-party libraries. It talks directly only to Notion, with your own key, which is encrypted by the phone's secure store. It reads your phone's calendars only if you allow it, and what it reads there never leaves the phone. Notes for Obsidian go through the Google Drive app on your phone. Speech is turned into text by the phone's own speech service.
+The app has no server of its own and no third-party libraries. It talks directly only to Notion, with your own key, which is encrypted by the phone's secure store. It reads your phone's calendars only if you allow it, and what it reads there stays on the phone, with one exception: when you tick a calendar event, its name, day and time go into the captures file, so that the Mac app shows the tick too. Notes for Obsidian go through the Google Drive app on your phone. Speech is turned into text by the phone's own speech service.
 
 ## Build the app yourself
 

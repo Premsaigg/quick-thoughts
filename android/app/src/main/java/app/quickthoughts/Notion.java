@@ -88,7 +88,7 @@ final class Notion {
     }
   }
 
-  /** Every open task: {id, name, due, status, doing, priority, projects, parent}. due keeps the time if it has one. */
+  /** Every open task: {id, name, due, status, doing, priority, projects, parent, minutes}. due keeps the time if it has one. */
   JSONArray tasks() throws IOException, Refused, JSONException {
     String st = tasks.getString("status"), kind = tasks.getString("kind"), due = tasks.optString("due");
     JSONArray open = new JSONArray(), closed = tasks.getJSONArray("closed"), out = new JSONArray();
@@ -116,7 +116,7 @@ final class Notion {
     String st = kind.equals("checkbox") ? value(page, tasks.getString("status")).optBoolean("checkbox") ? "Done" : "Not started" : option(page, tasks.getString("status"), kind);
     return o("id", page.getString("id"), "name", name.isEmpty() ? "Untitled" : name, "due", due == null ? "" : due.optString("start"),
         "status", st, "doing", Schema.has(tasks.optJSONArray("doing"), st), "priority", option(page, tasks.optString("priority"), tasks.optString("priorityKind")),
-        "projects", links(page, tasks.optString("project")), "parent", links(page, tasks.optString("parent")).optString(0), "edited", page.optString("last_edited_time"));
+        "projects", links(page, tasks.optString("project")), "parent", links(page, tasks.optString("parent")).optString(0), "minutes", value(page, tasks.optString("minutes")).optInt("number"), "edited", page.optString("last_edited_time"));
   }
 
   /** Every project: {id, name, status, old, order}. */

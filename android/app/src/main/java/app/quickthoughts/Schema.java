@@ -27,7 +27,7 @@ final class Schema {
       String name = it.next();
       JSONObject p = all.getJSONObject(name), c = p.optJSONObject(p.optString("type")), k = o("name", name, "type", p.optString("type"));
       switch (p.optString("type")) {
-        case "title", "date", "checkbox" -> { }
+        case "title", "date", "checkbox", "number" -> { }
         case "relation" -> k.put("to", c.optString("data_source_id")).put("limit", c.optInt("limit"));
         case "select", "status" -> {
           Map<String, String> group = new HashMap<>();
@@ -60,6 +60,7 @@ final class Schema {
         case "due" -> !t.equals("date") ? 0 : like(n, "due|deadline") ? 9 : like(n, "\\b(do|when|date|day)\\b") ? 5 : 1;
         case "date" -> !t.equals("date") ? 0 : like(n, DEADLINE) ? 0 : like(n, "\\b(event )?(date|when|day)\\b") ? 9 : 5;
         case "by" -> t.equals("date") && like(n, DEADLINE) ? 9 : 0;
+        case "minutes" -> t.equals("number") && like(n, "\\b(focus|minutes?|mins?)\\b") && !like(n, "estimat|\\best\\b|plan") ? 9 : 0;
         case "priority" -> (t.equals("select") || t.equals("status")) && like(n, "priority|importance|urgency") ? 9 : 0;
         case "parent" -> !t.equals("relation") || !same(p.optString("to"), base.optString("id")) ? 0 : like(n, "parent") ? 9 : 0;
         default -> 0;
@@ -100,7 +101,7 @@ final class Schema {
     JSONObject pr = chosen(base, "priority", "");
     return o("id", base.getString("id"), "name", base.getString("name"), "title", name(chosen(base, "title", "")), "status", name(st), "kind", st == null ? "" : st.optString("type"),
         "closed", closed, "doing", group(st, "doing"), "order", order, "done", done, "first", first, "due", name(chosen(base, "due", picks.optString("due"))),
-        "priority", name(pr), "priorityKind", pr == null ? "" : pr.optString("type"), "project", project, "parent", name(chosen(base, "parent", "")),
+        "priority", name(pr), "priorityKind", pr == null ? "" : pr.optString("type"), "project", project, "parent", name(chosen(base, "parent", "")), "minutes", name(chosen(base, "minutes", "")),
         "date", name(chosen(base, "date", "")), "by", name(chosen(base, "by", "")), "stages", stages(st, done, first));
   }
 

@@ -46,8 +46,9 @@ public final class Alerts extends BroadcastReceiver {
     new Thread(() -> {
       try {
         Core core = Core.get(c);
-        // The latest from Notion, if it answers soon enough; Android allows a few seconds.
-        if (!what.equals("nudge")) try { Core.WORK.submit(core::refresh).get(8, TimeUnit.SECONDS); } catch (Exception e) { Log.w("QuickThoughts", e); }
+        // The latest from Notion, or from the Mac's file, if it answers soon enough; Android allows a few seconds.
+        Runnable read = what.equals("nudge") ? core::look : core::refresh;
+        try { Core.WORK.submit(read).get(8, TimeUnit.SECONDS); } catch (Exception e) { Log.w("QuickThoughts", e); }
         show(c, core, what);
         set(c);
       } finally { hold.finish(); }

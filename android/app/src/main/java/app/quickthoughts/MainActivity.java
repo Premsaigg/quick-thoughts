@@ -5,11 +5,13 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.database.Cursor;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.*;
-import android.provider.DocumentsContract;
+import android.provider.*;
 import android.speech.*;
+import android.util.Log;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.*;
@@ -19,7 +21,7 @@ import org.json.*;
 
 /** Shows the page (assets/index.html) and does for it what a page can't: speech, files, permissions. */
 public final class MainActivity extends Activity {
-  private static final int FILE = 1, MIC = 2, CALENDAR = 3, ALERTS = 4;
+  private static final int FILE = 1, MIC = 2, CALENDAR = 3, ALERTS = 4, MACS = 5;
   private static final String NO_ALERTS = "Allow notifications for Quick thoughts in your phone's settings.";
   private WebView web;
   private Core core;
@@ -136,6 +138,7 @@ public final class MainActivity extends Activity {
         case "look" -> core.lookAgain();
         case "buttons" -> core.setButtons(m.getJSONArray("names"), m.optJSONArray("looks"));
         case "file" -> runOnUiThread(this::choose);
+        case "mac" -> runOnUiThread(this::chooseMac);
         case "stage" -> core.stage(m.getString("project"), m.getString("stage"));
         case "attend" -> core.attend(m.getString("event"), m.getString("day"), m.getBoolean("done"));
         case "see" -> { String e = m.getString("id"); runOnUiThread(() -> see(e)); }
@@ -176,7 +179,28 @@ public final class MainActivity extends Activity {
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
     try { startActivityForResult(i, FILE); } catch (ActivityNotFoundException e) { core.message = "This phone has no file picker."; show(); }
   }
+  /** The person picks, once, the file that the Mac app writes in the same folder. Two Macs have one each. */
+  private void chooseMac() {
+    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+    try { startActivityForResult(i, MACS); } catch (ActivityNotFoundException e) { core.message = "This phone has no file picker."; show(); }
+  }
+  private void picked(Intent d) {
+    List<Uri> l = new ArrayList<>();
+    if (d.getClipData() != null) for (int k = 0; k < d.getClipData().getItemCount(); k++) l.add(d.getClipData().getItemAt(k).getUri());
+    else if (d.getData() != null) l.add(d.getData());
+    for (Uri u : l) {
+      String name = "";
+      try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) { if (c != null && c.moveToFirst()) name = c.getString(0); } catch (RuntimeException e) { Log.w("QuickThoughts", e); }
+      if (name != null && !name.isEmpty() && !name.startsWith("Phone captures Mac")) { core.message = "Pick the file called Phone captures Mac. The Mac app writes it with its first note."; show(); return; }
+    }
+    try {
+      for (Uri u : l) getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      if (!l.isEmpty()) core.setMacs(l);
+    } catch (SecurityException e) { core.message = "That place can't be kept open. Choose Google Drive."; show(); }
+  }
   @Override protected void onActivityResult(int q, int r, Intent d) {
+    if (q == MACS && r == RESULT_OK && d != null) { picked(d); return; }
     if (q != FILE || r != RESULT_OK || d == null || d.getData() == null) return;
     try {
       getContentResolver().takePersistableUriPermission(d.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);

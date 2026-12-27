@@ -75,7 +75,7 @@ footer{flex:none;display:flex;flex-direction:column}
 /* A long project name gives way to the task's name, down to a width that can still be read. */
 .row small{flex:none}.row:has(.of) .n{flex:1 1 auto;min-width:0}.row small.of{flex:0 99 auto;min-width:72px;max-width:36%;text-align:right;font-size:13px;overflow:hidden;text-overflow:ellipsis}.of+small::before{content:"·";margin:0 5px 0 -8px}
 /* An open task shows its whole name. */
-.row.whole:has(.n) .n{flex:1 1 0;white-space:normal;height:auto;margin-bottom:-2px}
+.row.whole:has(.n) .n{flex:1 1 0;white-space:normal;height:auto;margin-bottom:-2px}#saved .row.whole .n{white-space:pre-line}
 .tick{flex:none;width:48px;height:var(--l);margin:0 -13px;display:grid;place-items:center}
 .tick i{width:22px;height:22px;border:2px solid var(--lab);border-radius:6px;color:var(--paper);display:grid;place-items:center}.tick svg{width:14px;height:14px;stroke-width:4;opacity:0}
 .tick[aria-checked=true] i{background:var(--lab)}.tick[aria-checked=true] svg{opacity:1}.tick[aria-checked=true]+.n{text-decoration:line-through;color:var(--soft)}
@@ -204,7 +204,8 @@ const when=e=>{const d=new Date(e.created);return e.created.slice(0,10)===iso(ne
 function past(){
   if(!cur)return;const first=key(S.buttons[0])===cur, here=t=>S.buttons.some(n=>key(n)===t);
   const l=(S.recent||[]).filter(e=>e.type===cur||first&&!here(e.type));
-  $('saved').replaceChildren(...(l.length?l.map(e=>link(e.text.split('\n')[0],()=>{if(listening)post('stop');edit=e;note.value=e.text;bar();note.focus();post('keyboard')},'',(here(e.type)?'':nameOf(e.type)+', ')+when(e))):[plain('Nothing here yet','','soft')]));
+  // One from the Mac is only shown here: a tap opens it in full.
+  $('saved').replaceChildren(...(l.length?l.map(e=>e.mac?link(more.mac===e.id?e.text:e.text.split('\n')[0],()=>{more.mac=more.mac===e.id?null:e.id;past()},more.mac===e.id?'whole':'',(here(e.type)?'':nameOf(e.type)+', ')+when(e)+', Mac'):link(e.text.split('\n')[0],()=>{if(listening)post('stop');edit=e;note.value=e.text;bar();note.focus();post('keyboard')},'',(here(e.type)?'':nameOf(e.type)+', ')+when(e))):[plain('Nothing here yet','','soft')]));
 }
 // The first tap on Delete asks, and the second one deletes.
 const del=folder('','Delete');del.id='del';
@@ -270,6 +271,8 @@ const link=(text,fn,cls='lk',side)=>{const r=el('div','row '+cls),b=el('button',
 const plain=(text,side,cls='')=>{const r=el('div','row '+cls);r.append(el('span','n',text));if(side)r.append(el('small','',side));return r};
 const dayOf=t=>!t.due?'':t.due.length>10?iso(new Date(t.due)):t.due;
 const say=d=>{const t=iso(new Date()),n=Math.round((new Date(d)-new Date(t))/864e5),x=new Date(d+'T12:00');return n===0?'Today':n===1?'Tomorrow':n>1&&n<7?x.toLocaleDateString('en-GB',{weekday:'short'}):x.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+// Focus time on a task, from the Mac app: 50 min, 1 h, 1 h 15 min.
+const span=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
 const isDone=t=>!!t.doneOn, late=t=>dayOf(t)&&dayOf(t)<iso(new Date())&&!isDone(t);
 const head=t=>plain(t,'','head');
 // A row with a square check.
@@ -284,7 +287,7 @@ const event=(e,time=e.day===iso(new Date())?e.time:say(e.day))=>{const r=tickRow
 function task(t,under=false,of='',dated=true){
   const r=tickRow(t.name,isDone(t),()=>post('finish',{task:t.id,done:!isDone(t)}),()=>{openTask=openTask===t.id?null:t.id;draw()});
   if(under)r.classList.add('under');r.dataset.id=t.id;const day=dated&&dayOf(t)&&dayOf(t)!==iso(new Date())?say(dayOf(t)):'';
-  if(of)r.append(el('small','of',of));if(day)r.append(el('small','',day));
+  if(of)r.append(el('small','of',of));if(t.minutes)r.append(el('small','',span(t.minutes)));if(day)r.append(el('small','',day));
   r.classList.toggle('whole',openTask===t.id);
   if(openTask!==t.id||isDone(t))return[r];
   const d=el('div','days'),set=day=>{openTask=null;post('add',{item:{kind:'due',task:t.id,day}})};
@@ -303,15 +306,55 @@ function tree(l,named=false,dated=true){
   l.filter(t=>!t.parent||!l.some(p=>p.id===t.parent)).forEach(t=>put(t,false));l.forEach(t=>put(t,false));return out;
 }
 const form=(ph,btn,fn,id='new')=>{const f=el('form','new'),i=el('input');i.placeholder=ph;i.spellcheck=true;i.maxLength=200;i.autocomplete='off';i.id=id;i.setAttribute('aria-label',ph);f.append(i,el('button','',btn));f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v){i.value='';i.blur();fn(v)}};return f};
+/**
+ * A day and a time at the start or the end of a task's words: "Pay the rent friday 10am" is "Pay the rent", for Friday at 10.
+ * Words in the middle stay as they are. Answers {text, due}: due is '', a day, or a day with its time and zone, as Notion takes it.
+ The same function as the Mac app's (mac/web/notion.js).
+ */
+function dated(words, now = new Date()) {
+  const pad = n => String(n).padStart(2, '0'), iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()), plus = (day, n) => { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const today = iso(now), all = words.trim(), MON = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+  const DAY = `(?:today|tonight|tomorrow|tmrw|(?:next |this |on )?(?:sunday|saturday|(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri)(?:day)?)|in \\d{1,2} (?:days?|weeks?)|next week|(?:on )?\\d{1,2}(?:st|nd|rd|th)? ${MON}(?: \\d{4})?|(?:on )?${MON} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?)`;
+  const TIME = '(?:(?:at )?\\d{1,2}(?:[:.]\\d\\d)? ?[ap]\\.?m\\.?|(?:at )?\\d{1,2}:\\d\\d|at noon|noon)', PART = `(?:${DAY}(?:,? ${TIME})?|${TIME}(?:,? ${DAY})?)`;
+  const m = all.match(new RegExp(`^([\\s\\S]*?\\S)[ ,]+(?:by |due )?(${PART})[.!]?$`, 'i')) || (r => r && [r[0], r[2], r[1]])(all.match(new RegExp(`^(${PART})[ ,:]+([\\s\\S]*\\S)$`, 'i')));
+  // "Buy tickets for Friday" names the day, and is not due on it.
+  if (!m || /\b(for|from|since|until|till|before|after|about|of|the|next|every|last)$/i.test(m[1])) return { text: all, due: '' };
+  const said = m[2].toLowerCase(), t = said.match(new RegExp(TIME, 'i'))?.[0] || '', d = said.replace(t, ' ').replace(/[ ,]+/g, ' ').replace(/^ ?on |^ ?this /, '').trim(), num = +(d.match(/\d+/) || [0])[0];
+  let h = -1, min = 0;
+  if (/noon/.test(t)) h = 12;
+  else if (t) {
+    const [, a, b = '0', half = ''] = t.match(/(\d{1,2})(?:[:.](\d\d))? ?([ap])?/); h = +a; min = +b;
+    if (min > 59 || (half ? h < 1 || h > 12 : h > 23)) return { text: all, due: '' };
+    if (half) h = h % 12 + (half === 'p' ? 12 : 0);
+  }
+  let day = today;
+  const week = DAYS.findIndex(n => new RegExp('^(next )?' + n.slice(0, 3), 'i').test(d)), mon = MONTHS.findIndex(n => new RegExp('(^|\\s)' + n.slice(0, 3), 'i').test(d));
+  if (/^(tomorrow|tmrw)/.test(d)) day = plus(today, 1);
+  else if (/^in /.test(d)) day = plus(today, num * (/week/.test(d) ? 7 : 1));
+  else if (d === 'next week') day = plus(today, (8 - now.getDay()) % 7 || 7);
+  else if (/^\d|^[a-z]+ \d/.test(d) && mon >= 0) {
+    const y = +(d.match(/\d{4}/) || [0])[0], n = +(d.replace(/\d{4}/, '').match(/\d+/) || [0])[0], at = y => new Date(y, mon, n, 12);
+    let x = at(y || now.getFullYear());
+    if (!y && iso(x) < today) x = at(now.getFullYear() + 1);
+    if (x.getMonth() !== mon) return { text: all, due: '' };
+    day = iso(x);
+  } else if (week >= 0) day = plus(today, (week - now.getDay() + 7) % 7 || 7);
+  else if (!d && h >= 0 && (h < now.getHours() || h === now.getHours() && min <= now.getMinutes())) day = plus(today, 1); // a time alone that is over today means tomorrow
+  if (h < 0) return { text: m[1], due: day };
+  const x = new Date(day + 'T' + pad(h) + ':' + pad(min) + ':00'), z = -x.getTimezoneOffset();
+  return { text: m[1], due: day + 'T' + pad(h) + ':' + pad(min) + ':00' + (z < 0 ? '-' : '+') + pad(Math.floor(Math.abs(z) / 60)) + ':' + pad(Math.abs(z) % 60) };
+}
 // A new task, with its day. The days show once its name is being written.
 function taskForm(ph,fn,id='new'){
-  const own='due-'+id, f=form(ph,'Add',text=>{const day=more[own]?.day||'';more[own]=null;fn(text,day);draw()},id), i=f.querySelector('input');if(!S.db.due)return[f];
+  // Without a day picked by hand, "Pay the rent friday 10am" is due on Friday at 10.
+  const own='due-'+id, said=text=>S.db.due&&!more[own]?.hand?dated(text):{text,due:more[own]?.day||''}, f=form(ph,'Add',v=>{const{text,due}=said(v);more[own]=null;fn(text,due);draw()},id), i=f.querySelector('input');if(!S.db.due)return[f];
   const d=el('div','days'), l=el('label','','Pick'), p=el('input'), mon=plus((8-new Date().getDay())%7||7), quick=[['Today',plus(0)],['Tomorrow',plus(1)],['Monday',mon],['No day','']];
-  const mark=()=>{const v=more[own]?.day||'',k=quick.findIndex(q=>q[1]===v);d.hidden=!more[own];[...d.querySelectorAll('button')].forEach((b,n)=>b.setAttribute('aria-pressed',n===k));l.firstChild.textContent=k<0?say(v):'Pick';l.setAttribute('aria-pressed',k<0);p.value=v};
-  const set=v=>{more[own]={text:i.value,day:v};mark()};
+  const mark=()=>{const v=said(i.value).due,k=quick.findIndex(q=>q[1]===v);d.hidden=!more[own];[...d.querySelectorAll('button')].forEach((b,n)=>{b.setAttribute('aria-pressed',n===k);b.hidden=!!v[10]&&n<3});l.firstChild.textContent=k<0?say(v.slice(0,10))+(v[10]?', '+clock(v.slice(11,16)):''):'Pick';l.setAttribute('aria-pressed',k<0);p.value=v.slice(0,10)};
+  const set=v=>{more[own]={text:i.value,day:v,hand:true};mark()};
   for(const[x,v]of quick){const b=el('button','',x);b.type='button';b.onpointerdown=b.onmousedown=e=>e.preventDefault();b.onclick=()=>set(v);d.append(b)} // the keyboard stays open
   p.type='date';p.setAttribute('aria-label','Pick a day');p.onchange=()=>set(p.value);l.append(p);d.append(l);
-  i.value=more[own]?.text||'';i.onfocus=()=>{more[own]??={text:'',day:''};mark()};i.oninput=()=>{more[own]={text:i.value,day:more[own]?.day||''}};mark();return[f,d];
+  i.value=more[own]?.text||'';i.onfocus=()=>{more[own]??={text:'',day:''};mark()};i.oninput=()=>{more[own]={...more[own],text:i.value};mark()};mark();return[f,d];
 }
 const old=p=>!!p.old;
 const byDay=(a,b)=>(dayOf(a)||'9')<(dayOf(b)||'9')?-1:1;
@@ -406,6 +449,7 @@ const pages={
     f.onsubmit=e=>{e.preventDefault();if(!i.value.trim())return;$('msg2').textContent='Checking the key…';post('key',{key:i.value});i.value='';i.blur()};
     return[S.inbox?link('Obsidian notes',()=>post('file'),'','Connected'):link('Choose where notes go',()=>post('file')),
       ...(S.inbox?[]:[plain('Pick Google Drive, then your captures folder, and tap Save.','','soft wrap')]),
+      ...(S.inbox?[link('The Mac’s notes',()=>post('mac'),'',S.mac==='on'?'Connected':S.mac?'Choose again':'Choose'),...(S.mac==='on'?[]:[plain('With the Mac app, pick its file “Phone captures Mac” in the same folder. Its notes then show here too.','','soft wrap')])]:[]),
       ...(S.notion?[link('Notion',()=>{more.key=!more.key;draw()},'','Connected'),...(S.db.looked?[link('Tasks',()=>push({pick:'tasks'}),'under',S.db.tasks||'None'),...S.db.parts.map(p=>link(p.part==='due'?'Due date':'Status',()=>push({pick:p.part}),'under',p.value)),link('Projects',()=>push({pick:'projects'}),'under',S.db.projects||'None'),link('Events',()=>push({pick:'events'}),'under',S.db.events||'None'),link('Daily brief',()=>push({pick:'brief'}),'under',S.db.brief||'By the app'),link('Notes',()=>push({pick:'notes'}),'under',S.db.notes||'None')]:[]),...(more.key?[link('Disconnect Notion',()=>{more.key=false;post('forget')},'hot')]:[])]:[f]),
       link('Folders',()=>push('buttons'),'',S.buttons.join(', ')),
       link('Colours',()=>push('colours'),'',covers[S.colours.cover]),
@@ -467,7 +511,7 @@ pages.buttons=()=>{
     g.onkeydown=e=>{const to=i+({ArrowUp:-1,ArrowDown:1}[e.key]||0);if(to!==i&&to>=0&&to<S.buttons.length){e.preventDefault();moved(i,to);$('body').querySelectorAll('.grip')[to].focus()}};
     return r};
   return[...S.buttons.map(one),...(S.buttons.length<4?[form('New folder','Add',v=>{if(S.buttons.some(n=>key(n)===key(v))){$('msg2').textContent='Another folder has that name.';return}const l=looks();set([...S.buttons,v],[...l,[0,1,2,3,4,5,6,7].find(c=>!l.includes(c))])})]:[]),
-    plain('Hold the lines and drag to change the order. Tap a name to change it. Use the same names in the Obsidian add-on, which decides where each one goes.','','soft wrap')];
+    plain('Hold the lines and drag to change the order. Tap a name to change it. Use the same names in the Obsidian add-on, which decides where each one goes. The Mac app takes them over from here.','','soft wrap')];
 };
 const names={buttons:'Folders',tasks:'Coming up and Ideas',projects:'Notes',connect:'Connections',colours:'Colours',calendars:'Calendars'};
 function draw(){
