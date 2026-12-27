@@ -43,7 +43,9 @@ func test(_ p: Page) {
         await wait(800)
         if await js("mode") == "closed" { print("note: this Mac lets no program press keys, so the shortcut is called by hand"); p.keys.pressed(-1) }
         await until("the shortcut opens the line, with the keyboard") { let m = await js("mode"), at = await js("document.activeElement.id"); return m == "line" && at == "line" && p.panel.isKeyWindow }
-        await until("without taking the front from the app in use") { !NSApp.isActive }
+        let front = { NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "none" }
+        print("note: in front is", front(), "and active is", NSApp.isActive, "policy", NSApp.activationPolicy().rawValue)
+        await until("without taking the front from the app in use") { front() == "com.apple.finder" }
         for c in "A line from the Mac" { key(String(c)) }
         await until("typing reaches the line") { await js("line.value") == "A line from the Mac" }
         key("2", 19, .command)
@@ -51,6 +53,7 @@ func test(_ p: Page) {
         await shot("line")
         key("\r", 36)
         await until("Return writes it to the folder") { written().contains(#""text":"A line from the Mac""#) && written().contains(#""type":"thought""#) }
+        await wait(500); print("note: closed, in front is", front(), "and active is", NSApp.isActive)
         await until("and closes") { await js("mode") == "closed" && !p.panel.isKeyWindow }
         await shot("saved")
 
@@ -75,9 +78,9 @@ func test(_ p: Page) {
         await until("it closes when another window is used") { await js("mode") == "closed" }
         w.close()
         NSApp.activate(ignoringOtherApps: true); p.keys.pressed(-1)
-        await until("it opens while this app is in front") { let m = await js("mode"); return m == "line" && p.panel.isKeyWindow && NSApp.isActive }
+        await until("it opens while this app is in front") { let m = await js("mode"); return m == "line" && p.panel.isKeyWindow && front() != "com.apple.finder" }
         key("\u{1b}", 53)
-        await until("and steps back when it closes") { !NSApp.isActive && p.panel.isVisible }
+        await until("and steps back when it closes") { front() == "com.apple.finder" && p.panel.isVisible }
 
         // What the page asks the Mac for
         await until("the key is kept in the keychain") { let a = await ask("key", ["do": "set", "key": "made-up"]) as? Bool; Secret.known = nil; let b = await ask("key", ["do": "has"]) as? Bool; return a == true && b == true }

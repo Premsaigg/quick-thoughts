@@ -338,7 +338,7 @@ function draw(typing) {
   $('ln').hidden = mode === 'settings'; $('places').hidden = mode !== 'line';
   if (mode === 'line') {
     const on = words ? Math.max(0, place) : place, h = el('span', '', words ? '↩ Save' : '↓ more'); h.id = 'hint';
-    $('places').replaceChildren(...l.map((p, i) => { const b = button('pl ' + (p.cls || '') + (i === on ? ' on' : ''), undefined, () => choose(i)), k = el('kbd', '', '⌘' + (i + 1)); k.style.color = p.cls ? `var(--${p.cls})` : 'var(--a)'; b.setAttribute('aria-pressed', i === on); b.append(k, p.name); return b; }), h);
+    $('places').replaceChildren(...l.map((p, i) => { const b = button('pl ' + (p.cls || '') + (i === on ? ' on' : ''), undefined, () => choose(i)), k = el('kbd', '', '⌘' + (i + 1)); k.style.color = p.cls ? `color-mix(in srgb, var(--${p.cls}) var(--mix, 100%), var(--tx))` : 'var(--a)'; b.setAttribute('aria-pressed', i === on); b.append(k, p.name); return b; }), h);
   }
   const p = now(), of = card === 'projects' && /^(task|jot)$/.test(p.kind) && S.projects.find(x => x.id === sel); $('pill').hidden = mode !== 'board' || !words && place < 0 && !edit; $('pill').className = 'pl on ' + (edit ? 'c0' : p.cls || ''); $('pill').textContent = edit ? '↩ Save changes' : p.name + (of ? ' in ' + of.name : '');
   const bad = S.queue.filter(q => q.state === 'failed').length, m = $('msg'), t = S.message || (bad ? bad + ' not saved' : ''); m.hidden = !t || mode === 'line' && !bad; m.replaceChildren(t); if (bad) m.append(' ', button('', 'Show', () => { mode = 'board'; folder = 0; grow('capture'); }));

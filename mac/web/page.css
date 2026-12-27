@@ -1,10 +1,10 @@
-:root{color-scheme:light dark;--v:#eaf0ff;--g:#fff;--l:#d3ddf7;--s:#56618a;--a:#1f4fd8;--f:#dbe5ff;--tx:#101b3c;--top:#1f4fd8;--hot:#b3200c;--on:#fff;
+:root{color-scheme:light dark;--v:#eaf0ff;--g:#fff;--l:#d3ddf7;--s:#56618a;--a:#1f4fd8;--f:#dbe5ff;--tx:#101b3c;--mix:45%;--top:#1f4fd8;--hot:#b3200c;--on:#fff;
   --k:#0c1f55;--ks:#0c1f55cc;--kl:#0c1f5526;--kf:#0c1f551c;--c0:#d9d3ff;--c1:#bbb0f8;--c2:#c9dcff;--c3:#a3c1fb}
 [data-cover="1"]{--v:#e7f3ec;--l:#d2e3da;--s:#4a6659;--a:#1c6647;--f:#d5eadf;--tx:#0d2319;--top:#1c6647;--k:#052a18;--ks:#052a18cc;--kl:#052a1826;--kf:#052a181c;--c0:#bdeadb;--c1:#8bcfbd;--c2:#bde5ec;--c3:#8fc6d5}
 [data-cover="2"]{--v:#f5edf9;--l:#e3d6ea;--s:#6b5778;--a:#6a2f8f;--f:#ecdff3;--tx:#261033;--top:#6a2f8f;--k:#2a0f45;--ks:#2a0f45cc;--kl:#2a0f4526;--kf:#2a0f451c;--c0:#ddd0fc;--c1:#baa9f3;--c2:#cdd6fd;--c3:#a5b7f5}
 [data-cover="3"]{--v:#eceff5;--l:#d9dde6;--s:#565e74;--a:#2a3148;--f:#dfe4ee;--tx:#141b2e;--top:#2a3148;--k:#1b2033;--ks:#1b2033cc;--kl:#1b203326;--kf:#1b20331c;--c0:#ded7eb;--c1:#bab0d4;--c2:#d3d9ee;--c3:#abb5da}
 @media(prefers-color-scheme:dark){
-:root{--v:#0e1739;--g:#1b2650;--l:#33407a;--s:#a3aed6;--a:#9db5ff;--f:#ffffff1f;--tx:#eef1ff;--top:#000;--hot:#ff8d75;--on:#0e1739;--c0:#b9b2e9;--c1:#8b7fd0;--c2:#abc0e7;--c3:#7595d2}
+:root{--v:#0e1739;--g:#1b2650;--l:#33407a;--s:#a3aed6;--a:#9db5ff;--f:#ffffff1f;--tx:#eef1ff;--mix:100%;--top:#000;--hot:#ff8d75;--on:#0e1739;--c0:#b9b2e9;--c1:#8b7fd0;--c2:#abc0e7;--c3:#7595d2}
 [data-cover="1"]{--v:#0b2419;--g:#143a29;--l:#275842;--s:#93bda8;--a:#8fd3b0;--f:#ffffff1f;--tx:#eafaf1;--top:#000;--on:#0b2419;--c0:#a7cec1;--c1:#6ea495;--c2:#a6cad0;--c3:#709da9}
 [data-cover="2"]{--v:#210e2c;--g:#371f47;--l:#573770;--s:#bd9ecf;--a:#d3a6ee;--f:#ffffff1f;--tx:#f8effc;--top:#000;--on:#210e2c;--c0:#c0b1e4;--c1:#8e7cc9;--c2:#aeb9e5;--c3:#798bcb}
 [data-cover="3"]{--v:#141823;--g:#232938;--l:#3a4256;--s:#a2abc4;--a:#aebbdc;--f:#ffffff1f;--tx:#eef1f8;--top:#000;--on:#141823;--c0:#c3bcd0;--c1:#9289aa;--c2:#b8bed4;--c3:#848daf}}
