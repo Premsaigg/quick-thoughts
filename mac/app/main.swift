@@ -155,9 +155,10 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
     }
     /// The mouse on the shape, or gone from it. Outside the open shape, the window lets every click through.
     func mouse() {
+        if asking > 0 { return } // a question of macOS stands in front
         let slack = inside ? 8.0 : 2.0
         let on = NSRect(x: middle.x - seen.width / 2, y: middle.y - seen.height, width: seen.width, height: seen.height + 4).insetBy(dx: -slack, dy: -slack).contains(NSEvent.mouseLocation)
-        let through = asking > 0 ? panel.ignoresMouseEvents : open && !on
+        let through = open && !on
         if panel.ignoresMouseEvents != through || !solid { panel.ignoresMouseEvents = through; solid = true }
         if on != inside { inside = on; tell("hover(\(on))") }
         // Some moves are never reported, as when a menu is open.

@@ -77,10 +77,10 @@ function hover(on) {
 /** Not in the middle of a word, a recording, a change to an entry, or a field that is being filled in. */
 function leave() {
   if (over || mode === 'closed') return;
-  const at = document.activeElement, busy = listening || edit || Date.now() - wrote < 1500 || $('body').contains(at) && at.tagName === 'INPUT' && at.value;
+  const at = document.activeElement, busy = listening || edit || Date.now() - lastKey < 1500 || $('body').contains(at) && at.tagName === 'INPUT' && at.value;
   if (busy) leaving = setTimeout(leave, 400); else close();
 }
-let wrote = 0;
+let lastKey = 0;
 const grow = c => { card = c; openTask = ''; more.sure = false; if (c !== 'projects') sel = ''; draw(); };
 
 // ---- The strip beside the notch ----
@@ -362,7 +362,7 @@ function draw(typing) {
 }
 
 // ---- What the person and the Mac do ----
-line.oninput = () => { wrote = Date.now(); if (listening) heard = -1; typed(); };
+line.oninput = () => { lastKey = Date.now(); if (listening) heard = -1; typed(); };
 line.onkeydown = e => {
   if (e.isComposing || e.keyCode === 229) return;
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); }
