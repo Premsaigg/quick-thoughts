@@ -187,9 +187,10 @@ class Core {
    *  Older ones leave the file at the next save, but stay on this Mac, and an edit puts one back so that the add-on sees it. */
   async capture() {
     const s = this.s, wait = s.queue.filter(q => q.kind === 'capture').map(q => q.id), last = s.queue.filter(q => q.kind === 'capture').pop()?.type, { changed } = s;
-    if (!wait.length && !s.rewrite || !s.inbox) return true; // without a folder it waits for the person to choose one
+    // The file is there from the start, also without a note, so that the phone app can be pointed to it.
+    if (!wait.length && !s.rewrite && s.made === s.inbox || !s.inbox) return true; // without a folder it waits for the person to choose one
     s.entries = s.entries.slice(-2000);
-    const since = Date.now() - 90 * 864e5, day = iso(new Date(since)), text = s.entries.filter(e => e.created >= day || (e.edited || 0) >= since || wait.includes(e.id)).map(e => JSON.stringify(e) + '\n').join('') + (Object.keys(s.marks).length ? JSON.stringify({ ticks: s.marks }) + '\n' : '');
+    const since = Date.now() - 90 * 864e5, day = iso(new Date(since)), notes = s.entries.filter(e => e.created >= day || (e.edited || 0) >= since || wait.includes(e.id)).map(e => JSON.stringify(e) + '\n').join(''), text = notes + (notes && !Object.keys(s.marks).length ? '' : JSON.stringify({ ticks: s.marks }) + '\n');
     delete s.rewrite; delete s.changed; // an edit made during the write sets them again
     const why = await this.native('capture', { dir: s.inbox, name: s.file, text }).catch(() => 'failed');
     if (why) {
@@ -198,7 +199,7 @@ class Core {
       this.keep(); this.tell();
       return false;
     }
-    s.queue = s.queue.filter(q => !wait.includes(q.id));
+    s.queue = s.queue.filter(q => !wait.includes(q.id)); s.made = s.inbox;
     this.keep(); this.message = '';
     this.say(wait.length ? 'Saved as ' + this.nameOf(last) + '.' : changed ? 'Change saved.' : '');
     return true;

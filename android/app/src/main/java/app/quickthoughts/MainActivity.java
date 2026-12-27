@@ -192,7 +192,7 @@ public final class MainActivity extends Activity {
     for (Uri u : l) {
       String name = "";
       try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) { if (c != null && c.moveToFirst()) name = c.getString(0); } catch (RuntimeException e) { Log.w("QuickThoughts", e); }
-      if (name != null && !name.isEmpty() && !name.startsWith("Phone captures Mac")) { core.message = "Pick the file called Phone captures Mac. The Mac app writes it with its first note."; show(); return; }
+      if (name != null && !name.isEmpty() && !name.startsWith("Phone captures Mac")) { core.message = "Pick the file called Phone captures Mac. It is in the captures folder in Google Drive."; show(); return; }
     }
     try {
       for (Uri u : l) getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION);

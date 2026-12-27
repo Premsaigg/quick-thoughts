@@ -94,8 +94,13 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
   // a note waits for a folder, and a restart does not lose it
   await c.add({ kind: 'capture', type: 'journal', text: 'First\nline' }); await c.line; eq(c.s.queue.length, 1); c = await mk(); eq(c.s.queue[0].text, 'First\nline');
   folder = 'gone'; c.setInbox('/x'); await c.line; eq([c.s.queue.length, /Google Drive/.test(c.message)], [1, true]);
+  { // the file is there as soon as the folder is, without a note
+    const got = [], d = new Core(async (op, a) => op === 'load' ? '' : op === 'save' ? true : op === 'key' ? false : op === 'captures' ? [] : op === 'capture' ? (got.push(a), '') : null, () => {});
+    await d.start(); await d.asked; d.setInbox('/y'); await d.line; await d.refresh(); await d.line;
+    eq([got.length, got[0].dir, JSON.parse(got[0].text)], [1, '/y', { ticks: {} }]);
+  }
   folder = ''; c.sent(); await c.line; eq(c.s.queue.length, 0); { const e = JSON.parse(disk[FILE]); eq([e.type, e.text, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(e.created)], ['journal', 'First\nline', true]); c.edit(e.id, 'Better'); await c.line; eq(JSON.parse(disk[FILE]).text, 'Better'); assert(JSON.parse(disk[FILE]).edited); }
-  await c.look(); eq(c.recent().map(e => e.text + (e.from ? ' *' : '')), ['Better', 'From the phone *']); c.erase(c.s.entries[0].id); await c.line; eq(disk[FILE], '');
+  await c.look(); eq(c.recent().map(e => e.text + (e.from ? ' *' : '')), ['Better', 'From the phone *']); c.erase(c.s.entries[0].id); await c.line; eq(disk[FILE], '{"ticks":{}}\n');
   // the key, and the first reading
   eq(await c.setKey('bad'), 'Notion did not accept the key.'); eq(await c.setKey('good'), ''); await c.line; eq([c.view().db.tasks, c.view().db.projects, c.view().db.events, c.view().db.notes, c.s.tasks.map(t => t.name).join()], ['Tasks', 'Projects', 'Events', 'Notes', 'Call the bank']); assert(!disk.state.includes('good'));
   // offline, a task shows at once, can be ticked, and is made once when the net is back
