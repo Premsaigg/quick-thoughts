@@ -361,7 +361,8 @@ function draw(typing) {
   if (!o) { strip(); return; }
   const l = places(), words = !!line.value.trim(), w = Math.min(mode === 'line' ? 620 + 90 * Math.max(0, l.length - 6) : 880, screen.w - 60);
   $('open').style.width = w + 'px'; $('gear').setAttribute('aria-pressed', mode === 'settings');
-  $('ln').hidden = $('mic').hidden = mode === 'settings';
+  $('tabs').replaceChildren(...TABS.map(k => { const on = mode === 'board' && card === k, b = button('', undefined, () => tab(on ? '' : k)); b.append(el('span', '', cards[k].name)); b.setAttribute('aria-pressed', on); return b; }));
+  $('ln').hidden = mode === 'settings';
   // On the board a short text stands beside the notch; a longer one gets a line of its own.
   $('open').classList.toggle('side', mode === 'board');
   if (mode === 'board' && (line.value.includes('\n') || line.scrollHeight > 30)) $('open').classList.remove('side');
@@ -395,6 +396,9 @@ line.onkeydown = e => {
 };
 addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); escape(); } else if (e.metaKey && /^[1-9]$/.test(e.key)) { e.preventDefault(); choose(e.key - 1); } });
 $('gear').innerHTML = ICON.gear; $('gear').onclick = () => { if (mode === 'settings') { more.done = true; mode = 'board'; page = ''; draw(true); line.focus(); } else { gearOpen(); } };
+// The phone's three pages stand left of the notch. A second click goes back to the board.
+const TABS = ['capture', 'today', 'projects'];
+function tab(k) { if (mode === 'settings') more.done = true; mode = 'board'; page = ''; more.pick = ''; grow(k); line.focus(); }
 function gearOpen() { if (mode === 'closed') open('settings'); mode = 'settings'; page = ''; more.pick = ''; draw(); native('login', {}).then(on => { more.login = on; draw(); }); }
 $('mic').innerHTML = ICON.mic; $('mic').onclick = () => listening ? hush() : speak();
 $('pill').onclick = () => { if (edit) save(); else step(1); line.focus(); };
