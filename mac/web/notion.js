@@ -1,0 +1,503 @@
+// What the Mac app does in Notion, and how it reads a day. The same rules as the Android app's Schema, Notion, Day and Brief.
+// Days are strings such as 2026-12-24, in this Mac's time zone. No page and no window in here, so Node can test it.
+'use strict';
+(() => {
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const noon = day => new Date(day + 'T12:00:00');
+const plus = (day, n) => { const d = noon(day); d.setDate(d.getDate() + n); return iso(d); };
+const clock = d => (d.getHours() % 12 || 12) + ':' + pad(d.getMinutes()) + (d.getHours() < 12 ? ' am' : ' pm');
+/** The local day of a due date, or ''. */
+const dayOf = at => { if (!at) return ''; if (at.length <= 10) return at; const d = new Date(at); return isNaN(d) ? '' : iso(d); };
+const timeOf = at => { if (!at || at.length <= 10) return null; const d = new Date(at); return isNaN(d) ? null : d; };
+const plain = rich => (rich || []).map(r => r.plain_text || '').join('');
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** Finds out what a Notion database calls its status, due date, priority, project and parent task, or an event's date and sign-up deadline. */
+const Schema = (() => {
+  const CLOSED = /\b(done|completed?|finished|closed|shipped|dropped|cancell?ed|archived?)\b/i, RESTING = /paused?|on hold|someday|dropped|cancell?ed|archived?/i,
+    DOING = /progress|doing|active|started/i, IDEA = /^\W*ideas?\W*$/i, GONE = /dropped|cancell?ed|archived?|rejected/i,
+    MAYBE = /\b(interested|maybe|ideas?|wish ?list|tentative|consider(ing)?|to consider)\b/i, DEADLINE = /register|registration|rsvp|sign.?up|deadline|closes|\bdue\b|\bby\b/i;
+  const same = (a, b) => !!a && a.replace(/-/g, '') === (b || '').replace(/-/g, '');
+
+  /** Keeps what matters of one data source, as Notion's search returns it: {id, name, props: [{name, type, options, first, to}]}. */
+  function base(ds) {
+    const props = [];
+    for (const [name, p] of Object.entries(ds.properties)) {
+      const c = p[p.type] || {}, k = { name, type: p.type };
+      if (p.type === 'relation') k.to = c.data_source_id || '';
+      else if (p.type === 'select' || p.type === 'status') {
+        const group = {}, groups = c.groups || []; // to-do, in progress, complete, in this order; they can be renamed
+        groups.forEach((g, i) => (g.option_ids || []).forEach(id => { group[id] = i === 0 ? 'todo' : i === groups.length - 1 ? 'closed' : 'doing'; }));
+        k.options = (c.options || []).map(x => ({ name: x.name, group: group[x.id] || (/^\W*not /i.test(x.name) ? 'todo' : CLOSED.test(x.name) ? 'closed' : DOING.test(x.name) ? 'doing' : 'todo') }));
+        if (c.default_option) k.first = c.default_option;
+      } else if (!['title', 'date', 'checkbox', 'number'].includes(p.type)) continue;
+      props.push(k);
+    }
+    return { id: ds.id, name: plain(ds.title).trim() || 'Untitled', props };
+  }
+
+  /** The properties that can play a part, the likeliest first. */
+  function fit(b, part) {
+    const score = p => {
+      const t = p.type, n = p.name;
+      switch (part) {
+        case 'title': return t === 'title' ? 9 : 0;
+        case 'status': return t === 'status' ? 9 : t === 'select' && /status|state|stage/i.test(n) && p.options.some(x => x.group === 'closed') ? 8 : t === 'checkbox' ? /done|complete|finished/i.test(n) ? 7 : 1 : 0;
+        case 'due': return t !== 'date' ? 0 : /due|deadline/i.test(n) ? 9 : /\b(do|when|date|day)\b/i.test(n) ? 5 : 1;
+        case 'date': return t !== 'date' || DEADLINE.test(n) ? 0 : /\b(event )?(date|when|day)\b/i.test(n) ? 9 : 5;
+        case 'by': return t === 'date' && DEADLINE.test(n) ? 9 : 0;
+        case 'minutes': return t === 'number' && /\b(focus|minutes?|mins?)\b/i.test(n) && !/estimat|\best\b|plan/i.test(n) ? 9 : 0;
+        case 'priority': return (t === 'select' || t === 'status') && /priority|importance|urgency/i.test(n) ? 9 : 0;
+        case 'parent': return t === 'relation' && same(p.to, b.id) && /parent/i.test(n) ? 9 : 0;
+        default: return 0;
+      }
+    };
+    return b.props.map(p => [score(p), p]).filter(x => x[0]).sort((x, y) => y[0] - x[0]).map(x => x[1]);
+  }
+  const forTasks = b => fit(b, 'status').length > 0, forEvents = b => fit(b, 'date').length > 0;
+  const chosen = (b, part, pick) => { const l = fit(b, part); return l.find(p => p.name === pick) || l[0]; };
+
+  /** What the Notion code needs: the name of each property, and which statuses mean open, in progress and closed. */
+  function use(b, projects, picks) {
+    const st = chosen(b, 'status', picks.status), group = g => (st?.options || []).filter(x => x.group === g).map(x => x.name);
+    let closed = group('closed'), todo = group('todo'), done = closed.find(n => /done|complete|finished|attended|went/i.test(n)) || closed[0] || '';
+    // An idea is not a project yet, so a new project never starts as one.
+    let first = st?.first || todo.find(n => !IDEA.test(n)) || todo[0] || '';
+    if (st?.type === 'checkbox') { done = 'Done'; first = 'Not started'; closed = [done]; }
+    const rel = b.props.filter(p => p.type === 'relation' && same(p.to, projects)), pr = chosen(b, 'priority'), name = p => p?.name || '';
+    return { id: b.id, name: b.name, title: name(chosen(b, 'title')), status: name(st), kind: st?.type || '', closed, doing: group('doing'), order: (st?.options || []).map(x => x.name), done, first,
+      due: name(chosen(b, 'due', picks.due)), priority: name(pr), priorityKind: pr?.type || '', project: name(rel.filter(p => /project/i.test(p.name)).pop() || rel[0]), parent: name(chosen(b, 'parent')), minutes: name(chosen(b, 'minutes')),
+      date: name(chosen(b, 'date')), by: name(chosen(b, 'by')), stages: stages(st, done, first) };
+  }
+  /** The four stages of a project, an idea before them, and dropped, each with the status that the database has for it. One without a status is left out. */
+  function stages(st, done, first) {
+    const to = {};
+    if (!st) return to;
+    if (st.type === 'checkbox') return { active: first, finished: done };
+    for (const { name: n, group: g } of st.options) {
+      const k = g === 'closed' ? GONE.test(n) ? 'dropped' : '' : IDEA.test(n) ? 'idea' : /paused?|on hold/i.test(n) ? 'paused' : RESTING.test(n) ? '' : g === 'doing' ? 'active' : 'planned';
+      if (k && (!to[k] || k === 'planned' && n === first)) to[k] = n;
+    }
+    if (done) to.finished = done;
+    return to;
+  }
+  /** Which of the four, or idea, a status belongs to. */
+  const stage = (u, s) => (u.closed || []).includes(s) ? 'finished' : IDEA.test(s) ? 'idea' : RESTING.test(s) ? 'paused' : (u.doing || []).includes(s) || u.kind === 'checkbox' ? 'active' : 'planned';
+  /** What a status says of an event: done, skip, maybe (not decided yet) or open. */
+  const event = (u, s) => !s ? 'open' : s === u.done ? 'done' : (u.closed || []).includes(s) ? 'skip' : MAYBE.test(s) ? 'maybe' : 'open';
+  /** A paused or finished project is folded away. */
+  const old = (u, s) => (u.closed || []).includes(s) || RESTING.test(s);
+
+  /** The database that is plainly meant for tasks, projects or events, or '' if a person has to say. */
+  function guess(bases, what) {
+    const words = { tasks: [/^\W*(my |all )?(tasks?|to-?dos?|to do( list)?)\W*$/i, /\btasks?\b|to-?do/i], events: [/^\W*(my |all )?events?\W*$/i, /\bevents?\b/i], projects: [/^\W*(my |all )?projects?\W*$/i, /\bprojects?\b/i] }[what];
+    const fits = b => what === 'tasks' ? forTasks(b) : what !== 'events' || forEvents(b);
+    for (const w of words) { const l = bases.filter(b => fits(b) && w.test(b.name)); if (l.length === 1) return l[0].id; if (l.length) return ''; }
+    return '';
+  }
+  /** 0 is high. Unknown words stand between medium and low. */
+  const rank = (p = '') => /urgent|immediate|critical|asap|highest|\bp0\b/i.test(p) ? -1 : /lowest|low|minor|\bp[3-9]\b/i.test(p) ? 3 : /high|\bp1\b/i.test(p) ? 0 : /medium|normal|\bp2\b/i.test(p) ? 1 : 2;
+  return { base, fit, forTasks, forEvents, use, stage, event, old, guess, rank };
+})();
+
+/** Notion said no. Trying again without a change will not help, unless later is set. */
+class Refused extends Error { constructor(status, why) { super(why); this.status = status; this.later = status === 409 || status === 429 || status >= 500; } }
+
+class Notion {
+  /** send(method, path, body) answers {status, body}, and throws without a connection. tasks, projects and events are as Schema.use returns them, or empty. */
+  constructor(send, tasks, projects, events, pause = 1200) { Object.assign(this, { send, tasks_: tasks, projects_: projects, events_: events, pause }); }
+
+  async call(method, path, body) {
+    const r = await this.send(method, path, body === undefined ? null : JSON.stringify(body)), s = r.status;
+    if (s >= 200 && s < 300) return JSON.parse(r.body);
+    throw new Refused(s, s === 401 ? 'Notion did not accept the key.' : s === 403 ? 'The Notion key may not do this. Check its permissions in Notion.' : s === 404 ? "Notion can't find this page. Check that the key has access to it."
+      : s === 429 ? 'Notion is busy.' : s >= 500 ? 'Notion is not answering.' : 'Notion refused this.');
+  }
+
+  /** Every database that the key can open, as Schema keeps it. */
+  async bases() {
+    const out = [], q = { filter: { property: 'object', value: 'data_source' }, page_size: 100 };
+    for (;;) {
+      const r = await this.call('POST', 'search', q);
+      for (const x of r.results) if (!x.in_trash && x.title) out.push(Schema.base(x));
+      if (!r.has_more || out.length >= 400) return out;
+      q.start_cursor = r.next_cursor;
+    }
+  }
+  async query(source, filter, sorts, max) {
+    const all = [], q = { page_size: Math.min(100, max) };
+    if (filter) q.filter = filter;
+    if (sorts) q.sorts = sorts;
+    for (;;) {
+      const r = await this.call('POST', 'data_sources/' + source + '/query', q);
+      all.push(...r.results);
+      if (!r.has_more || all.length >= max) return all;
+      q.start_cursor = r.next_cursor;
+    }
+  }
+
+  /** Every open task: {id, name, due, status, doing, priority, projects, parent, minutes, edited}. due keeps the time if it has one. */
+  async tasks() {
+    const u = this.tasks_, open = u.kind === 'checkbox' ? [{ property: u.status, checkbox: { equals: false } }] : u.closed.map(c => ({ property: u.status, [u.kind]: { does_not_equal: c } }));
+    return (await this.query(u.id, open.length ? { and: open } : null, u.due ? [{ property: u.due, direction: 'ascending' }] : null, 500)).map(p => this.task(p));
+  }
+  task(page) {
+    const u = this.tasks_, st = state(page, u);
+    return { id: page.id, name: titled(page, u) || 'Untitled', due: value(page, u.due).date?.start || '', status: st, doing: u.doing.includes(st), priority: value(page, u.priority)[u.priorityKind]?.name || '',
+      projects: links(page, u.project), parent: links(page, u.parent)[0] || '', minutes: value(page, u.minutes).number || 0, edited: page.last_edited_time || '' };
+  }
+  /** Every project: {id, name, status, stage, old, order, edited}. */
+  async projects() {
+    const u = this.projects_, out = [];
+    for (const x of await this.query(u.id, null, null, 500)) { const name = titled(x, u); if (name) out.push(Notion.project(u, { id: x.id, name, edited: x.last_edited_time || '' }, state(x, u))); }
+    return out;
+  }
+  /** Gives a project its status, and what follows from it: stage, old (folded away) and order. */
+  static project(u, p, status) {
+    const old = Schema.old(u, status), at = Math.max(0, (u.order || []).indexOf(status)), stage = Schema.stage(u, status);
+    return Object.assign(p, { status, old, stage, order: old ? 10 + at : stage === 'active' ? 0 : 1 });
+  }
+  /** When a task of each project was last finished, from the latest hundred: {project: time}. closed: the tasks among them that changed today. */
+  async finished() {
+    const u = this.tasks_, to = {}, today = iso(new Date());
+    this.closed = [];
+    if (!u.closed.length) return to;
+    const any = u.kind === 'checkbox' ? [{ property: u.status, checkbox: { equals: true } }] : u.closed.map(c => ({ property: u.status, [u.kind]: { equals: c } }));
+    for (const p of await this.query(u.id, { or: any }, [{ timestamp: 'last_edited_time', direction: 'descending' }], 100)) {
+      if (dayOf(p.last_edited_time) === today) this.closed.push(p.id);
+      for (const id of links(p, u.project)) to[id] ??= p.last_edited_time || '';
+    }
+    return to;
+  }
+  /** Events of the coming weeks, those still running, and those whose sign-up is still open: {id, name, start, end, status, state, by}. */
+  async events(today) {
+    const u = this.events_, on = (property, k, day) => ({ property, date: { [k]: day } });
+    // Notion compares the first day of an event, so one that began up to a month ago is asked for too.
+    const soon = { and: [on(u.date, 'on_or_after', plus(today, -31)), on(u.date, 'on_or_before', plus(today, 90))] };
+    return (await this.query(u.id, u.by ? { or: [soon, on(u.by, 'on_or_after', today)] } : soon, [{ property: u.date, direction: 'ascending' }], 300)).map(p => {
+      const d = value(p, u.date).date, is = u.kind ? state(p, u) : '';
+      return { id: p.id, name: titled(p, u) || 'Untitled', start: d?.start || '', end: d?.end || '', status: is, state: Schema.event(u, is), by: value(p, u.by).date?.start || '' };
+    });
+  }
+
+  /** What Notion finds for query, of which pages with this word in their name count. Entries of a database are left out. */
+  async pages(query, word) {
+    const x = (await this.call('POST', 'search', { query, filter: { property: 'object', value: 'page' }, page_size: 50 })).results;
+    return x.filter(p => !p.in_trash && named(p).toLowerCase().includes(word) && !p.parent?.data_source_id).slice(0, 20).map(p => ({ id: p.id, name: named(p) }));
+  }
+  /** The page behind a pasted link: {id, name}. Notion's search lists a page only some time after the key got access to it; this finds it at once. */
+  async page(link) {
+    const id = idIn(link.trim().toLowerCase());
+    if (!id) throw new Refused(0, 'This is not a link to a Notion page.');
+    const p = await this.call('GET', 'pages/' + id);
+    return { id: p.id, name: named(p) || 'Untitled' };
+  }
+  /** The text of a brief: {day, paras: [[{t, id}]]}. A run has an id if it links to a page. The first line can be the day, as 2026-12-26; else it is the day of the last change. */
+  async brief(page) {
+    const paras = [];
+    let day = '', edited = '';
+    for (const b of await this.children(page)) {
+      const rich = b[b.type]?.rich_text, all = plain(rich).trim();
+      if (!all || paras.length >= 12) continue;
+      if ((b.last_edited_time || '') > edited) edited = b.last_edited_time;
+      if (!paras.length && !day && /^\d{4}-\d\d-\d\d$/.test(all)) { day = all; continue; }
+      paras.push(rich.map(r => { const run = { t: r.plain_text || '' }, id = to(r); if (id) run.id = id; else if (r.annotations?.bold) run.named = true; return run; })); // bold: the name of something without a page
+    }
+    return { day: day || (edited ? iso(new Date(edited)) : ''), paras };
+  }
+
+  // ---- General notes: one page, a heading for each day with the newest on top, and a line for each note ----
+
+  /** The latest notes: {day, type, time, text, to}. type is empty until the note is sorted; to is the page of what it became. */
+  async jots(page, today) {
+    const out = [];
+    let day = '';
+    for (const b of await this.children(page, 300)) {
+      const d = headingDay(b, today);
+      if (d) { day = d; continue; }
+      const rich = (b.type || '').startsWith('heading_') ? null : b[b.type]?.rich_text;
+      if (!plain(rich).trim()) continue;
+      // The link at the end is what the note became. Its name is not part of the note.
+      let end = rich.length;
+      while (end > 0 && !(rich[end - 1].plain_text || '').trim()) end--;
+      let id = end > 1 ? to(rich[end - 1]) : '', all = plain(rich.slice(0, end)).trim();
+      const before = all.slice(0, Math.max(0, all.length - (rich[end - 1].plain_text || '').trim().length)).trim();
+      if (id && before.endsWith('→')) all = before.slice(0, -1).trim(); else id = '';
+      const m = all.match(/^(?:([^·]{1,40}) · )?(\d{1,2}:\d\d [ap]m)(?: ·)? ([\s\S]*)$/);
+      out.push({ day, type: m?.[1]?.trim() || '', time: m ? m[2] : '', text: m ? m[3].trim() : all, to: id });
+    }
+    return out;
+  }
+  /** Adds a note under the heading of its day. A new day gets its heading above the older ones. */
+  async addJot(page, day, time, words, again) {
+    const all = await this.children(page), line = item([{ type: 'text', text: { content: time }, annotations: { color: 'gray' } }, ...text(' ' + words)]);
+    let above = '';
+    for (let i = 0; i < all.length; i++) {
+      const d = headingDay(all[i], day);
+      if (!d || d > day) { above = all[i].id; continue; }
+      if (d < day) break;
+      if (again) for (let k = i + 1; k < all.length && !headingDay(all[k], day); k++) if (wordsOf(all[k]).endsWith(time + ' ' + words)) return;
+      return this.put(page, [line], all[i].id);
+    }
+    const n = noon(day);
+    return this.put(page, [{ type: 'heading_3', heading_3: { rich_text: text(`${DAYS[n.getDay()]}, ${n.getDate()} ${MONTHS[n.getMonth()]} ${n.getFullYear()}`) } }, line], above);
+  }
+  /** Puts blocks after another one, or at the top. */
+  put(page, children, after) { return this.call('PATCH', 'blocks/' + page + '/children', { children, position: after ? { type: 'after_block', after_block: { id: after } } : { type: 'start' } }); }
+
+  set(id, name, v) { return this.call('PATCH', 'pages/' + id, { properties: { [name]: v } }); }
+  setStatus(id, to) { return this.set(id, this.tasks_.status, status(this.tasks_, to)); }
+  setStage(id, to) { return this.set(id, this.projects_.status, status(this.projects_, to)); }
+  setEvent(id, to) { return this.set(id, this.events_.status, status(this.events_, to)); }
+  setDue(id, day) { return this.set(id, this.tasks_.due, { date: day ? { start: day } : null }); }
+
+  /** The minutes that a task has so far. */
+  async minutes(id) { return value(await this.call('GET', 'pages/' + id), this.tasks_.minutes).number || 0; }
+  setMinutes(id, n) { return this.set(id, this.tasks_.minutes, { number: n }); }
+  /** Gives the tasks database a field for focus time. */
+  addMinutes() { return this.call('PATCH', 'data_sources/' + this.tasks_.id, { properties: { Minutes: { type: 'number', number: { format: 'number' } } } }); }
+
+  /** Makes a task. After a lost connection (again), it first looks for the one it may have made. */
+  async newTask(name, day, project, parent, at, again) {
+    const u = this.tasks_;
+    if (again) { const was = await this.find(u, name, at); if (was) return was; }
+    const p = { [u.title]: { title: text(name) } };
+    if (u.first) p[u.status] = status(u, u.first);
+    if (day && u.due) p[u.due] = { date: { start: day } };
+    if (project && u.project) p[u.project] = { relation: [{ id: project }] };
+    if (parent && u.parent) p[u.parent] = { relation: [{ id: parent }] };
+    return (await this.call('POST', 'pages', { parent: { type: 'data_source_id', data_source_id: u.id }, properties: p })).id;
+  }
+  /** Makes a project, from the database's own template if it has one. st: '' for the usual first one. */
+  async newProject(name, st, at, again, zone) {
+    const u = this.projects_, first = st || u.first;
+    if (again) { const was = await this.find(u, name, at); if (was) { if (st) await this.setStage(was, st); return was; } }
+    const p = { [u.title]: { title: text(name) } }, body = { parent: { type: 'data_source_id', data_source_id: u.id }, properties: p };
+    if (first) p[u.status] = status(u, first);
+    const template = ((await this.call('GET', 'data_sources/' + u.id + '/templates')).templates || []).some(t => t.is_default);
+    if (template) body.template = { type: 'default', timezone: zone };
+    const made = (await this.call('POST', 'pages', body)).id;
+    // The template comes a moment later and can bring its own status, so another one is set again after it.
+    if (template && st) { for (let k = 0; k < 5 && !(await this.children(made, 1)).length; k++) await this.wait(); await this.setStage(made, st); }
+    return made;
+  }
+  wait() { return new Promise(r => setTimeout(r, this.pause)); }
+  async find(u, name, at) {
+    // Notion rounds created times down to the minute.
+    const since = new Date(at - 120000).toISOString();
+    return (await this.query(u.id, { and: [{ property: u.title, title: { equals: name } }, { timestamp: 'created_time', created_time: { on_or_after: since } }] }, null, 1))[0]?.id;
+  }
+
+  async children(id, max = 1000) {
+    const all = [];
+    for (let next = ''; ;) {
+      const r = await this.call('GET', 'blocks/' + id + '/children?page_size=100' + (next && '&start_cursor=' + next));
+      all.push(...r.results);
+      if (!r.has_more || all.length >= max) return all;
+      next = r.next_cursor;
+    }
+  }
+  /** The place for notes in a project: the Thoughts or Notes heading, its parent, and what stands under it. */
+  async spot(page) {
+    const read = {}, look = async (parent, depth, heading) => {
+      const all = read[parent] ??= await this.children(parent), i = all.findIndex(b => (b.type || '').startsWith('heading_') && heading.test(wordsOf(b)));
+      if (i >= 0) { let end = i + 1; while (end < all.length && !(all[end].type || '').startsWith('heading_')) end++; return { parent, heading: all[i].id, under: all.slice(i + 1, end) }; }
+      if (depth < 3) for (const b of all) if ((b.type || '').startsWith('column')) { const s = await look(b.id, depth + 1, heading); if (s) return s; }
+      return null;
+    };
+    return await look(page, 0, /\bThoughts?\b/i) || await look(page, 0, /^\W*Notes?\W*$/i) || await look(page, 0, /\bNotes?\b/i);
+  }
+  /** Adds a note under the project's Notes or Thoughts heading, newest first. A page without one gets it at its end. */
+  async addNote(project, when, words, fresh, again) {
+    let s = await this.spot(project);
+    // A new page gets its template a moment after it is made.
+    for (let k = 0; fresh && !s && k < 5; k++) { await this.wait(); s = await this.spot(project); }
+    if (again && s?.under.some(b => wordsOf(b) === when + ' ' + words)) return;
+    const line = item([...text(when).map(t => ({ ...t, annotations: { bold: true } })), ...text(' ' + words)]);
+    if (s) await this.put(s.parent, [line], s.heading);
+    else await this.call('PATCH', 'blocks/' + project + '/children', { children: [{ type: 'heading_2', heading_2: { rich_text: text('Notes') } }, line] });
+  }
+  /** The latest notes of a project, as plain words. */
+  async notes(project) {
+    const out = [], s = await this.spot(project);
+    for (const b of s?.under || []) {
+      const rich = b[b.type]?.rich_text, all = plain(rich).trim();
+      if (!all || out.length >= 10) continue;
+      const when = rich[0].annotations?.bold && /^\d{1,2} \w{3} \d{4}, /.test(rich[0].plain_text) ? rich[0].plain_text.trim() : '';
+      out.push({ when, text: all.slice(when.length).trim() });
+    }
+    return out;
+  }
+}
+const value = (page, name) => name && page.properties[name] || {};
+const titled = (page, u) => plain(value(page, u.title).title).trim();
+const state = (page, u) => u.kind === 'checkbox' ? value(page, u.status).checkbox ? 'Done' : 'Not started' : value(page, u.status)[u.kind]?.name || '';
+const links = (page, name) => (value(page, name).relation || []).map(r => r.id);
+const status = (u, to) => u.kind === 'checkbox' ? { checkbox: to === u.done } : { [u.kind]: { name: to } };
+const named = page => plain(Object.values(page.properties || {}).find(p => p?.type === 'title')?.title).trim();
+const wordsOf = block => plain(block[block.type]?.rich_text);
+const item = rich_text => ({ type: 'bulleted_list_item', bulleted_list_item: { rich_text } });
+/** Rich text in pieces of 1900 characters, since Notion takes 2000 at most. */
+function text(s) {
+  const out = [];
+  for (let i = 0; i < s.length;) { let end = Math.min(s.length, i + 1900); if (end < s.length && /[\uD800-\uDBFF]/.test(s[end - 1])) end--; out.push({ type: 'text', text: { content: s.slice(i, end) } }); i = end; }
+  return out;
+}
+const idIn = link => { const m = (link || '').match(/([0-9a-f]{8})-?([0-9a-f]{4})-?([0-9a-f]{4})-?([0-9a-f]{4})-?([0-9a-f]{12})(?:$|[?#])/); return m ? m.slice(1, 6).join('-') : ''; };
+/** The page that a piece of text links to, or ''. */
+const to = run => run.mention?.page?.id || idIn(run.href);
+/** The day that a heading names, or ''. Without a year it is the last such day. */
+function headingDay(block, today) {
+  const m = (block.type || '').startsWith('heading_') && wordsOf(block).trim().match(/\b(\d{1,2}) (\p{L}+)(?: (\d{4}))?\s*$/u), month = m ? MONTHS.findIndex(n => n.toLowerCase() === m[2].toLowerCase()) : -1;
+  if (month < 0) return '';
+  const at = y => { const d = new Date(y, month, +m[1], 12); return d.getMonth() === month ? iso(d) : ''; }, y = +(m[3] || today.slice(0, 4)), d = at(y);
+  return !m[3] && d > today ? at(y - 1) : d;
+}
+
+/** Decides what the Today card shows. */
+const Day = {
+  AHEAD: 14, WHOLE: 'All day',
+  /** Tasks due today by priority, then ones in progress without a day. Ticked ones stay for the day, at the end. */
+  tasks(all, today) {
+    const by = (a, b) => Schema.rank(a.priority) - Schema.rank(b.priority), open = all.filter(t => !t.doneOn);
+    return [...open.filter(t => dayOf(t.due) === today).sort(by), ...open.filter(t => !dayOf(t.due) && t.doing).sort(by), ...all.filter(t => t.doneOn === today)];
+  },
+  late: (t, today) => !t.doneOn && !!dayOf(t.due) && dayOf(t.due) < today,
+
+  /**
+   * What stands under Events: {id, name, day, time, at, last, done, join}, from today to two weeks ahead, in order.
+   * notion: as Notion.events gives them. mac: {event, name, begin, end, allDay, join}. ticks: {"id/day": …}, what the person ticked.
+   * An event of several days stands there once, on the day that comes next, and each of its days is ticked by itself.
+   */
+  events(notion, mac, ticks, today) {
+    const by = new Map(), seen = new Set(), same = r => r.name.trim().toLowerCase() + '/' + r.day;
+    const row = (id, name, first, end, from, over) => {
+      const last = !end || end < first ? first : end, day = first < today ? today : first;
+      if (last < today || day > plus(today, Day.AHEAD)) return null;
+      const ticked = id + '/' + day in ticks, timed = from && first === last;
+      if (over && !ticked && !(day === today && last === today)) return null;
+      return { id, name, day, time: timed ? clock(from) : Day.WHOLE, at: timed ? +from : +new Date(day + 'T00:00:00'), last: day === last, done: over || ticked };
+    };
+    for (const e of notion) {
+      const first = dayOf(e.start), end = timeOf(e.end);
+      if (!first || e.state === 'maybe' || e.state === 'skip') continue;
+      const r = row(e.id, e.name, first, end ? iso(new Date(end - 1000)) : dayOf(e.end), timeOf(e.start), e.state === 'done');
+      if (r) by.set(same(r), r);
+    }
+    for (const e of mac) {
+      const from = new Date(e.begin), r = row('cal-' + e.event, e.name, iso(from), iso(new Date(Math.max(e.begin, e.end - 1))), e.allDay ? null : from, false);
+      if (!r || seen.has(r.id)) continue; // one that repeats stands there for its next day only
+      seen.add(r.id);
+      if (e.join) r.join = e.join;
+      const twin = by.get(same(r));
+      if (!twin) { by.set(same(r), r); continue; }
+      // Notion's one stays, and takes over what it has not.
+      if (twin.id.startsWith('cal-')) continue;
+      if (e.join) twin.join = e.join;
+      if (twin.time === Day.WHOLE && !e.allDay) { twin.time = r.time; twin.at = r.at; }
+    }
+    return [...by.values()].sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.at - b.at || (a.name < b.name ? -1 : 1));
+  },
+  /** Events whose sign-up closes on one of these days, and that the person has not signed up for. */
+  closing: (notion, from, till) => notion.filter(e => { const by = dayOf(e.by); return by && by >= from && by <= till && (e.state === 'maybe' || !e.status); }).sort((a, b) => a.by < b.by ? -1 : 1),
+
+  /** Why an active project needs a look: it has no next task, or nothing happened for three weeks. '' if it does not. */
+  look(project, tasks, linked, finished, now) {
+    if (project.stage !== 'active') return '';
+    let moved = project.edited || '', next = false;
+    if ((finished[project.id] || '') > moved) moved = finished[project.id];
+    for (const t of tasks) {
+      if (!(t.projects || []).includes(project.id)) continue;
+      if (t.doneOn) { moved = now.toISOString(); continue; } // finished today
+      next = true;
+      if (t.id.startsWith('new-')) return ''; // just added
+      if ((t.edited || '') > moved) moved = t.edited;
+    }
+    if (linked && !next) return 'No next task';
+    const weeks = moved ? Math.floor((now - new Date(moved)) / 6048e5) : 0;
+    return weeks >= 3 ? 'Quiet for ' + weeks + ' weeks' : '';
+  },
+};
+
+/** The day in a few sentences, for when no brief was written in Notion: paragraphs of runs, {t: words, id: what they name}. */
+const Brief = {
+  write(tasks, events, notion, projects, today) {
+    const paras = []; let para = [];
+    const run = (t, id) => { if (t) para.push(id ? { t, id } : { t }); }, end = () => { if (para.length) paras.push(para); para = []; }, next = () => { if (para.length) run(' '); };
+    const joint = (i, n) => i === 0 ? '' : i === n - 1 ? ' and ' : ', ', count = n => ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] || '' + n, stop = name => /[.!?…]$/.test(name) ? '' : '.';
+    const when = d => d === today ? 'today' : d === plus(today, 1) ? 'tomorrow' : 'on ' + DAYS[noon(d).getDay()];
+    const names = (l, more = () => '') => l.forEach((x, i) => { run(joint(i, l.length)); run(x.name, x.id); run(more(x)); });
+    const due = Day.tasks(tasks, today).filter(t => dayOf(t.due) === today).sort((a, b) => Schema.rank(a.priority) - Schema.rank(b.priority)), late = tasks.filter(t => Day.late(t, today));
+    const here = events.filter(e => e.day === today), whole = here.filter(e => e.time === Day.WHOLE), timed = here.filter(e => e.time !== Day.WHOLE), n = due.length;
+
+    // What to do first.
+    if (!n) run(!here.length && !late.length ? 'A clear day. Nothing is due.' : 'Nothing is due today.');
+    else { const l = due.slice(0, 3); run(n === 1 ? 'One thing matters today: ' : n <= 3 ? count(n) + ' things matter today: ' : count(n) + ' things are due today. Start with '); names(l); run(stop(l[l.length - 1].name)); }
+    end();
+    // How the day runs.
+    if (whole.length) { run('All day: '); names(whole); run(stop(whole[whole.length - 1].name)); }
+    if (timed.length) { next(); run(n || whole.length ? 'You also have ' : 'You have '); names(timed, e => ' at ' + e.time.replace(':00', '')); run('.'); }
+    if (late.length === 1) { next(); run(late[0].name, late[0].id); run(' is overdue.'); }
+    else if (late.length) { next(); run(count(late.length) + ' tasks are overdue', 'overdue'); run('.'); }
+    end();
+    // What to plan for.
+    const near = events.filter(e => e.day > today && e.day <= plus(today, 3)).slice(0, 2);
+    if (near.length) { run('Coming up: '); names(near, e => ' ' + when(e.day)); run('.'); }
+    const closing = Day.closing(notion, today, plus(today, 6));
+    for (const e of closing.slice(0, 2)) { next(); run('Sign-up for '); run(e.name, e.id); run(' closes ' + when(dayOf(e.by)) + '.'); }
+    const p = closing.length < 2 && projects.find(p => p.look === 'No next task');
+    if (p) { next(); run(p.name, p.id); run(' has no next task.'); }
+    end();
+    return paras;
+  },
+  words: para => para.map(r => r.t).join('').trim(),
+  /** For a notification: the first sentence, and what comes after it. */
+  opening(paras) {
+    if (!paras.length) return ['', ''];
+    const first = Brief.words(paras[0]), then = paras[1] ? Brief.words(paras[1]) : '', m = first.match(/(?<=[\p{L}\p{N}\p{Pe}\p{Pf}]{3}[.!?])\s+(?=[\p{Lu}\p{N}])/u);
+    return m ? [first.slice(0, m.index), first.slice(m.index + m[0].length) + (then && ' ' + then)] : [first, then];
+  },
+};
+
+/**
+ * A day and a time at the start or the end of a task's words: "Pay the rent friday 10am" is "Pay the rent", for Friday at 10.
+ * Words in the middle stay as they are. Answers {text, due}: due is '', a day, or a day with its time and zone, as Notion takes it.
+ */
+function dated(words, now = new Date()) {
+  const today = iso(now), all = words.trim(), MON = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+  const DAY = `(?:today|tonight|tomorrow|tmrw|(?:next |this |on )?(?:sunday|saturday|(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri)(?:day)?)|in \\d{1,2} (?:days?|weeks?)|next week|(?:on )?\\d{1,2}(?:st|nd|rd|th)? ${MON}(?: \\d{4})?|(?:on )?${MON} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?)`;
+  const TIME = '(?:(?:at )?\\d{1,2}(?:[:.]\\d\\d)? ?[ap]\\.?m\\.?|(?:at )?\\d{1,2}:\\d\\d|at noon|noon)', PART = `(?:${DAY}(?:,? ${TIME})?|${TIME}(?:,? ${DAY})?)`;
+  const m = all.match(new RegExp(`^([\\s\\S]*?\\S)[ ,]+(?:by |due )?(${PART})[.!]?$`, 'i')) || (r => r && [r[0], r[2], r[1]])(all.match(new RegExp(`^(${PART})[ ,:]+([\\s\\S]*\\S)$`, 'i')));
+  // "Buy tickets for Friday" names the day, and is not due on it.
+  if (!m || /\b(for|from|since|until|till|before|after|about|of|the|next|every|last)$/i.test(m[1])) return { text: all, due: '' };
+  const said = m[2].toLowerCase(), t = said.match(new RegExp(TIME, 'i'))?.[0] || '', d = said.replace(t, ' ').replace(/[ ,]+/g, ' ').replace(/^ ?on |^ ?this /, '').trim(), num = +(d.match(/\d+/) || [0])[0];
+  let h = -1, min = 0;
+  if (/noon/.test(t)) h = 12;
+  else if (t) {
+    const [, a, b = '0', half = ''] = t.match(/(\d{1,2})(?:[:.](\d\d))? ?([ap])?/); h = +a; min = +b;
+    if (min > 59 || (half ? h < 1 || h > 12 : h > 23)) return { text: all, due: '' };
+    if (half) h = h % 12 + (half === 'p' ? 12 : 0);
+  }
+  let day = today;
+  const week = DAYS.findIndex(n => new RegExp('^(next )?' + n.slice(0, 3), 'i').test(d)), mon = MONTHS.findIndex(n => new RegExp('(^|\\s)' + n.slice(0, 3), 'i').test(d));
+  if (/^(tomorrow|tmrw)/.test(d)) day = plus(today, 1);
+  else if (/^in /.test(d)) day = plus(today, num * (/week/.test(d) ? 7 : 1));
+  else if (d === 'next week') day = plus(today, (8 - now.getDay()) % 7 || 7);
+  else if (/^\d|^[a-z]+ \d/.test(d) && mon >= 0) {
+    const y = +(d.match(/\d{4}/) || [0])[0], n = +(d.replace(/\d{4}/, '').match(/\d+/) || [0])[0], at = y => new Date(y, mon, n, 12);
+    let x = at(y || now.getFullYear());
+    if (!y && iso(x) < today) x = at(now.getFullYear() + 1);
+    if (x.getMonth() !== mon) return { text: all, due: '' };
+    day = iso(x);
+  } else if (week >= 0) day = plus(today, (week - now.getDay() + 7) % 7 || 7);
+  else if (!d && h >= 0 && (h < now.getHours() || h === now.getHours() && min <= now.getMinutes())) day = plus(today, 1); // a time alone that is over today means tomorrow
+  if (h < 0) return { text: m[1], due: day };
+  const x = new Date(day + 'T' + pad(h) + ':' + pad(min) + ':00'), z = -x.getTimezoneOffset();
+  return { text: m[1], due: day + 'T' + pad(h) + ':' + pad(min) + ':00' + (z < 0 ? '-' : '+') + pad(Math.floor(Math.abs(z) / 60)) + ':' + pad(Math.abs(z) % 60) };
+}
+
+const out = { Schema, Notion, Refused, Day, Brief, dated, pad, iso, plus, noon, dayOf, timeOf, clock, DAYS, MONTHS };
+if (typeof module !== 'undefined') module.exports = out; else Object.assign(globalThis, out);
+})();

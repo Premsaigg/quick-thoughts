@@ -13,7 +13,7 @@ If it's about your day, tap **Journal** and it joins today's daily note. If it's
 - **Capture:** speak or type, then tap where it goes. You can correct or delete a note later. Your phone's spell checker underlines mistakes, if it's switched on.
 - **Folders:** swipe up to open the first folder and read what you saved from this phone. Swipe up again for the next one, and down to go back.
 - **Share:** share an article or some text from another app to Quick thoughts, and add your thought above the link, which stays in the note. Open a saved note and tap the share icon to send it to any app on your phone, as text or as a picture.
-- **Today:** read the day as a short brief, with today's tasks and events under it. Tick them off, and tap **+** to add a task with a due date. Tap a name in the brief to open that task, event or project. The app writes the brief from your lists, or shows one that Claude or anything else writes in Notion each morning.
+- **Today:** read the day as a short brief, with today's tasks and events under it. Tick them off, and tap **+** to add a task with a due date. You can write the day into it, such as "Pay the rent friday 10am". Tap a name in the brief to open that task, event or project. The app writes the brief from your lists, or shows one that Claude or anything else writes in Notion each morning.
 - **Coming up:** swipe up on Today for the tasks and events of the next two weeks, later dates, and tasks with no day yet.
 - **Notes:** swipe up again for everything that is neither journal, thought nor project, such as a book to read or a number to keep. Notes go to one page in Notion, by day.
 - **Projects:** a tab of its own, with each active project and its next task, then the planned ones. Open one to change its status, tick its tasks and add notes.
@@ -23,7 +23,7 @@ If it's about your day, tap **Journal** and it joins today's daily note. If it's
 - **Widgets:** do both from your home screen.
 - **Offline:** notes are kept on your phone until they can be sent.
 
-It's for Android, and it's free. It has no sign-up of its own, no ads and no tracking. Your notes go only to your own Google Drive, Obsidian and Notion.
+It's for Android, with a [companion for the Mac](#on-a-mac), and it's free. It has no sign-up of its own, no ads and no tracking. Your notes go only to your own Google Drive, Obsidian and Notion.
 
 ## Why this app
 
@@ -37,7 +37,7 @@ The first version knew only my own vaults, folders and databases. That wouldn't 
 
 ## How a note reaches Obsidian
 
-The app writes one file, `Phone captures.txt`, to a Google Drive folder you pick. The file holds the notes of the last 90 days, and older ones stay on the phone. An Obsidian add-on on your computer reads that file and brings each note into your vault. If you edit a note on the phone, the add-on changes its own copy, unless you have changed that copy in Obsidian. If you delete a note on the phone, a copy that is already in Obsidian stays there.
+The app writes one file, `Phone captures.txt`, to a Google Drive folder you pick. The file holds the notes of the last 90 days, and older ones stay on the phone. An Obsidian add-on on your computer reads that file and brings each note into your vault. If you edit or delete a note in the app, the add-on changes or removes its own copy, unless you have changed that copy in Obsidian. A removed note that had a file of its own goes to your computer's trash.
 
 Where a note goes depends on the folder you tapped in the app. In the add-on, each vault has its own **routes**. A route has:
 
@@ -54,7 +54,7 @@ The add-on can also list what is new in folders you choose, such as your writing
 ### What the add-on can reach
 
 - **Files outside your vault:** it reads the captures folder in Google Drive on your computer, because that is where the phone's notes arrive. It makes that folder and its subfolders only when you click **Make the folders**. It never changes or deletes a captured file.
-- **Your vault:** it makes new notes, adds to daily notes, and changes only the entries it wrote itself.
+- **Your vault:** it makes new notes, adds to daily notes, and changes or removes only the entries and notes it wrote itself.
 - **Network:** none. Google Drive's own app does the syncing. There are no ads and no tracking.
 
 It needs Obsidian on a computer. The app and Google Drive are free to use, and Google Drive needs a Google account.
@@ -73,6 +73,7 @@ The app works with a database for tasks, one for projects and one for events, an
 | Priority | Select: High, Medium, Low | No | Puts the important ones first |
 | Project | Relation to Projects | No | Shows a project's tasks on its page |
 | Parent task | Relation to Tasks itself | No | Shows sub-tasks under their task |
+| Minutes | Number | No | Adds up the time of the focus sessions from the Mac app |
 
 **Projects**
 
@@ -169,9 +170,42 @@ You can use Obsidian without Notion, or Notion without Obsidian.
 
 If notes take long to arrive, look at **Transfer files only over Wi-Fi** in the settings of the phone's Google Drive app.
 
+## On a Mac
+
+The Mac app sits at the notch, or in the middle of the menu bar on a Mac without one. It needs macOS 13 or later.
+
+![The board at the notch, with today's tasks and events, notes, projects and what is coming up](docs/mac.png)
+
+- **⌥ Space** opens one line from any app. Write or speak, choose a place with ⌘1 to ⌘6, and press Return.
+- **⌃⌥1 to ⌃⌥6** open the line straight in one place.
+- **Rest the pointer on the notch**, or click it, to open the board: Today, Notes, Capture, Projects and Coming up. It closes when the pointer leaves, and keeps what you were writing.
+- **Drop** a link or some text on the notch, or select text in another app and choose **Services, Add to Quick thoughts**.
+- Beside the notch stands what is next today, or the focus timer.
+- **A focus session** belongs to a task. Start it with ▶ on the task or from the menu bar. When its time is up, the app asks what you got done. The minutes add up on the task in Notion, in a number field called **Minutes** (the app can add it for you, under **Connections**), and your line goes to the project's notes, or to the task's own page if it has no project.
+- **The evening wrap-up** comes only on a day when more of today's tasks are open than done. Close them, or move them to another day. Its time is under **Notifications**.
+- **The icon in the menu bar** opens the board, a line to write on, a focus session on one of today's tasks, and the settings.
+
+### Install it
+
+1. Download [quick-thoughts-mac.zip](https://github.com/Premsaigg/quick-thoughts/raw/main/download/quick-thoughts-mac.zip), open it, and move **Quick thoughts** to your Applications folder.
+2. Open it. macOS stops it the first time, since the app isn't checked by Apple. If you trust it, go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**. Each new version needs this again.
+3. The settings open by themselves. Under **Connections**, choose the captures folder if the app hasn't found it, and paste your Notion token. When macOS asks if the app may use the key, choose **Always Allow**.
+
+If ⌥ Space already belongs to another app, choose other keys in the settings.
+
+### With the phone app
+
+It works with the phone app, or without it. Set up each one with the same Notion token and the same captures folder; nothing else links them, and there is no account.
+
+- **Files:** each Mac writes its own file in the captures folder, `Phone captures Mac ….txt`. The Obsidian add-on reads all of them.
+- **Folders:** the phone leads. Their names and order come over to the Mac by themselves.
+- **The Mac's notes on the phone:** pick the Mac's file once in the phone app, under **Connections**.
+
 ## Privacy
 
-The app has no server of its own and no third-party libraries. It talks directly only to Notion, with your own key, which is encrypted by the phone's secure store. It reads your phone's calendars only if you allow it, and what it reads there never leaves the phone. Notes for Obsidian go through the Google Drive app on your phone. Speech is turned into text by the phone's own speech service.
+The app has no server of its own and no third-party libraries. It talks directly only to Notion, with your own key, which is encrypted by the phone's secure store. It reads your phone's calendars only if you allow it, and what it reads there stays on the phone, with one exception: when you tick a calendar event, its name, day and time go into the captures file, so that the Mac app shows the tick too. Notes for Obsidian go through the Google Drive app on your phone. Speech is turned into text by the phone's own speech service.
+
+The Mac app works the same way. It keeps the Notion key in the Mac's keychain, and turns speech into text on the Mac itself where macOS can, or else through Apple's service.
 
 ## Build the app yourself
 
@@ -185,9 +219,13 @@ ANDROID_HOME=/path/to/sdk CODE=1 NAME=1.0 bash build.sh quick-thoughts.apk
 
 Raise `CODE` for each update, and keep the signing key: an update signed with another key won't install over the app. So your own build can't replace the ready-made one either: uninstall that first, which deletes the notes and settings kept in the app.
 
+For the Mac app, run `sh mac/build.sh` on a Mac with Xcode's command line tools. It puts the app in `mac/out`.
+
 ## Tests
 
 `JSON_JAR=/path/to/json.jar bash android/tests/run.sh`. The script says what it needs.
+
+For the Mac app: `node mac/tests/core.js`, `node mac/tests/page.js` (with Playwright), and on a Mac `sh mac/build.sh test && sh mac/tests/app.sh`.
 
 ## Licence
 
