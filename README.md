@@ -23,7 +23,7 @@ If it's about your day, tap **Journal** and it joins today's daily note. If it's
 - **Widgets:** do both from your home screen.
 - **Offline:** notes are kept on your phone until they can be sent.
 
-It's for Android, and it's free. It has no sign-up of its own, no ads and no tracking. Your notes go only to your own Google Drive, Obsidian and Notion.
+It's for Android, with a [companion for the Mac](#on-a-mac), and it's free. It has no sign-up of its own, no ads and no tracking. Your notes go only to your own Google Drive, Obsidian and Notion.
 
 ## Why this app
 
@@ -73,6 +73,7 @@ The app works with a database for tasks, one for projects and one for events, an
 | Priority | Select: High, Medium, Low | No | Puts the important ones first |
 | Project | Relation to Projects | No | Shows a project's tasks on its page |
 | Parent task | Relation to Tasks itself | No | Shows sub-tasks under their task |
+| Minutes | Number | No | Adds up the time of the focus sessions from the Mac app |
 
 **Projects**
 
@@ -173,6 +174,8 @@ If notes take long to arrive, look at **Transfer files only over Wi-Fi** in the 
 
 The Mac app sits at the notch, or in the middle of the menu bar on a Mac without one. It needs macOS 13 or later.
 
+![The board at the notch, with today's tasks and events, notes, projects and what is coming up](docs/mac.png)
+
 - **⌥ Space** opens one line from any app. Write or speak, choose a place with ⌘1 to ⌘6, and press Return.
 - **⌃⌥1 to ⌃⌥6** open the line straight in one place.
 - **Rest the pointer on the notch**, or click it, to open the board: Today, Notes, Capture, Projects and Coming up. It closes when the pointer leaves, and keeps what you were writing.
@@ -182,11 +185,27 @@ The Mac app sits at the notch, or in the middle of the menu bar on a Mac without
 - **The evening wrap-up** comes only on a day when more of today's tasks are open than done. Close them, or move them to another day. Its time is under **Notifications**.
 - **The icon in the menu bar** opens the board, a line to write on, a focus session on one of today's tasks, and the settings.
 
-It works with the phone app, or without it. Both use the same Notion databases and the same captures folder in Google Drive, where each Mac writes its own file, `Phone captures Mac ….txt`. The Obsidian add-on reads all of them. The phone leads for the folders: their names and order come over to the Mac by themselves. To see the Mac's notes on the phone too, pick that file once in the phone app, under **Connections**.
+### Install it
+
+1. Download [quick-thoughts-mac.zip](https://github.com/Premsaigg/quick-thoughts/raw/main/download/quick-thoughts-mac.zip), open it, and move **Quick thoughts** to your Applications folder.
+2. Open it. macOS stops it the first time, since the app isn't checked by Apple. If you trust it, go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**. Each new version needs this again.
+3. The settings open by themselves. Under **Connections**, choose the captures folder if the app hasn't found it, and paste your Notion token. When macOS asks if the app may use the key, choose **Always Allow**.
+
+If ⌥ Space already belongs to another app, choose other keys in the settings.
+
+### With the phone app
+
+It works with the phone app, or without it. Set up each one with the same Notion token and the same captures folder; nothing else links them, and there is no account.
+
+- **Files:** each Mac writes its own file in the captures folder, `Phone captures Mac ….txt`. The Obsidian add-on reads all of them.
+- **Folders:** the phone leads. Their names and order come over to the Mac by themselves.
+- **The Mac's notes on the phone:** pick the Mac's file once in the phone app, under **Connections**.
 
 ## Privacy
 
 The app has no server of its own and no third-party libraries. It talks directly only to Notion, with your own key, which is encrypted by the phone's secure store. It reads your phone's calendars only if you allow it, and what it reads there stays on the phone, with one exception: when you tick a calendar event, its name, day and time go into the captures file, so that the Mac app shows the tick too. Notes for Obsidian go through the Google Drive app on your phone. Speech is turned into text by the phone's own speech service.
+
+The Mac app works the same way. It keeps the Notion key in the Mac's keychain, and turns speech into text on the Mac itself where macOS can, or else through Apple's service.
 
 ## Build the app yourself
 
