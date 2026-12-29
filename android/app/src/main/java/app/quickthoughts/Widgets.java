@@ -133,7 +133,7 @@ final class Widgets {
     if (first != null) first(c, v, first.optString("head"), first.optString("name"), first.optString("about"), tap(c, done(first, true)));
     else if (!core.connected() && l.isEmpty()) first(c, v, "Today", "Connect Notion", "For your tasks and projects", null);
     else if (choose && l.isEmpty()) first(c, v, "Today", "Choose your tasks", "In the app’s settings", null);
-    else first(c, v, "Now", l.isEmpty() ? "A clear day" : "Nothing left today", l.isEmpty() ? "Nothing is due." : l.size() + " done today.", null);
+    else first(c, v, "Today", l.isEmpty() ? "A clear day" : "Nothing left today", l.isEmpty() ? "Nothing is due." : l.size() + " done today.", null);
     for (JSONObject x : l) if (x.optBoolean("late")) late++;
     if (late > 0 && used < room) { line(c, v, late + " overdue", open(c, "overdue")); used++; }
     for (JSONObject x : l) if (!x.optBoolean("late") && used < room) {

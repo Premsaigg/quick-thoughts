@@ -528,7 +528,9 @@ line.onkeydown = e => {
   else if (e.key === 'Tab' && !edit && mode !== 'end') { e.preventDefault(); step(place < 0 && !line.value.trim() ? e.shiftKey ? -1 : 0 : e.shiftKey ? -1 : 1); }
 };
 line.onfocus = () => { if (mode === 'board' && !large()) line.setSelectionRange(line.value.length, line.value.length); };
-addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); escape(); } else if (e.metaKey && /^[1-9]$/.test(e.key)) { e.preventDefault(); choose(e.key - 1); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); escape(); } else if (e.metaKey && /^[1-9]$/.test(e.key)) { e.preventDefault(); choose(e.key - 1); }
+  // Words go to the text bar, wherever the last click was.
+  else if (mode === 'board' && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName) && !e.ctrlKey && (e.metaKey ? /^[av]$/.test(e.key) : e.key.length === 1 && e.key !== ' ')) line.focus(); });
 $('gear').innerHTML = ICON.gear; $('gear').onclick = () => { if (mode === 'settings') { more.done = true; mode = 'board'; draw(); line.focus(); } else gearOpen(); };
 // The phone's three pages stand left of the notch. A second click goes back to the opening view.
 const TABS = [['capture', 'Capture'], ['today', 'Today'], ['projects', 'Projects']];
