@@ -74,6 +74,7 @@ func test(_ p: Page) {
         await click("#side button:nth-child(2)"); await until("and one on a folder") { await js("sub.capture") == "journal" }
         await until("the phone's note is there") { await js("document.body.innerText.includes('Written on the phone')") == "true" }
         await shot("board")
+        await click("#tabs button:nth-child(2)"); await until("back on Today") { await js("card") == "today" }
         key("a", 0, .shift); await until("a letter") { let m = await js("mode"), t = await js("line.value"); return m == "line" && t.lowercased() == "a" }
         NSPasteboard.general.clearContents(); NSPasteboard.general.setString("pasted words", forType: .string)
         key("a", 0, .command); await wait(200); key("v", 9, .command)
@@ -111,6 +112,12 @@ func test(_ p: Page) {
         await until("it opens while this app is in front") { let m = await js("mode"); return m == "line" && p.panel.isKeyWindow && front() != "com.apple.finder" }
         key("\u{1b}", 53)
         await until("and steps back when it closes") { front() == "com.apple.finder" && p.panel.isVisible }
+
+        // The evening reminder comes down by itself, and leaves the keyboard where it is
+        _ = await js("(core.pick('habits', 'here'), core.add({ kind: 'habit', text: 'Read', often: 'Every day' }), 1)"); await until("a habit is there") { await js("left_().length") == "1" }
+        _ = await js("(core.drop(), 1)"); await until("the reminder comes down") { let m = await js("mode"); return m == "left" && p.panel.isVisible }
+        await wait(700); await shot("reminder"); print("note: reminder, in front is", front(), "and the keyboard is here:", p.panel.isKeyWindow); await until("and does not take the keyboard") { !p.panel.isKeyWindow && front() == "com.apple.finder" }
+        await click(".rem button:nth-child(2)"); await until("a click ticks the habit") { await js("left_().length") == "0" }; await until("and then it goes") { await js("mode") == "closed" }
 
         // A real pointer, through the whole of macOS
         @MainActor func point(_ x: Double, _ y: Double, _ kinds: [CGEventType] = [.mouseMoved]) async { for k in kinds { CGEvent(mouseEventSource: nil, mouseType: k, mouseCursorPosition: CGPoint(x: x, y: y), mouseButton: .left)?.post(tap: .cghidEventTap); await wait(60) } }

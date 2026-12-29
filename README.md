@@ -8,7 +8,7 @@ For example, you're walking home and think, "That book was really about patience
 
 If it's about your day, pick **Journal** and it joins today's daily note. If it's something to do, pick **Note** and name the day, and it goes to your task list in Notion.
 
-![Writing a thought, the one thing to do now with the day under it, what is coming up, projects with their next task, and the home screen widgets](docs/today.png)
+![Writing a thought, the one thing to do now with the day under it, the habits of the week, projects with their next task, and the home screen widgets](docs/today.png)
 
 - **Capture:** speak or type, pick where it goes under the page, and save. You can correct or delete a note later. Your phone's spell checker underlines mistakes, if it's switched on.
 - **What you wrote:** swipe up, or tap the line with your last note, to read what you saved, folder by folder. Swipe down to go back.
@@ -189,7 +189,7 @@ If notes take long to arrive, look at **Transfer files only over Wi-Fi** in the 
 
 The Mac app sits at the notch, or in the middle of the menu bar on a Mac without one. It needs macOS 13 or later.
 
-![The one thing to do now at the notch, with the day as a line under it, and the page of the whole day](docs/mac.png)
+![The one thing to do now at the notch, with the day as a line under it, the habits to tick off, and the page of the whole day](docs/mac.png)
 
 - **⌥ Space** opens one line from any app. Write or speak, choose a place with ⌘1, ⌘2 and so on, and press Return.
 - **⌃⌥1, ⌃⌥2 and so on** open the line straight in one place.
