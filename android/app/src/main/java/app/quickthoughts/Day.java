@@ -15,32 +15,52 @@ final class Day {
   }
   private static int rank(JSONObject t) { return Schema.rank(t.optString("priority")); }
 
-  /** At most max tasks: due today by priority, then ones in progress without a day. Ticked ones stay for the day. */
-  static List<JSONObject> tasks(JSONArray all, LocalDate today, ZoneId z, int max) {
-    List<JSONObject> due = new ArrayList<>(), doing = new ArrayList<>(), done = new ArrayList<>();
-    for (int i = 0; i < all.length(); i++) {
-      JSONObject t = all.optJSONObject(i);
+  /** From this long before an event it comes first, until a little after it began. */
+  static final long SOON = 15 * 60_000, BEGUN = 10 * 60_000;
+
+  /**
+   * Today for the widget, in the order of the app's Today page: {kind: task or event, id, name, side, day, done, late}.
+   * The first one, if anything is left, also has now, head and about: an event that is about to start, then a task with a time, one that is due, one in progress, one that is overdue, and a later event.
+   * later: what the person put behind the others with "Not now", in that order.
+   */
+  static List<JSONObject> day(JSONArray tasks, List<JSONObject> events, JSONArray projects, List<String> later, long now, ZoneId z) {
+    LocalDate today = Instant.ofEpochMilli(now).atZone(z).toLocalDate();
+    List<JSONObject> open = new ArrayList<>(), done = new ArrayList<>();
+    Set<String> here = new HashSet<>();
+    for (int i = 0; i < tasks.length(); i++) if (tasks.optJSONObject(i).optString("doneOn").isEmpty() && due(tasks.optJSONObject(i), today, z)) here.add(tasks.optJSONObject(i).optString("id"));
+    for (int i = 0; i < tasks.length(); i++) {
+      JSONObject t = tasks.optJSONObject(i), r = new JSONObject();
       LocalDate d = of(t.optString("due"), z);
-      if (t.optString("doneOn").equals(today.toString())) done.add(t);
-      else if (!t.optString("doneOn").isEmpty()) continue;
-      else if (today.equals(d)) due.add(t);
-      else if (d == null && t.optBoolean("doing")) doing.add(t);
+      ZonedDateTime at = time(t.optString("due"), z);
+      boolean ticked = t.optString("doneOn").equals(today.toString()), late = d != null && d.isBefore(today);
+      if (!ticked && !t.optString("doneOn").isEmpty() || !due(t, today, z)) continue;
+      String of = "";
+      for (int k = 0; k < projects.length(); k++) if (Schema.has(t.optJSONArray("projects"), projects.optJSONObject(k).optString("id"))) { of = projects.optJSONObject(k).optString("name"); break; }
+      String about = late ? "Overdue since " + d.getDayOfMonth() + " " + d.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH) : at != null ? "Due at " + clock(at) : d != null ? "Due today" : "In progress";
+      put(r, "kind", "task", "id", t.optString("id"), "name", t.optString("name"), "side", at != null && !late ? clock(at) : of, "day", today.toString(), "done", ticked, "late", late && !ticked,
+          "head", "Now", "about", of.isEmpty() ? about : about + ", for " + of, "rank", late ? 4 : d == null ? 3 : at != null ? 1 : 2, "at", at != null && !late ? at.toInstant().toEpochMilli() : Long.MAX_VALUE, "by", rank(t), "under", here.contains(t.optString("parent")));
+      (ticked ? done : open).add(r);
     }
-    due.sort(Comparator.comparingInt(Day::rank));
-    doing.sort(Comparator.comparingInt(Day::rank));
-    due.addAll(doing);
-    List<JSONObject> out = new ArrayList<>(due.subList(0, Math.min(max, due.size())));
-    for (JSONObject t : done) if (out.size() < max) out.add(t);
-    return out;
+    for (JSONObject e : events) if (e.optString("day").equals(today.toString())) {
+      JSONObject r = new JSONObject();
+      long at = e.optLong("at"), left = at - now;
+      boolean whole = e.optString("time").equals(WHOLE);
+      put(r, "kind", "event", "id", e.optString("id"), "name", e.optString("name"), "side", whole ? "" : e.optString("time"), "day", today.toString(), "done", e.optBoolean("done"), "late", false,
+          "head", left > 0 ? "Next" : "Now", "about", "At " + e.optString("time"), "rank", left <= SOON ? 0 : 5, "at", whole ? 0 : at, "by", 0, "under", whole || left <= -BEGUN);
+      (e.optBoolean("done") ? done : open).add(r);
+    }
+    open.sort(Comparator.comparingLong((JSONObject r) -> r.optLong("at")).thenComparingInt(r -> r.optInt("rank")).thenComparingInt(r -> r.optInt("by")));
+    JSONObject first = open.stream().filter(r -> !r.optBoolean("under")).min(Comparator.comparingInt((JSONObject r) -> later.indexOf(r.optString("id"))).thenComparingInt(r -> r.optInt("rank"))).orElse(null);
+    if (first != null) { put(first, "now", true); open.remove(first); open.add(0, first); }
+    open.addAll(done);
+    return open;
   }
-  static int overdue(JSONArray all, LocalDate today, ZoneId z) {
-    int n = 0;
-    for (int i = 0; i < all.length(); i++) {
-      JSONObject t = all.optJSONObject(i);
-      LocalDate d = of(t.optString("due"), z);
-      if (d != null && d.isBefore(today) && t.optString("doneOn").isEmpty()) n++;
-    }
-    return n;
+  private static boolean due(JSONObject t, LocalDate today, ZoneId z) { LocalDate d = of(t.optString("due"), z); return d == null ? t.optBoolean("doing") || !t.optString("doneOn").isEmpty() : !d.isAfter(today); }
+  /** When the first one changes next by the clock alone, or 0. */
+  static long turn(List<JSONObject> events, long now) {
+    long next = 0;
+    for (JSONObject e : events) if (!e.optString("time").equals(WHOLE) && !e.optBoolean("done")) for (long t : new long[]{e.optLong("at") - SOON, e.optLong("at") + BEGUN}) if (t > now && (next == 0 || t < next)) next = t;
+    return next;
   }
 
   // ---- Events ----
@@ -97,12 +117,6 @@ final class Day {
     put(r, "id", id, "name", name, "day", day.toString(), "time", timed ? clock(from) : WHOLE, "at", timed ? from.toInstant().toEpochMilli() : day.atStartOfDay(z).toInstant().toEpochMilli(), "last", day.equals(last), "done", over || ticked);
     return r;
   }
-  /** The next one left today that has a time. */
-  static JSONObject next(List<JSONObject> events, LocalDate today, long now) {
-    for (JSONObject e : events) if (e.optString("day").equals(today.toString()) && !e.optString("time").equals(WHOLE) && e.optLong("at") >= now && !e.optBoolean("done")) return e;
-    return null;
-  }
-
   /** Events whose sign-up closes on one of these days, and that the person has not signed up for. */
   static List<JSONObject> closing(JSONArray notion, LocalDate from, LocalDate to, ZoneId z) {
     List<JSONObject> l = new ArrayList<>();

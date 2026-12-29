@@ -626,19 +626,21 @@ final class Core {
     return l;
   }
   /** The next event left today that has a time. */
-  JSONObject event() { return Day.next(events(), LocalDate.now(), System.currentTimeMillis()); }
   boolean calendar() { return ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED; }
   boolean connected() { synchronized (this) { return s.has("key"); } }
-  List<JSONObject> today(int max) {
-    synchronized (this) {
-      try {
-        List<JSONObject> copy = new ArrayList<>();
-        for (JSONObject t : Day.tasks(list("tasks"), LocalDate.now(), ZoneId.systemDefault(), max)) copy.add(new JSONObject(t.toString()));
-        return copy;
-      } catch (JSONException e) { return new ArrayList<>(); }
-    }
+  /** Today for the widget; what comes first has now. */
+  synchronized List<JSONObject> day() {
+    JSONObject put = s.optJSONObject("later");
+    List<String> later = new ArrayList<>();
+    if (put != null && put.optString("day").equals(LocalDate.now().toString())) for (int i = 0; i < put.optJSONArray("ids").length(); i++) later.add(put.optJSONArray("ids").optString(i));
+    return Day.day(use("tasks").has("id") ? list("tasks") : new JSONArray(), events(), list("projects"), later, System.currentTimeMillis(), ZoneId.systemDefault());
   }
-  int overdue() { synchronized (this) { return Day.overdue(list("tasks"), LocalDate.now(), ZoneId.systemDefault()); } }
+  synchronized long turn() { return Day.turn(events(), System.currentTimeMillis()); }
+  /** What the person put behind the others with "Not now", for today. */
+  void later(JSONArray ids) {
+    synchronized (this) { try { s.put("later", new JSONObject().put("day", LocalDate.now().toString()).put("ids", ids)); } catch (JSONException e) { throw new IllegalStateException(e); } keep(); }
+    Widgets.update(ctx);
+  }
 
   /** The projects, each with the reason why it needs a look. */
   private List<JSONObject> projects() throws JSONException {

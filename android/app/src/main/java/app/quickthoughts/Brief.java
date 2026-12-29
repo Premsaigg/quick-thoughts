@@ -30,7 +30,7 @@ final class Brief {
   static JSONArray write(JSONArray tasks, List<JSONObject> events, JSONArray notion, List<JSONObject> projects, LocalDate today, ZoneId z) {
     Brief b = new Brief();
     List<JSONObject> due = new ArrayList<>(), late = new ArrayList<>(), now = new ArrayList<>(), whole = new ArrayList<>(), soon = new ArrayList<>();
-    for (JSONObject t : Day.tasks(tasks, today, z, Integer.MAX_VALUE)) if (today.equals(Day.of(t.optString("due"), z))) due.add(t);
+    for (int i = 0; i < tasks.length(); i++) { JSONObject t = tasks.optJSONObject(i); if (today.equals(Day.of(t.optString("due"), z)) && (t.optString("doneOn").isEmpty() || t.optString("doneOn").equals(today.toString()))) due.add(t); }
     due.sort(Comparator.comparingInt(t -> Schema.rank(t.optString("priority")))); // a ticked one keeps its place, crossed out
     for (int i = 0; i < tasks.length(); i++) { JSONObject t = tasks.optJSONObject(i); LocalDate d = Day.of(t.optString("due"), z); if (d != null && d.isBefore(today) && t.optString("doneOn").isEmpty()) late.add(t); }
     for (JSONObject e : events) (!e.optString("day").equals(today.toString()) ? soon : e.optString("time").equals(Day.WHOLE) ? whole : now).add(e);
