@@ -3,17 +3,17 @@
 <color name="icon_bg">#1f4fd8</color>
 <color name="hot">#b3200c</color>
 <!-- The first background; the app paints the chosen one over it. -->
-<color name="cover">#2a3148</color>
+<color name="cover">#1f4fd8</color>
 <!-- The four backgrounds, Blue, Forest, Plum and Ink, as in index.html: the bar at the top, the page, a box on it, a line, the accent and the ink on it, words and quieter words, and the other tab. -->
-<color name="cover0">#2a3148</color>
-<color name="page0">#eceff5</color>
+<color name="cover0">#1f4fd8</color>
+<color name="page0">#eaf0ff</color>
 <color name="box0">#ffffff</color>
-<color name="rule0">#d9dde6</color>
-<color name="lab0">#2a3148</color>
+<color name="rule0">#d3ddf7</color>
+<color name="lab0">#1f4fd8</color>
 <color name="on0">#ffffff</color>
-<color name="ink0">#141b2e</color>
-<color name="soft0">#565e74</color>
-<color name="dim0">#bcc5dc</color>
+<color name="ink0">#101b3c</color>
+<color name="soft0">#56618a</color>
+<color name="dim0">#b9caff</color>
 <color name="cover1">#1c6647</color>
 <color name="page1">#e7f3ec</color>
 <color name="box1">#ffffff</color>

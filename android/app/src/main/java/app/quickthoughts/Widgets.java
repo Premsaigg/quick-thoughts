@@ -102,6 +102,11 @@ final class Widgets {
       v.setViewVisibility(ids[i], i < names.size() ? View.VISIBLE : View.GONE);
       if (i >= names.size()) continue;
       v.setTextViewText(ids[i], names.get(i));
+      if (names.size() > 2) { // three or four names stand closer together
+        int gap = Math.round(2 * c.getResources().getDisplayMetrics().density);
+        v.setTextViewTextSize(ids[i], android.util.TypedValue.COMPLEX_UNIT_SP, names.size() > 3 ? 12 : 13);
+        v.setViewPadding(ids[i], gap, 0, gap, 0);
+      }
       fill(v, ids[i], FOLDER[looks.get(i)]);
       ink(c, v, ids[i], INK[looks.get(i)]);
       v.setOnClickPendingIntent(ids[i], open(c, "button" + i));

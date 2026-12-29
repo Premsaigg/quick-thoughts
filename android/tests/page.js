@@ -118,6 +118,11 @@ job('shared',async h=>{const url='https://www.example.com/why-we-sleep?utm=1';
   // a link that arrives while an old note is being changed does not lose the change
   await openNote(1);await h.evaluate(()=>qt.back());await h.fill('#note','Short, changed');await h.evaluate(u=>{window.n=sent.length;qt.shared(u)},url);assert.deepEqual(await h.evaluate(()=>{const e=sent.slice(n).find(x=>x.do==='edit');return e&&[e.id,e.text]}),['n2','Short, changed']);
 });
+// the widgets have the page's colours, for each background, in light and in dark
+for(const [scheme,dir] of [['light','values'],['dark','values-night']])job('widget colours, '+scheme,async q=>{
+  const xml=require('fs').readFileSync(require('path').resolve(__dirname,'../app/src/main/res/'+dir+'/colors.xml'),'utf8'), full=c=>c.length===4?'#'+[...c.slice(1)].map(x=>x+x).join(''):c, names={cover:'top',page:'v',box:'g',rule:'l',lab:'a',on:'on',ink:'tx',soft:'s',dim:'dim'};
+  await q.emulateMedia({colorScheme:scheme});for(const i of [0,1,2,3])for(const [n,v] of Object.entries(names)){const c=await q.evaluate(([i,v])=>{document.documentElement.dataset.cover=i;return getComputedStyle(document.documentElement).getPropertyValue('--'+v).trim()},[i,v]);assert.equal(xml.match(new RegExp('name="'+n+i+'">(#\\w+)'))[1],full(c),n+i)}
+});
 job('first start',async q=>{
   await q.evaluate(()=>localStorage.clear());await q.reload();await q.evaluate(s=>{qt.insets(28,20,false);qt.show(s)},{...st,inbox:false,notion:false,calendar:false,tasks:[],projects:[],events:[]});await shot(q,'first');assert(await q.getByText('Set up once').isVisible());await q.getByText('Choose the folder').click();assert.deepEqual(await last(q),{do:'file'});await q.fill('#new1','secret');await q.evaluate(()=>qt.show({inbox:true}));assert.equal(await q.inputValue('#new1'),'secret');await q.locator('.new button').click();assert.equal((await last(q)).do,'key');assert(!(await q.content()).includes('secret'));
   await q.getByText('Skip').click();assert.equal(await q.evaluate(()=>view+document.activeElement.id),'capturenote');await q.reload();await q.evaluate(s=>qt.show(s),{...st,inbox:false,notion:false,calendar:false});assert.equal(await q.evaluate(()=>view),'capture');

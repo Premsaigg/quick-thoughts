@@ -4,23 +4,23 @@
 
 Say a thought into your phone, tap once, and it's filed where it belongs.
 
-For example, you're walking home and think, "That book was really about patience." You open the app, say it, and tap **Thought**. Next time you open Obsidian, it's there as a note.
+For example, you're walking home and think, "That book was really about patience." You open the app, say it, pick **Thought**, and save. Next time you open Obsidian, it's there as a note.
 
-If it's about your day, tap **Journal** and it joins today's daily note. If it's something to do, add it under **Today** and it goes to your task list in Notion.
+If it's about your day, pick **Journal** and it joins today's daily note. If it's something to do, pick **Task** and it goes to your task list in Notion.
 
-![Writing a thought, the day as a short brief with its tasks and events, notes by day, projects with their next task, and the home screen widgets](docs/today.png)
+![Writing a thought, the one thing to do now with the day under it, what is coming up, projects with their next task, and the home screen widgets](docs/today.png)
 
-- **Capture:** speak or type, then tap where it goes. You can correct or delete a note later. Your phone's spell checker underlines mistakes, if it's switched on.
-- **Folders:** swipe up to open the first folder and read what you saved from this phone. Swipe up again for the next one, and down to go back.
+- **Capture:** speak or type, pick where it goes under the page, and save. You can correct or delete a note later. Your phone's spell checker underlines mistakes, if it's switched on.
+- **Folders:** swipe up, or tap the line with your last note, to read what you saved from this phone, folder by folder. Swipe down to go back.
 - **Share:** share an article or some text from another app to Quick thoughts, and add your thought above the link, which stays in the note. Open a saved note and tap the share icon to send it to any app on your phone, as text or as a picture.
-- **Today:** read the day as a short brief, with today's tasks and events under it. Tick them off, and tap **+** to add a task with a due date. You can write the day into it, such as "Pay the rent friday 10am". Tap a name in the brief to open that task, event or project. The app writes the brief from your lists, or shows one that Claude or anything else writes in Notion each morning.
-- **Coming up:** swipe up on Today for the tasks and events of the next two weeks, later dates, and tasks with no day yet.
-- **Notes:** swipe up again for everything that is neither journal, thought nor project, such as a book to read or a number to keep. Notes go to one page in Notion, by day.
+- **Today:** see the one thing to do now, with **Done** and **Not now** beside it. Under it are a short brief of the day and the rest of its tasks and events, to tick off. Tap **Write or speak** at the bottom to add a task. You can write the day into it, such as "Pay the rent friday 10am". Tap a name in the brief to open that task, event or project. The app writes the brief from your lists, or shows one that Claude or anything else writes in Notion each morning.
+- **Coming up:** under Today, for the tasks and events of the next two weeks, later dates, and tasks with no day yet.
+- **Notes:** also under Today, for everything that is neither journal, thought nor project, such as a book to read or a number to keep. Notes go to one page in Notion, by day.
 - **Projects:** a tab of its own, with each active project and its next task, then the planned ones. Open one to change its status, tick its tasks and add notes.
-- **Ideas:** swipe up on Projects for ideas that aren't projects yet. Add notes to one, then make it a project or drop it.
+- **Ideas:** under Projects, for ideas that aren't projects yet. Add notes to one, then make it a project or drop it.
 - **Notifications:** a morning brief, a reminder the day before a sign-up closes, and an evening nudge if you wrote nothing. Each is off until you turn it on.
 - **Colours:** choose the background, and the folders take shades that match it. You can also pick a colour for each folder yourself.
-- **Widgets:** do both from your home screen.
+- **Widgets:** write a note, and see and finish the next thing, from your home screen.
 - **Offline:** notes are kept on your phone until they can be sent.
 
 It's for Android, with a [companion for the Mac](#on-a-mac), and it's free. It has no sign-up of its own, no ads and no tracking. Your notes go only to your own Google Drive, Obsidian and Notion.
@@ -160,7 +160,7 @@ Here is the whole setup in a minute:
    - Back in Obsidian, click the reload icon beside the folder icon, and switch on **Quick thoughts feed**.
 2. **Routes:** in the add-on's settings, add a route for each folder of the app that this vault should take. Its **Button name** is the folder's name in the app.
 3. **Drive:** in the same settings, name the captures folder and tap **Make the folders**. This makes the folder and the subfolders of your routes in Google Drive. It needs Google Drive for desktop. The folder is found by itself on a Mac, and on Windows if Drive is a drive letter. Elsewhere, make the folder yourself and set **Captures folder path**.
-4. **App:** on your phone (Android 10 or later), download [quick-thoughts.apk](https://github.com/Premsaigg/quick-thoughts/raw/main/download/quick-thoughts.apk) and tap it. Android asks you to allow installs from your browser, since the app isn't in the Play Store. In **Today**, open the settings icon at the top left.
+4. **App:** on your phone (Android 10 or later), download [quick-thoughts.apk](https://github.com/Premsaigg/quick-thoughts/raw/main/download/quick-thoughts.apk) and tap it. Android asks you to allow installs from your browser, since the app isn't in the Play Store. A short setup opens by itself. Everything in it is also in the settings, behind the icon at the top right.
    - **Obsidian notes:** save the file in the captures folder itself, not in a subfolder.
    - **Folders:** give them the same names as your routes. You can have up to four. Hold and drag to change their order, and the first one opens first.
    - **Calendar, colours and notifications:** all optional, in the same place.
@@ -174,16 +174,17 @@ If notes take long to arrive, look at **Transfer files only over Wi-Fi** in the 
 
 The Mac app sits at the notch, or in the middle of the menu bar on a Mac without one. It needs macOS 13 or later.
 
-![The board at the notch, with today's tasks and events, notes, projects and what is coming up](docs/mac.png)
+![The one thing to do now at the notch, with the day as a line under it, and the page of the whole day](docs/mac.png)
 
 - **⌥ Space** opens one line from any app. Write or speak, choose a place with ⌘1 to ⌘6, and press Return.
 - **⌃⌥1 to ⌃⌥6** open the line straight in one place.
-- **Rest the pointer on the notch**, or click it, to open the board: Today, Notes, Capture, Projects and Coming up. It closes when the pointer leaves, and keeps what you were writing.
+- **Rest the pointer on the notch**, or click it, to see the one thing to do now. Mark it done, put it off, join the call, or start a focus session of 15, 25 or 50 minutes. You can change these times in the settings.
+- **Capture, Today and Projects** at the top hold the rest: your notes by folder, the day as a line of time, what is coming up, and each project with its next task. The window closes when the pointer leaves, and keeps what you were writing.
 - **Drop** a link or some text on the notch, or select text in another app and choose **Services, Add to Quick thoughts**.
 - Beside the notch stands what is next today, or the focus timer.
-- **A focus session** belongs to a task. Start it with ▶ on the task or from the menu bar. When its time is up, the app asks what you got done. The minutes add up on the task in Notion, in a number field called **Minutes** (the app can add it for you, under **Connections**), and your line goes to the project's notes, or to the task's own page if it has no project.
+- **A focus session** belongs to a task. Start it from the opening view, with ▶ on a task, or from the menu bar. When its time is up, the app asks what you got done. The minutes add up on the task in Notion, in a number field called **Minutes** (the app can add it for you, under **Connections**), and your line goes to the project's notes, or to the task's own page if it has no project.
 - **The evening wrap-up** comes only on a day when more of today's tasks are open than done. Close them, or move them to another day. Its time is under **Notifications**.
-- **The icon in the menu bar** opens the board, a line to write on, a focus session on one of today's tasks, and the settings.
+- **The icon in the menu bar** opens the window, a line to write on, a focus session on one of today's tasks, and the settings.
 
 ### Install it
 
