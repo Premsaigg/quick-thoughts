@@ -1,15 +1,19 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/w_cover0" android:clipToOutline="true">
-  <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:paddingStart="24dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="46dp" android:paddingStart="20dp">
     <TextView android:id="@+id/to_capture" style="@style/Tab" android:text="@string/w_capture" android:textColor="@color/dim0"/>
-    <FrameLayout android:layout_width="22dp" android:layout_height="1dp"/>
+    <FrameLayout android:layout_width="20dp" android:layout_height="1dp"/>
     <TextView android:id="@+id/to_today" style="@style/Tab" android:text="@string/w_today" android:textColor="@color/white" android:background="@drawable/under"/>
   </LinearLayout>
-  <LinearLayout android:id="@+id/page" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:background="@drawable/w_page0">
-    <TextView android:id="@+id/date" android:layout_width="match_parent" android:layout_height="54dp" android:gravity="center_vertical" android:paddingStart="24dp" android:textSize="16sp" android:fontFamily="sans-serif-medium" android:textColor="@color/lab0" android:singleLine="true"/>
-    <LinearLayout android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical"/>
+  <LinearLayout android:id="@+id/page" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:paddingTop="12dp" android:background="@drawable/w_page0">
+    <LinearLayout android:id="@+id/now" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingStart="18dp" android:paddingEnd="16dp">
+      <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:id="@+id/kind" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:fontFamily="sans-serif-medium" android:textColor="@color/lab0" android:singleLine="true"/>
+        <TextView android:id="@+id/first" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="20sp" android:fontFamily="sans-serif-medium" android:textColor="@color/ink0" android:singleLine="true" android:ellipsize="end"/>
+        <TextView android:id="@+id/about" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/soft0" android:singleLine="true" android:ellipsize="end"/>
+      </LinearLayout>
+      <TextView android:id="@+id/done" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_marginStart="12dp" android:gravity="center" android:paddingStart="20dp" android:paddingEnd="20dp" android:textSize="15sp" android:fontFamily="sans-serif-medium" android:background="@drawable/w_do0" android:textColor="@color/on0" android:text="Done"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="8dp" android:orientation="vertical"/>
+    <LinearLayout android:id="@+id/foot" android:layout_width="match_parent" android:layout_height="46dp" android:background="@drawable/line0"><TextView android:id="@+id/tasks" style="@style/Foot" android:layout_width="0dp" android:layout_weight="1" android:paddingStart="18dp" android:text="All of today"/><TextView android:id="@+id/projects" style="@style/Foot" android:layout_width="wrap_content" android:paddingStart="18dp" android:paddingEnd="18dp" android:text="Projects"/></LinearLayout>
   </LinearLayout>
-  <FrameLayout android:layout_width="match_parent" android:id="@+id/foot" android:layout_height="108dp" android:background="@color/paper0">
-    <TextView android:id="@+id/tasks" style="@style/Div" android:layout_height="76dp" android:paddingBottom="22dp" android:background="@drawable/w_t3" android:textColor="@color/x3" android:text="Tasks and events"/>
-    <TextView android:id="@+id/projects" style="@style/Div" android:layout_height="54dp" android:layout_gravity="bottom" android:background="@drawable/w_e2" android:textColor="@color/x2" android:text="Projects"/>
-  </FrameLayout>
 </LinearLayout>

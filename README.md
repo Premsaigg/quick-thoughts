@@ -229,6 +229,6 @@ For the Mac app: `node mac/tests/core.js`, `node mac/tests/page.js` (with Playwr
 
 ## Licence
 
-[MIT](LICENSE). The fonts Figtree and Newsreader are under the SIL Open Font License; see [docs/fonts](docs/fonts).
+[MIT](LICENSE). The font Inter is under the SIL Open Font License; see [docs/fonts](docs/fonts).
 
 Built with [Claude](https://claude.com/claude-code).

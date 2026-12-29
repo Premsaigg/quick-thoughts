@@ -23,7 +23,9 @@ class Core {
     try { raw = await this.native('load'); } catch (e) { await this.native('aside'); }
     // Never overwrite a file that can't be read: it may hold notes that are not saved yet.
     if (raw) try { s = JSON.parse(raw); } catch (e) { await this.native('aside'); }
-    this.s = Object.assign({ queue: [], entries: [], tasks: [], projects: [], bases: [], events: [], briefs: [], jots: [], notePages: [], away: [], ticks: {}, marks: {}, finished: {}, alerts: {}, picks: {}, buttons: ['Journal', 'Thought'], cover: 0, inbox: '', draft: '', next: true, hover: true, theme: '', minutes: 25 }, s);
+    this.s = Object.assign({ queue: [], entries: [], tasks: [], projects: [], bases: [], events: [], briefs: [], jots: [], notePages: [], away: [], ticks: {}, marks: {}, finished: {}, alerts: {}, picks: {}, buttons: ['Journal', 'Thought'], cover: 0, inbox: '', draft: '', next: true, hover: true, theme: '' }, s);
+    // Up to 1.6 there was one length for a focus session.
+    this.s.times ||= [15, this.s.minutes || 25, 50]; delete this.s.minutes;
     // The first version opened by a click alone.
     if (!this.s.two) { this.s.two = true; this.s.hover = true; }
     // Version 1.5 reads a field for focus time, and has the evening nudge.
@@ -354,7 +356,7 @@ class Core {
   view() {
     const s = this.s, t = this.use('tasks'), p = this.use('projects'), name = (l, id) => l.find(x => x.id === id)?.name || '';
     return { buttons: s.buttons, queue: s.queue, recent: this.recent(), tasks: s.tasks, projects: this.projects(), events: this.events(), others: s.events, jots: s.jots, brief: this.brief(), calendars: this.mac.calendars.map(c => ({ ...c, on: !s.away.includes(c.id) })), calendar: this.mac.allowed,
-      alerts: s.alerts, cover: s.cover, theme: s.theme, inbox: s.inbox, notion: this.key || !!(this.asking && s.looked), looked: !!s.looked, next: s.next, hover: s.hover, minutes: s.minutes, message: this.message, saved: this.saved, wrap: s.wrap === this.today() && this.left().open.length ? this.left() : null, led: !!s.led, focused: s.focus?.day === this.today() ? s.focus.minutes : 0, refreshing: this.refreshing,
+      alerts: s.alerts, cover: s.cover, theme: s.theme, inbox: s.inbox, notion: this.key || !!(this.asking && s.looked), looked: !!s.looked, next: s.next, hover: s.hover, times: s.times, minutes: s.times[1], draft: s.draft, message: this.message, saved: this.saved, wrap: s.wrap === this.today() && this.left().open.length ? this.left() : null, led: !!s.led, focused: s.focus?.day === this.today() ? s.focus.minutes : 0, refreshing: this.refreshing,
       db: { tasks: t.name || '', projects: p.name || '', events: this.use('events').name || '', brief: name(s.briefs, s.picks.brief), notes: name(s.notePages, s.picks.notes), minutes: t.minutes || '', due: !!t.due, sub: !!t.parent, stages: p.stages || {}, briefs: s.briefs, notePages: s.notePages,
         all: s.bases.map(b => ({ id: b.id, name: b.name, tasks: Schema.forTasks(b), events: Schema.forEvents(b), projects: true })),
         parts: t.id ? ['status', 'due'].map(part => ({ part, value: t[part], options: Schema.fit(s.bases.find(b => b.id === t.id), part).map(x => x.name) })).filter(x => x.options.length > 1) : [] } };

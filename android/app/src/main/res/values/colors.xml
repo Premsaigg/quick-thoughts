@@ -1,34 +1,47 @@
 <resources>
-<color name="ink">#101b3c</color>
-<color name="soft">#56618a</color>
-<color name="hot">#b3200c</color>
 <color name="white">#ffffff</color>
-<color name="micfg">#ffffff</color>
 <color name="icon_bg">#1f4fd8</color>
+<color name="hot">#b3200c</color>
 <!-- The first background; the app paints the chosen one over it. -->
-<color name="cover">#1f4fd8</color>
-<!-- The four backgrounds: Blue, Forest, Plum and Ink. -->
-<color name="cover0">#1f4fd8</color>
-<color name="rule0">#d3ddf7</color>
-<color name="lab0">#1f4fd8</color>
-<color name="dim0">#b9caff</color>
-<color name="paper0">#ffffff</color>
+<color name="cover">#2a3148</color>
+<!-- The four backgrounds, Blue, Forest, Plum and Ink, as in index.html: the bar at the top, the page, a box on it, a line, the accent and the ink on it, words and quieter words, and the other tab. -->
+<color name="cover0">#2a3148</color>
+<color name="page0">#eceff5</color>
+<color name="box0">#ffffff</color>
+<color name="rule0">#d9dde6</color>
+<color name="lab0">#2a3148</color>
+<color name="on0">#ffffff</color>
+<color name="ink0">#141b2e</color>
+<color name="soft0">#565e74</color>
+<color name="dim0">#bcc5dc</color>
 <color name="cover1">#1c6647</color>
+<color name="page1">#e7f3ec</color>
+<color name="box1">#ffffff</color>
 <color name="rule1">#d2e3da</color>
 <color name="lab1">#1c6647</color>
+<color name="on1">#ffffff</color>
+<color name="ink1">#0d2319</color>
+<color name="soft1">#4a6659</color>
 <color name="dim1">#b7d8c8</color>
-<color name="paper1">#ffffff</color>
 <color name="cover2">#6a2f8f</color>
+<color name="page2">#f5edf9</color>
+<color name="box2">#ffffff</color>
 <color name="rule2">#e3d6ea</color>
 <color name="lab2">#6a2f8f</color>
+<color name="on2">#ffffff</color>
+<color name="ink2">#261033</color>
+<color name="soft2">#6b5778</color>
 <color name="dim2">#dcc3ea</color>
-<color name="paper2">#ffffff</color>
 <color name="cover3">#2a3148</color>
+<color name="page3">#eceff5</color>
+<color name="box3">#ffffff</color>
 <color name="rule3">#d9dde6</color>
 <color name="lab3">#2a3148</color>
+<color name="on3">#ffffff</color>
+<color name="ink3">#141b2e</color>
+<color name="soft3">#565e74</color>
 <color name="dim3">#bcc5dc</color>
-<color name="paper3">#ffffff</color>
-<!-- The eight folder colours, as in index.html: Yellow, Coral, Mint, Sky, Pink, Lilac, Teal and Sand; x is the ink on each. -->
+<!-- The folder colours, as in index.html: eight to choose from, and four that match each background; x is the ink on each. -->
 <color name="c0">#ffc83d</color>
 <color name="x0">#3a2a00</color>
 <color name="c1">#ff7a59</color>
@@ -45,7 +58,6 @@
 <color name="x6">#04343a</color>
 <color name="c7">#e9d9b9</color>
 <color name="x7">#3b2c0c</color>
-<!-- Four that match each background, as in index.html. -->
 <color name="c8">#d9d3ff</color>
 <color name="x8">#0c1f55</color>
 <color name="c9">#bbb0f8</color>

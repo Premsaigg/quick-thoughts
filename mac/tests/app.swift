@@ -68,12 +68,18 @@ func test(_ p: Page) {
         // The board
         await click("#strip")
         await until("a click opens the board") { await js("mode") == "board" && p.panel.isKeyWindow }
+        await until("it opens on the one thing now") { await js("document.querySelector('h1').innerText") == "Call the bank" }
+        await shot("open"); await click("#tabs button:nth-child(2)"); await until("a click on Today shows the day") { await js("card") == "today" }; await shot("today")
+        await click("#tabs button:nth-child(1)"); await until("and one on Capture") { await js("card") == "capture" }
+        await click("#side button:nth-child(2)"); await until("and one on a folder") { await js("sub.capture") == "journal" }
         await until("the phone's note is there") { await js("document.body.innerText.includes('Written on the phone')") == "true" }
         await shot("board")
-        key("a", 0, .shift); await until("a letter") { await js("line.value").lowercased() == "a" }
+        key("a", 0, .shift); await until("a letter") { let m = await js("mode"), t = await js("line.value"); return m == "line" && t.lowercased() == "a" }
         NSPasteboard.general.clearContents(); NSPasteboard.general.setString("pasted words", forType: .string)
         key("a", 0, .command); await wait(200); key("v", 9, .command)
         await until("command A and V work") { await js("line.value") == "pasted words" }
+        key("\u{1b}", 53); await until("Escape goes back to the page") { await js("mode") == "board" }
+        key("\u{1b}", 53); await until("then to the first view") { let m = await js("mode"), c = await js("card"); return m == "board" && c == "" }
         key("\u{1b}", 53)
         await until("Escape closes, and keeps a draft") { let m = await js("mode"), d = await js("core.s.draft"); return m == "closed" && d == "pasted words" }
         _ = await js("core.set('draft', '')")
@@ -83,7 +89,7 @@ func test(_ p: Page) {
         choose("Call the bank")
         await until("the menu starts a session on a task") { await js("timer && timer.name") == "Call the bank" && !p.bar.timer.isEmpty }
         choose("Open")
-        await until("the menu opens the board, with the timer on it") { let m = await js("mode"), t = await js("$('timer').innerText"); return m == "board" && t.contains("Call the bank") && p.panel.isKeyWindow }
+        await until("the menu opens the board, with the timer on it") { let m = await js("mode"), t = await js("document.querySelector('.hero').innerText"); return m == "board" && t.contains("Call the bank") && p.panel.isKeyWindow }
         await shot("timer")
         _ = await js("(timer.since -= 5 * 60000, timer.from -= 5 * 60000, 1)")
         choose("Stop: Call the bank")
@@ -115,7 +121,7 @@ func test(_ p: Page) {
         await point(x, 8, press)
         await until("a real click opens the board") { await js("mode") == "board" }
         await wait(500); await shot("pointer")
-        await point(x, 200); await wait(700)
+        await point(x, 100); await wait(700)
         await until("it stays while the pointer is on it") { await js("mode") == "board" }
         await point(x, 740, press)
         await until("a click outside closes it") { await js("mode") == "closed" }
@@ -137,7 +143,7 @@ func test(_ p: Page) {
         await point(x, 8)
         // How evenly it grows: the gaps between the frames that the page draws, from the first to the last size
         await until("resting on the notch opens the board") { await js("mode") == "board" }
-        await wait(900); print("frames", await js("JSON.stringify(frames_.filter((f, i, l) => i && l[i - 1][1] < 880 && f[1] > 180 || l[i + 1]?.[1] > 180 && f[1] < 200).concat([['gaps over 40 ms']], frames_.flatMap((f, i, l) => i && f[0] - l[i - 1][0] > 40 ? [[l[i - 1][0], f[0] - l[i - 1][0]]] : [])))"))
+        await wait(900); print("frames", await js("JSON.stringify(frames_.filter((f, i, l) => i && l[i - 1][1] < l.at(-1)[1] && f[1] > 180 || l[i + 1]?.[1] > 180 && f[1] < 200).concat([['gaps over 40 ms']], frames_.flatMap((f, i, l) => i && f[0] - l[i - 1][0] > 40 ? [[l[i - 1][0], f[0] - l[i - 1][0]]] : [])))"))
         print("held up, ms after the pointer came:", held.stop())
         await until("the window keeps its size") { p.panel.frame == frame }
         await point(x, 200); await wait(200); await point(x, 740)

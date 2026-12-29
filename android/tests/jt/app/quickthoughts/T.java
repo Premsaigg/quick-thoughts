@@ -8,6 +8,7 @@ public class T {
   static JSONObject source(String id,String name,String props)throws Exception{return new JSONObject("{'id':'"+id+"','title':[{'plain_text':'"+name+"'}],'properties':{"+props+"}}");}
   static boolean tpl=false;
   static String kids="";static boolean found=false;static int empty=0;
+  static String order(List<JSONObject> l){StringBuilder b=new StringBuilder();for(JSONObject q:l)b.append(b.length()==0?"":" ").append(q.optString("id")).append(q.optBoolean("now")?"*":"");return b.toString();}
   public static void main(String[] x)throws Exception{
     Http h=(m,p,b)->{log.add(m+" "+p+" "+b);
       if(p.startsWith("blocks/")&&m.equals("GET"))return new Http.Reply(200,"{\"results\":["+(empty-->0?"":kids)+"]}");
@@ -60,17 +61,20 @@ public class T {
     found=true;log.clear();eq(n.newTask("N","","","",1766580000000L,true),"old");eq(log.size(),1);
     log.clear();n.setDue("t","");eq(log.get(0).contains("\"date\":null"),true);
     try{n.setDue("bad","");throw new AssertionError();}catch(Notion.Refused e){eq(e.later,false);}
-    // Today: local days, priority, ticked ones last, never more than three
+    // Today: local days, then what comes first in the widget
     ZoneId z=ZoneId.of("Asia/Kolkata");LocalDate d=LocalDate.parse("2026-12-24");eq(Day.of("2026-12-23T20:00:00.000+00:00",z),d);
     JSONArray a=new JSONArray("[{'id':'1','due':'2026-12-24','priority':'Low'},{'id':'2','due':'2026-12-24','priority':'High'},{'id':'3','due':'','doing':true},{'id':'4','due':'2026-12-20'},{'id':'5','due':'2026-12-24','doneOn':'2026-12-24'},{'id':'6','due':'2026-12-20','doneOn':'2026-12-24'},{'id':'7','due':''}]");
-    StringBuilder o=new StringBuilder();for(JSONObject q:Day.tasks(a,d,z,3))o.append(q.getString("id"));eq(o.toString(),"213");eq(Day.overdue(a,d,z),1);
     // Events: both sources in one list; the same one shows once, with Notion's id and the phone's time
     long day0=d.atStartOfDay(z).toInstant().toEpochMilli(),hr=3600000L,utc=d.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
     JSONArray en=new JSONArray("[{'id':'n1','name':'Fair','start':'2026-12-23','end':'2026-12-25','state':'open'},{'id':'n2','name':'Lunch with Asha','start':'2026-12-24','state':'open'},{'id':'n3','name':'Maybe','start':'2026-12-24','state':'maybe','status':'Interested','by':'2026-12-25'},{'id':'n4','name':'Seen','start':'2026-12-24T09:00:00.000+05:30','state':'done'},{'id':'n5','name':'Far','start':'2027-01-09','state':'open'},{'id':'n6','name':'Late','start':'2026-12-24T19:30:00.000+00:00','state':'open','status':'Registered','by':'2026-12-25'}]"),
       ep=new JSONArray().put(new JSONObject().put("event","7").put("name","lunch with Asha ").put("begin",day0+13*hr).put("end",day0+14*hr)).put(new JSONObject().put("event","8").put("name","Standup").put("begin",day0+10*hr+30*60000L).put("end",day0+11*hr)).put(new JSONObject().put("event","8").put("name","Standup").put("begin",day0+34*hr).put("end",day0+35*hr)).put(new JSONObject().put("event","9").put("name","Holiday").put("begin",utc+24*hr).put("end",utc+48*hr).put("allDay",true));
     StringBuilder el=new StringBuilder();List<JSONObject> ev=Day.events(en,ep,new JSONObject("{'cal-8/2026-12-24':{}}"),d,z);for(JSONObject q:ev)el.append(q.getString("id")+" "+q.getString("day").substring(8)+" "+q.getString("time")+(q.getBoolean("done")?" x":"")+(q.getBoolean("last")?"":" more")+"|");
     eq(el.toString(),"n1 24 All day more|n4 24 9:00 am x|cal-8 24 10:30 am x|n2 24 1:00 pm|cal-9 25 All day|n6 25 1:00 am|");
-    eq(Day.next(ev,d,day0+11*hr).getString("id"),"n2");eq(Day.next(ev,d,day0+14*hr),null);
+    JSONArray pj=new JSONArray("[{'id':'p','name':'Trip'}]");
+    a.put(new JSONObject("{'id':'8','name':'Bank','due':'2026-12-24T18:30:00.000+05:30','projects':['p']}")).put(new JSONObject("{'id':'9','due':'2026-12-24','parent':'2'}"));
+    eq(order(Day.day(a,ev,pj,List.of(),day0+11*hr,z)),"8* n1 n2 2 9 1 3 4 5 6 n4 cal-8");JSONObject f=Day.day(a,ev,pj,List.of(),day0+11*hr,z).get(0);eq(f.getString("about"),"Due at 6:30 pm, for Trip");eq(f.getString("side"),"6:30 pm");
+    eq(order(Day.day(a,ev,pj,List.of("8","2"),day0+11*hr,z)).split(" ")[0],"1*");eq(order(Day.day(a,ev,pj,List.of(),day0+13*hr-10*60000L,z)).split(" ")[0],"n2*");eq(order(Day.day(a,ev,pj,List.of(),day0+13*hr+11*60000L,z)).split(" ")[0],"8*");
+    eq(order(Day.day(new JSONArray(),ev,pj,List.of(),day0+20*hr,z)),"n1 n2 n4 cal-8");eq(Day.turn(ev,day0+11*hr),day0+13*hr-15*60000L);eq(Day.turn(ev,day0+13*hr),day0+13*hr+10*60000L);
     eq(Day.closing(en,d.plusDays(1),d.plusDays(1),z).size(),1);eq(Day.closing(en,d,d,z).size(),0);
     // projects that need a look
     Instant at=Instant.parse("2026-12-24T10:00:00Z");JSONObject pr=new JSONObject("{'id':'p','stage':'active','edited':'2026-11-10T10:00:00.000Z'}");JSONArray pt=new JSONArray("[{'id':'1','projects':['p'],'edited':'2026-11-15T10:00:00.000Z'}]");

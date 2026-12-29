@@ -2,310 +2,342 @@
 <html lang="en"><head><meta charset="utf-8"><title>Quick thoughts</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-@font-face{font-family:Newsreader;src:url(newsreader-latin-400-normal.woff2)}
-@font-face{font-family:Figtree;font-weight:400;src:url(figtree-latin-400-normal.woff2)}
-@font-face{font-family:Figtree;font-weight:600;src:url(figtree-latin-600-normal.woff2)}
-:root{--l:36px;color-scheme:light dark;--sb:0px;--nb:0px;--cover:#1f4fd8;--paper:#fff;--rule:#d3ddf7;--ink:#101b3c;--lab:#1f4fd8;--soft:#56618a;--hot:#b3200c;--dim:#b9caff;--c0:#ffc83d;--c1:#ff7a59;--c2:#a9e2c4;--c3:#b9ccff;--c4:#ffb3cb;--c5:#d7c3ff;--c6:#86d9d9;--c7:#e9d9b9;--c8:#d9d3ff;--c9:#bbb0f8;--c10:#c9dcff;--c11:#a3c1fb;--c12:#bdeadb;--c13:#8bcfbd;--c14:#bde5ec;--c15:#8fc6d5;--c16:#ddd0fc;--c17:#baa9f3;--c18:#cdd6fd;--c19:#a5b7f5;--c20:#ded7eb;--c21:#bab0d4;--c22:#d3d9ee;--c23:#abb5da}
-/* The other three backgrounds. Text, checks and lines go with them. */
-[data-cover="1"]{--cover:#1c6647;--rule:#d2e3da;--lab:#1c6647;--dim:#b7d8c8}[data-cover="2"]{--cover:#6a2f8f;--rule:#e3d6ea;--lab:#6a2f8f;--dim:#dcc3ea}[data-cover="3"]{--cover:#2a3148;--rule:#d9dde6;--lab:#2a3148;--dim:#bcc5dc}
-@media(prefers-color-scheme:dark){:root{--cover:#0a0e1e;--paper:#141a30;--rule:#28325a;--ink:#e6ebff;--lab:#9db5ff;--soft:#97a2c8;--hot:#ff8d75;--dim:#8e9bc9;--c0:#d9a21f;--c1:#d9674a;--c2:#74b593;--c3:#8aa2e0;--c4:#d98aa3;--c5:#ac93dc;--c6:#5fabab;--c7:#b8a578;--c8:#b9b2e9;--c9:#8b7fd0;--c10:#abc0e7;--c11:#7595d2;--c12:#a7cec1;--c13:#6ea495;--c14:#a6cad0;--c15:#709da9;--c16:#c0b1e4;--c17:#8e7cc9;--c18:#aeb9e5;--c19:#798bcb;--c20:#c3bcd0;--c21:#9289aa;--c22:#b8bed4;--c23:#848daf}
-[data-cover="1"]{--cover:#07140e;--paper:#10211a;--rule:#234034;--lab:#8fd3b0;--dim:#84b39c}[data-cover="2"]{--cover:#150a1c;--paper:#23152d;--rule:#432a54;--lab:#d3a6ee;--dim:#b08fc4}[data-cover="3"]{--cover:#0b0d13;--paper:#171a22;--rule:#2e3442;--lab:#aebbdc;--dim:#939db8}}
+@font-face{font-family:Inter;font-weight:100 900;src:url(inter-latin-wght-normal.woff2)}
+/* v: the page, g: cards, l: lines, s: quiet words, a: accent, tx: words, on: words on the accent, top: behind the tabs. c0 to c23: the folder colours. */
+:root{color-scheme:light dark;--sb:0px;--nb:0px;--v:#eaf0ff;--g:#fff;--l:#d3ddf7;--s:#56618a;--a:#1f4fd8;--tx:#101b3c;--on:#fff;--top:#1f4fd8;--hot:#b3200c;--hk:#fff;--dim:#b9caff;--key:#fff;--c0:#ffc83d;--c1:#ff7a59;--c2:#a9e2c4;--c3:#b9ccff;--c4:#ffb3cb;--c5:#d7c3ff;--c6:#86d9d9;--c7:#e9d9b9;--c8:#d9d3ff;--c9:#bbb0f8;--c10:#c9dcff;--c11:#a3c1fb;--c12:#bdeadb;--c13:#8bcfbd;--c14:#bde5ec;--c15:#8fc6d5;--c16:#ddd0fc;--c17:#baa9f3;--c18:#cdd6fd;--c19:#a5b7f5;--c20:#ded7eb;--c21:#bab0d4;--c22:#d3d9ee;--c23:#abb5da}
+/* The other three backgrounds. */
+[data-cover="1"]{--v:#e7f3ec;--l:#d2e3da;--s:#4a6659;--a:#1c6647;--tx:#0d2319;--top:#1c6647;--dim:#b7d8c8}[data-cover="2"]{--v:#f5edf9;--l:#e3d6ea;--s:#6b5778;--a:#6a2f8f;--tx:#261033;--top:#6a2f8f;--dim:#dcc3ea}[data-cover="3"]{--v:#eceff5;--l:#d9dde6;--s:#565e74;--a:#2a3148;--tx:#141b2e;--top:#2a3148;--dim:#bcc5dc}
+@media(prefers-color-scheme:dark){:root{--v:#0e1739;--g:#1b2650;--l:#33407a;--s:#a9b4da;--a:#9db5ff;--tx:#eef1ff;--on:#0e1739;--top:#000;--hot:#ff8d75;--hk:#2a0a04;--dim:#c9d6ff;--c0:#d9a21f;--c1:#d9674a;--c2:#74b593;--c3:#8aa2e0;--c4:#d98aa3;--c5:#ac93dc;--c6:#5fabab;--c7:#b8a578;--c8:#b9b2e9;--c9:#8b7fd0;--c10:#abc0e7;--c11:#7595d2;--c12:#a7cec1;--c13:#6ea495;--c14:#a6cad0;--c15:#709da9;--c16:#c0b1e4;--c17:#8e7cc9;--c18:#aeb9e5;--c19:#798bcb;--c20:#c3bcd0;--c21:#9289aa;--c22:#b8bed4;--c23:#848daf}
+[data-cover="1"]{--v:#0b2419;--g:#143a29;--l:#275842;--s:#93bda8;--a:#8fd3b0;--tx:#eafaf1;--on:#0b2419;--dim:#bfe0cf}[data-cover="2"]{--v:#210e2c;--g:#371f47;--l:#573770;--s:#bd9ecf;--a:#d3a6ee;--tx:#f8effc;--on:#210e2c;--dim:#dcc3ea}[data-cover="3"]{--v:#141823;--g:#232938;--l:#3a4256;--s:#a2abc4;--a:#aebbdc;--tx:#eef1f8;--on:#141823;--dim:#c5cddf}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--cover);color:var(--ink);font:17px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;user-select:none}
-main{height:100%;display:flex;flex-direction:column;padding-top:var(--sb)}
-button{font:600 17px Figtree,system-ui,sans-serif;border:0;background:none;color:inherit;padding:0;text-align:left}
-nav{flex:none;display:flex;gap:20px;height:44px;padding:0 20px;position:relative;z-index:1;pointer-events:none}
-nav #set{width:44px;margin:0 -11px 0 auto;display:grid;place-items:center}nav button{color:var(--dim);font-size:16px;height:44px;pointer-events:auto}nav span{padding-bottom:3px;border-bottom:2px solid #0000}
+body{margin:0;background:var(--top);color:var(--tx);font:16px/22px Inter,system-ui,sans-serif;overflow:hidden;user-select:none}
+main{height:100%;display:flex;flex-direction:column;padding-top:calc(var(--sb) + 4px)}
+button{font:inherit;border:0;background:none;color:inherit;padding:0;text-align:left}
+p,h1,h2{margin:0;overflow-wrap:anywhere}
+svg{flex:none;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav{flex:none;display:flex;gap:22px;height:48px;padding:0 20px}
+nav button{color:var(--dim);font-weight:600;height:44px}nav span{padding-bottom:3px;border-bottom:2px solid #0000}
+nav #set{width:44px;margin:0 -11px 0 auto;display:grid;place-items:center}
 nav [aria-selected=true]{color:#fff}nav [aria-selected=true] span{border-color:#fff}
-#track{flex:1;min-height:0;margin-top:-12px;display:flex;overflow:hidden;touch-action:pan-y}
+#track{flex:1;min-height:0;display:flex;overflow:hidden;touch-action:pan-y}
 @supports(overflow:clip){#track{overflow:clip}}/* a focused field must not pull the other view in */
 #track>div{flex:0 0 100%;display:flex;transition:transform .25s}#day{transition:transform .25s}
-@media(prefers-reduced-motion:reduce){#track>div,#day{transition:none}}
-section{flex:0 0 100%;min-height:0;display:flex;flex-direction:column;padding-top:12px}
-.pg{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--paper);border-radius:20px 20px 0 0;overflow:hidden}
-/* The open folder: its tab stands on the page, with a thin line in its colour. The tap area is larger than the tab. */
-.pg.on{border-top:2px solid var(--c)}
-.tabs{flex:none;display:flex;align-items:flex-end;height:29px;padding:0 20px}
-.tabs button{position:relative;height:24px;padding:0 14px;border-radius:10px 10px 0 0;background:var(--c);color:var(--x);font-weight:400;font-size:14px;white-space:nowrap;overflow:visible}
-.tabs button::after{content:"";position:absolute;inset:-17px 0 -4px}
-.tabs [aria-current=true]{height:29px;font-weight:600;font-size:15px}.tabs [aria-current=true]::after{top:-12px}
-.tabs.many button{padding:0 10px;flex:0 1 auto}.tabs.many span{display:block;overflow:hidden;text-overflow:ellipsis}
-.come{animation:come .2s ease-out}.gone{animation:gone .2s ease-out}@keyframes come{from{transform:translateY(28px);opacity:.4}}@keyframes gone{from{transform:translateY(-28px);opacity:.4}}
-@media(prefers-reduced-motion:reduce){.come,.gone{animation:none}}
-.top{flex:none;display:flex;align-items:center;height:44px;padding:0 8px 0 20px;color:var(--lab);font-weight:600}
-.top h2{flex:1;margin:0;font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
-.sub .top{padding-left:8px;gap:2px}
-svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-p{margin:0;overflow-wrap:anywhere}
-textarea,.lines{flex:1;width:100%;min-height:0;font:23px/36px Newsreader,Georgia,serif;background:repeating-linear-gradient(#0000 0 calc(var(--l) - 1px),var(--rule) calc(var(--l) - 1px) var(--l)) local;overscroll-behavior:none}
-textarea{min-height:calc(2*var(--l));border:0;border-radius:0;resize:none;color:inherit;padding:2px 20px 0;user-select:text}
-/* In an open folder, one line for a new entry stands above the old ones, until something is written. */
-.in textarea{padding-bottom:64px}.look textarea{flex:none;height:var(--l);min-height:0;padding-bottom:0;overflow:hidden}
-#sv{flex:none;height:0;position:relative}#sv button{position:absolute;right:16px;bottom:12px;padding:0 20px;height:46px;border-radius:23px;background:var(--c);color:var(--x);box-shadow:0 3px 12px #101b3c44;max-width:calc(100% - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-textarea:focus,input:focus{outline:0}::placeholder{color:var(--soft);opacity:1}
-#ten{position:fixed;top:0;visibility:hidden;font:23px/36px Newsreader,Georgia,serif;white-space:pre}
-.pg>p{padding:6px 20px}.pg>p:empty,#list:empty{display:none}
-#heard,#hint{color:var(--soft)}.msg{color:var(--hot);font-weight:600}
-#list{list-style:none;margin:0;padding:0 20px;max-height:34%;overflow-y:auto;flex:none}
-#list li{border-top:1px solid var(--rule);padding:6px 0;display:flex;flex-wrap:wrap;gap:0 18px;align-items:center}
-#list .t{flex:1 1 55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#list .s{color:var(--soft);font-size:15px}#list .bad{color:var(--hot)}#list button{min-height:44px;color:var(--lab)}
-footer{flex:none;display:flex;flex-direction:column}
-/* The eight folder colours: Yellow, Coral, Mint, Sky, Pink, Lilac, Teal, Sand. */
+section{flex:0 0 100%;min-height:0;display:flex}
+.pg{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--v);border-radius:24px 24px 0 0;overflow:hidden;position:relative}
+.come{animation:come .2s ease-out}.gone{animation:gone .2s ease-out}@keyframes come{from{transform:translateY(24px);opacity:.4}}@keyframes gone{from{transform:translateY(-24px);opacity:.4}}
+/* A page's name, with the way back. */
+.top{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;margin:14px 20px 8px 10px}
+.top h2{flex:1;font-size:20px;line-height:26px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--a)}
+.seg{flex:none;display:flex;gap:4px;background:var(--g);border-radius:22px;padding:4px;margin:22px 20px 18px}.top:not([hidden])+.seg{margin-top:4px}
+.seg button{flex:1 1 auto;min-height:36px;padding:0 6px;border-radius:18px;text-align:center;font-size:15px;font-weight:600;color:var(--s);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.seg [aria-pressed=true]{background:var(--c,var(--a));color:var(--x,var(--on))}
+.lines{flex:1;min-height:0;overflow-y:auto;padding:0 20px 24px;overscroll-behavior:none}
+/* The bar for something new, on every page but Capture's own. */
+.say{flex:none;height:52px;margin:0 16px calc(24px + var(--nb));border-radius:26px;background:var(--a);color:var(--on);display:flex;align-items:center;font-weight:500;box-shadow:0 6px 20px #0004}
+.say button:first-child{flex:1;height:52px;padding-left:22px}.say button+button{width:56px;height:52px;display:grid;place-items:center}
+.up .lines{padding-bottom:24px;mask:linear-gradient(#000 calc(100% - 20px),#0000)}
+.pg:not(.up)>.lines{padding-bottom:calc(24px + var(--nb))}
+/* ---- Writing: the words have the whole page. ---- */
+textarea,#live,#live2{display:block;width:100%;border:0;border-radius:0;background:none;resize:none;color:inherit;font:26px/36px Inter,system-ui,sans-serif;letter-spacing:-.2px;user-select:text;overflow-wrap:anywhere;white-space:pre-wrap}
+#note,#live{flex:1;min-height:72px;padding:26px 24px 12px;overflow-y:auto;overscroll-behavior:none}.look #note{font-size:30px;line-height:42px;padding-top:24px}.top:not([hidden])+#note{padding-top:0}
+#live span,#live2 span{color:var(--s)}
+textarea:focus,input:focus{outline:0}::placeholder{color:var(--s);opacity:1}
+#low{flex:none;overflow-y:auto;max-height:46%}
+.tool{flex:none;display:flex;align-items:center;gap:8px;height:64px;padding:0 12px 0 8px;margin-bottom:calc(16px + var(--nb))}.keys .tool{margin:0}
+.tool .kinds{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px 0}.kinds::-webkit-scrollbar{display:none}
+.mic{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--a)}.mic[hidden]+.kinds{margin-left:8px}.mic.bad{color:var(--hot)}.mic[aria-pressed=true]{background:var(--hot);color:var(--hk)}
+.chip{flex:none;position:relative;min-height:40px;padding:0 14px;border-radius:20px;font-size:15px;font-weight:600;white-space:nowrap;background:color-mix(in srgb,var(--l) 50%,transparent);color:var(--tx);display:inline-flex;align-items:center}
+.chip[aria-pressed=true]{background:var(--c,var(--a));color:var(--x,var(--on))}.chip input{position:absolute;inset:0;opacity:0;width:100%}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips.small{gap:6px}.small .chip{min-height:36px;padding:0 13px}
+.big{min-height:48px;padding:0 24px;border-radius:24px;font-weight:600;text-align:center;white-space:nowrap;background:var(--a);color:var(--on)}.big.calm{background:none;color:var(--s);font-weight:500;padding:0 14px}.big.line{background:none;border:1.5px solid var(--l);color:var(--tx)}.big.red{background:var(--hot);color:var(--hk)}.big:disabled{opacity:.45}
+.tool .big{flex:none;min-height:44px;border-radius:22px;padding:0 20px}
+.txt{min-height:48px;color:var(--a);font-weight:500}.txt.hot{color:var(--hot)}
+/* What was written last, and the way to the rest. */
+#last{display:flex;align-items:center;gap:12px;width:calc(100% - 48px);min-height:52px;margin:0 24px 6px;border-top:1px solid var(--l);font-size:15px;color:var(--a)}#last span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--s)}#last b{font-weight:600;white-space:nowrap}
+#list,#carry{background:var(--g);border-radius:20px;margin:0 16px 12px;padding:12px 18px 6px}#carry{display:flex;align-items:center;gap:8px;padding:10px 4px 10px 16px;border-radius:16px;font-size:15px;line-height:21px;color:var(--s)}#carry p{flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}#carry span{color:var(--a)}
+#when{padding:0 16px 8px}
+.msg{color:var(--hot);font-weight:500;padding:4px 24px}.msg:empty{display:none}.lines>.msg,#sheet .msg{padding:0 0 12px}
+#hint{position:fixed;left:50%;bottom:calc(100px + var(--nb));transform:translateX(-50%);z-index:9;width:max-content;max-width:calc(100% - 48px);background:var(--tx);color:var(--v);border-radius:18px;padding:9px 18px;font-size:15px;line-height:21px;text-align:center;box-shadow:0 4px 16px #0005}.keys #hint{bottom:76px}#hint:empty{display:none}
+/* ---- Rows ---- */
+.h{display:flex;justify-content:space-between;gap:12px;margin:20px 0 2px;font-weight:600;font-size:15px;color:var(--a)}.h:first-child{margin-top:0}.h small{font-weight:500;font-size:14px;color:var(--s)}.h.hot{color:var(--hot)}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--l)}.row:first-child,.h+.row,.card>.row:first-of-type,.no>.row:first-child{border:0}
+.row .n{flex:1;align-self:stretch;min-height:48px;padding:12px 0;display:flex;flex-direction:column;justify-content:center}.row .n>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.whole .n>span{display:block!important;white-space:pre-line;user-select:text}
+.n small{font-size:14px;line-height:20px;color:var(--s);margin-top:2px}
+.row>small{flex:none;font-size:14px;color:var(--s);white-space:nowrap}.row>small.of{flex:0 1 auto;max-width:36%;overflow:hidden;text-overflow:ellipsis}.row>small.hot{color:var(--hot)}.row>svg{color:var(--s)}
+.row.hot .n{color:var(--hot)}.row.soft .n{color:var(--s)}.row.lk .n{color:var(--a);font-weight:500}
+.under{margin-left:32px}
+.tick{flex:none;width:44px;height:48px;margin:0 -12px;display:grid;place-items:center}
+.tick i{width:20px;height:20px;border:1.6px solid var(--s);border-radius:6px;color:var(--on);display:grid;place-items:center}.tick svg{width:14px;height:14px;stroke-width:3;opacity:0}
+.tick[aria-checked=true] i{background:var(--a);border-color:var(--a)}.tick[aria-checked=true] svg{opacity:1}.tick[aria-checked=true]+.n{text-decoration:line-through;color:var(--s)}
+.card{background:var(--g);border-radius:18px;padding:4px 16px}.card+.card{margin-top:10px}
+.quiet{font-size:14px;line-height:20px;color:var(--s);margin-top:14px}
+/* The one thing now. */
+.hero{background:var(--g);border-radius:22px;padding:18px 20px 20px}.hero h1{font-size:30px;line-height:36px;font-weight:600;letter-spacing:-.4px;margin:6px 0 4px}.hero h1 button{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.hero>p{font-size:15px;color:var(--s)}.hero>.k{font-weight:600;color:var(--a)}
+.acts{display:flex;align-items:center;gap:6px;margin-top:18px}
+.brief{position:relative;font-size:17px;line-height:25px;margin:16px 0 14px;max-height:75px;max-height:3lh;overflow:hidden}.brief p{display:inline}.brief [role=button],.long [role=button]{color:var(--a)}.brief .late,.long .late{color:var(--hot)}.brief .did,.long .did{color:var(--s);text-decoration:line-through}
+.brief .more{position:absolute;right:0;bottom:0;padding-left:44px;color:var(--a);font-weight:600;text-decoration:underline;background:linear-gradient(90deg,#0000,var(--v) 34px)}
+.long{font-size:20px;line-height:31px;margin-top:10px;user-select:text}.long p{margin-bottom:16px}
+.pc{padding:14px 16px}.pc .t{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;min-height:24px}.pc .t b{font-weight:600;font-size:17px;line-height:24px}.pc .t small{flex:none;font-size:14px;color:var(--s)}.pc .t small.hot{color:var(--hot)}.pc .row{border:0;min-height:0;margin:2px 0 -8px}.pc>p{margin-top:6px;color:var(--s)}
+.note{padding:12px 0;border-top:1px solid var(--l);user-select:text;white-space:pre-line;overflow-wrap:anywhere}.h+.note{border:0}.note small{display:block;font-size:14px;color:var(--s);margin-top:2px}
+/* ---- The sheet that comes up: something new, a task, or a question. ---- */
+#over{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end}
+#shade{position:absolute;inset:0;background:#000000a6}
+#sheet{position:relative;max-height:calc(100% - var(--sb) - 12px);overflow-y:auto;background:var(--g);border-radius:24px 24px 0 0;padding:20px 20px calc(24px + var(--nb));overscroll-behavior:contain;animation:rise .2s ease-out}@keyframes rise{from{transform:translateY(32px);opacity:.5}}.keys #sheet{padding-bottom:12px}
+#sheet h1{font-size:22px;line-height:28px;font-weight:600;user-select:text}#sheet h1+.quiet{margin-top:4px}
+#sheet .kinds{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 14px;padding:0 20px;scrollbar-width:none}
+#sheet textarea,#live2{font-size:24px;line-height:33px;max-height:198px;min-height:66px;padding:0;overflow-y:auto}
+.end{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px}.end .mic{margin-left:-10px}
+.new{display:flex;align-items:center;gap:8px;background:var(--g);border-radius:18px;padding:6px 6px 6px 16px;margin-top:12px}.new input{flex:1;height:40px;border:0;background:none;color:inherit;font:inherit;padding:0}.new button{flex:none;min-height:40px;padding:0 18px;border-radius:14px;background:var(--a);color:var(--on);font-weight:600}
+#sheet .new{background:var(--v)}.card .new{background:none;padding:4px 0;margin:0;border-top:1px solid var(--l);border-radius:0}.card .new:first-child{border:0}.card .new button.hot{background:none;color:var(--hot);padding:0 4px}
+/* ---- Settings ---- */
+.dot{flex:none;width:18px;height:18px;border-radius:50%;background:var(--c)}
+.fold{background:var(--g);transition:transform .15s}.fold.up{position:relative;z-index:1;transition:none;margin:0 -8px;padding:0 8px;border-radius:12px;border-color:#0000;box-shadow:0 5px 16px #0005}
+.grip{flex:none;width:44px;height:48px;margin:0 -10px 0 -12px;display:grid;place-items:center;color:var(--s);touch-action:none}
+.sw{flex:none;width:48px;height:28px;border-radius:14px;padding:3px;background:var(--l)}.sw i{display:block;width:22px;height:22px;border-radius:50%;background:var(--s);transition:transform .15s}.sw[aria-checked=true]{background:var(--a)}.sw[aria-checked=true] i{background:var(--on);transform:translateX(20px)}
+.covers{display:flex;gap:12px;margin:10px 0 0}.covers button{flex:1;text-align:center;font-size:14px;color:var(--s)}.covers i{display:block;height:56px;border-radius:16px;margin-bottom:8px}.covers [aria-checked=true]{color:var(--tx)}.covers [aria-checked=true] i{box-shadow:0 0 0 2px var(--v),0 0 0 4.5px var(--a)}
+.pal{display:flex;justify-content:space-between;padding:2px 0 12px}.pal button{width:36px;height:44px;display:grid;place-items:center}.pal i{width:30px;height:30px;border-radius:50%;background:var(--c)}.pal [aria-checked=true] i{box-shadow:0 0 0 2px var(--g),0 0 0 4px var(--a)}
+.lines>.seg{margin:8px 0 12px}
+.step{display:flex;gap:14px;padding:16px 0;border-top:1px solid var(--l)}.quiet+.step{border:0}.step>i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:600 14px Inter;background:var(--l)}.step.ok>i{background:var(--a);color:var(--on)}.step>div{flex:1}.step b{font-weight:600;line-height:28px}.step .quiet{margin-top:2px}.step .txt{min-height:44px;font-weight:600}
+.first{display:flex;align-items:center;padding-top:20px}.first h1{flex:1;font-size:26px;line-height:32px;font-weight:600}
+#shot{flex:1;min-height:0;display:grid;place-items:center;padding:4px 20px 20px}#shot img{max-width:100%;max-height:100%;min-height:0;border-radius:12px;box-shadow:0 3px 16px #0004}
+.sends{flex:none;display:flex;flex-direction:column;gap:8px;padding:0 20px calc(24px + var(--nb))}
 .c0{--c:var(--c0);--x:#3a2a00}.c1{--c:var(--c1);--x:#3d0f02}.c2{--c:var(--c2);--x:#06351f}.c3{--c:var(--c3);--x:#0f2560}.c4{--c:var(--c4);--x:#4a0d26}.c5{--c:var(--c5);--x:#2d1457}.c6{--c:var(--c6);--x:#04343a}.c7{--c:var(--c7);--x:#3b2c0c}
-/* Four that match each background, 8 to 23: for Capture's folders from the first on, for Coming up and Ideas the third, for Notes the fourth. */
+/* Four that match each background, 8 to 23. */
 .c8{--c:var(--c8);--x:#0c1f55}.c9{--c:var(--c9);--x:#0c1f55}.c10{--c:var(--c10);--x:#0c1f55}.c11{--c:var(--c11);--x:#0c1f55}.c12{--c:var(--c12);--x:#052a18}.c13{--c:var(--c13);--x:#052a18}.c14{--c:var(--c14);--x:#052a18}.c15{--c:var(--c15);--x:#052a18}.c16{--c:var(--c16);--x:#280f4f}.c17{--c:var(--c17);--x:#280f4f}.c18{--c:var(--c18);--x:#280f4f}.c19{--c:var(--c19);--x:#280f4f}.c20{--c:var(--c20);--x:#141b2e}.c21{--c:var(--c21);--x:#141b2e}.c22{--c:var(--c22);--x:#141b2e}.c23{--c:var(--c23);--x:#141b2e}
-.go{color:var(--x);background:var(--c);height:68px;margin-bottom:-20px;border-radius:20px 20px 0 0;padding:0 20px 20px;font-size:18px;display:flex;align-items:center;gap:12px}
-.go span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.go small{font:600 16px Figtree}
-.go:last-child{height:calc(50px + var(--nb));margin:0;padding-bottom:var(--nb)}
-.go:disabled{color:color-mix(in srgb,var(--x) 72%,var(--c))}
-/* Changing an old note: Save and Delete share the bottom row. */
-#bar.two{flex-direction:row}#bar.two .go{flex:1;height:calc(56px + var(--nb));margin:0;padding:0 20px var(--nb)}.keys #bar.two .go{height:48px}
-.two .go span{text-align:center}
-#shot{flex:1;min-height:0;display:grid;place-items:center;padding:8px 20px 20px}#shot img{max-width:100%;max-height:100%;min-height:0;border-radius:12px;box-shadow:0 3px 16px #101b3c33}
-#bar.two #del{--c:color-mix(in srgb,var(--hot) 14%,var(--paper));--x:var(--hot)}#bar.two #del{flex:0 0 38%}#bar.two #del.sure{--c:var(--hot);--x:var(--paper)}
-.keys nav,.keys #bar2{display:none}.keys .pg:not(.on){border-radius:0}.keys section{padding-top:18px}.keys section:has(.tabs[hidden]){padding-top:12px}
-.keys #bar{flex-direction:row}.keys .go{flex:1;height:48px;margin:0;padding:0 20px;border-radius:16px 16px 0 0;font-size:17px}
-.lines{overflow-y:auto;padding-bottom:calc(20px + var(--nb))}
-.row{display:flex;min-height:var(--l);padding:0 20px;gap:13px}
-.row .n{flex:1;font:inherit;padding-top:2px;height:var(--l);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row small{font:15px/38px Figtree;height:var(--l);color:var(--soft);white-space:nowrap}
-/* A long project name gives way to the task's name, down to a width that can still be read. */
-.row small{flex:none}.row:has(.of) .n{flex:1 1 auto;min-width:0}.row small.of{flex:0 99 auto;min-width:72px;max-width:36%;text-align:right;font-size:13px;overflow:hidden;text-overflow:ellipsis}.of+small::before{content:"·";margin:0 5px 0 -8px}
-/* An open task shows its whole name. */
-.row.whole:has(.n) .n{flex:1 1 0;white-space:normal;height:auto;margin-bottom:-2px}#saved .row.whole .n{white-space:pre-line}
-.tick{flex:none;width:48px;height:var(--l);margin:0 -13px;display:grid;place-items:center}
-.tick i{width:22px;height:22px;border:2px solid var(--lab);border-radius:6px;color:var(--paper);display:grid;place-items:center}.tick svg{width:14px;height:14px;stroke-width:4;opacity:0}
-.tick[aria-checked=true] i{background:var(--lab)}.tick[aria-checked=true] svg{opacity:1}.tick[aria-checked=true]+.n{text-decoration:line-through;color:var(--soft)}
-.lk .n{color:var(--lab)}.hot .n{color:var(--hot)}.soft .n{color:var(--soft)}
-.under{padding-left:55px}
-.keys .many .go{padding:0 0 0 14px;font-size:15px}.keys .many .go small{display:none}
-.wrap .n{white-space:normal;height:auto}
-.note{padding:2px 20px calc(var(--l) - 2px);user-select:text}.note small{display:block;font:15px/36px Figtree;color:var(--soft)}
-.days{display:flex;justify-content:space-between;padding:0 20px;height:var(--l);align-items:center;white-space:nowrap}.days button,.days label{font:600 16px/36px Figtree;color:var(--lab);position:relative}
-.days [aria-pressed=true]{color:var(--ink)}.days [aria-pressed=true]::after{content:"";position:absolute;inset:auto 0 4px;height:2px;background:var(--lab)}
-.days input{position:absolute;inset:0;opacity:0;width:100%}
-.new{display:flex;align-items:center;gap:16px;height:var(--l);padding:0 20px}.new input{flex:1;height:var(--l);border:0;padding:2px 0 0;background:none;color:inherit;font:inherit}.new input::placeholder{color:var(--lab)}
-.new button{color:var(--lab);height:var(--l)}.new:has(input):not(:has(input:not(:placeholder-shown))) button{visibility:hidden}
-/* A small heading, close to the line it stands on. */
-.head .n{font:600 15px/var(--l) Figtree;color:var(--lab);padding:0;position:relative;top:3px}
-/* The brief: names in it can be tapped. */
-.brief{padding:2px 20px 0}.brief p{margin-bottom:var(--l)}.brief p:last-child{margin:0}.brief span{color:var(--lab)}.brief span.late{color:var(--hot)}.brief span.did{color:var(--soft);text-decoration:line-through}
-/* Round button for a new task, note, project or idea, and the line that it opens above the keyboard. */
-#fab{flex:none;height:0;position:relative;z-index:1}#fab button{position:absolute;right:20px;bottom:18px;width:56px;height:56px;border-radius:50%;background:var(--cover);color:#fff;display:grid;place-items:center;box-shadow:0 3px 12px #101b3c40}
-#fab.low button{bottom:calc(20px + var(--nb))}.plus .lines{padding-bottom:calc(var(--l)*2.6)}.plus.end .lines{padding-bottom:calc(var(--l)*2.6 + var(--nb))}
-@media(prefers-color-scheme:dark){#fab button{background:var(--lab);color:var(--paper)}}
-#adder{flex:none;font:23px/36px Newsreader,Georgia,serif;border-top:1px solid var(--rule);padding:6px 0 calc(6px + var(--nb));background:var(--paper)}.keys #adder{padding-bottom:6px}
-#adder .new ::placeholder{color:var(--soft)}
-.new textarea{flex:1;height:var(--l);min-height:var(--l);max-height:calc(4*var(--l));padding:2px 0 0;background:none}#adder .new:has(textarea){height:auto;align-items:flex-end}.new:has(textarea:placeholder-shown) button{visibility:hidden}
-.next{padding-left:20px}
-/* Settings: a taller row for each choice. */
-.lines.set{background:none}.set>*{margin:0 20px;padding:0;border-bottom:1px solid var(--rule)}.set>.under{margin-left:40px}
-.set .row,.set .new{min-height:calc(1.5*var(--l));height:auto}.set .row .n{height:calc(1.5*var(--l));line-height:54px;padding:0}.set .row small{height:calc(1.5*var(--l));line-height:54px}.set .new input,.set .new button{height:calc(1.5*var(--l));padding:0}
-.set .wrap{border:0}.set .wrap .n{font:16px/24px Figtree;height:auto;padding:12px 0}
-.set .fold{align-items:center;background:var(--paper);transition:transform .15s}.set .fold.up{margin:0 8px;padding:0 12px;border-radius:12px;border-color:#0000;position:relative;z-index:1;transition:none;box-shadow:0 5px 16px #101b3c33}
-.grip{flex:none;width:44px;height:calc(1.5*var(--l));margin:0 -13px 0 -12px;display:grid;place-items:center;color:var(--soft);touch-action:none}.fold>i{flex:none;width:16px;height:16px;border-radius:5px;background:var(--c)}
-.dot{flex:none;width:22px;height:22px;border-radius:50%;background:var(--c);align-self:center}
-.set .head{border:0}.set .head .n{height:var(--l);line-height:var(--l);padding:0;top:8px}.set .head{min-height:calc(1.2*var(--l))}
-.days.two{justify-content:flex-start;gap:28px}
-.pal{display:flex;justify-content:space-between}.pal button{width:44px;height:54px;margin:0 -5px;display:grid;place-items:center}.pal i{width:30px;height:30px;border-radius:50%;background:var(--c)}.pal [aria-checked=true] i{outline:2px solid var(--lab);outline-offset:3px}
-.set .days{height:calc(1.5*var(--l))}.set .tick{height:calc(1.5*var(--l))}.set .tick+.n{text-decoration:none!important;color:inherit!important}
-.fold small{color:var(--lab)!important;font-weight:600!important}
-#mic[aria-pressed=true]{background:var(--hot);color:var(--paper)}
-button:focus-visible{outline:3px solid var(--lab);outline-offset:-4px}
+.keys nav,.keys .say{display:none}.keys main{padding-top:calc(var(--sb) + 8px)}
+button:focus-visible,[role=button]:focus-visible{outline:3px solid var(--a);outline-offset:2px}
 [hidden]{display:none!important}
-@media(max-height:420px){nav{height:40px}.go,.go:last-child{height:calc(48px + var(--nb));margin:0;border-radius:0;padding:0 20px var(--nb);flex:1}footer{flex-direction:row}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-height:420px){nav{height:44px}.tool{height:52px;margin-bottom:var(--nb)}#note{padding-top:12px}.say{margin-bottom:calc(8px + var(--nb))}.seg{margin:10px 20px}#low{max-height:30%}}
 </style></head><body><main>
-<nav role="tablist"><button role="tab" id="tabC" aria-selected="true"><span>Capture</span></button><button role="tab" id="tabT" aria-selected="false"><span>Today</span></button><button role="tab" id="tabP" aria-selected="false"><span>Projects</span></button><button id="set" aria-label="Connections" hidden><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 8h9M18 8h3M3 16h3M12 16h9"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/></svg></button></nav>
+<nav role="tablist"><button role="tab" id="tabC" aria-selected="true"><span>Capture</span></button><button role="tab" id="tabT" aria-selected="false"><span>Today</span></button><button role="tab" id="tabP" aria-selected="false"><span>Projects</span></button><button id="set" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></nav>
 <div id="track"><div id="slide">
 <section id="cap" aria-label="Capture">
-<div class="tabs" id="tabs" hidden></div>
-<div class="pg">
-<div class="top"><button id="capback" aria-label="Back" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><h2 id="date"></h2><button id="out" aria-label="Share" hidden><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4"/></svg></button><button id="mic" aria-label="Speak" aria-pressed="false" hidden><svg width="24" height="24" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
-<textarea id="note" spellcheck="true" aria-label="Your thought" placeholder="Write or speak"></textarea>
-<div class="lines" id="saved" hidden></div>
-<div id="shot" hidden><img alt="Your note as a picture"></div>
-<p id="heard"></p><p class="msg" id="msg" role="alert"></p><p id="hint" role="status"></p><ul id="list" aria-label="Not saved yet"></ul>
-<div id="sv"></div>
-<footer id="bar"></footer>
+<div class="pg" id="writer">
+<div class="top" id="old" hidden><button class="ib" data-back aria-label="Back"></button><h2 id="date"></h2></div>
+<textarea id="note" spellcheck="true" aria-label="Your thought"></textarea><div id="live" hidden></div>
+<p class="msg" id="msg" role="alert"></p>
+<div id="low"><div id="carry" hidden></div><div id="list" aria-label="Not saved yet" hidden></div><button id="last" aria-label="What you wrote before" hidden></button><div class="chips small" id="when" hidden></div></div>
+<div class="tool" id="tool"></div>
+</div>
+<div class="pg up" id="wrote" hidden>
+<div class="top"><button class="ib" data-back aria-label="Back"></button><h2>What you wrote</h2></div>
+<div class="seg" id="folders"></div><div class="lines" id="saved"></div>
+<div class="say"><button id="entry">New entry</button><button id="entryMic" aria-label="Speak"></button></div>
+</div>
+<div class="pg" id="sharer" hidden>
+<div class="top"><button class="ib" data-back aria-label="Back"></button><h2>Share this note</h2></div>
+<div id="shot"><img alt="Your note as a picture"></div><div class="sends" id="sends"></div>
 </div>
 </section>
 <section id="day" aria-label="Today and projects">
-<div class="tabs" id="tabs2" hidden></div>
-<div class="pg">
-<div class="top"><button id="back" aria-label="Back" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><h2 id="title"></h2></div>
+<div class="pg up" id="page">
+<div class="top" id="head" hidden><button class="ib" id="back" data-back aria-label="Back"></button><h2 id="title"></h2></div>
+<div class="seg" id="seg" hidden></div>
 <p class="msg" id="msg2" role="status"></p>
 <div class="lines" id="body"></div>
-<div id="fab" hidden><button id="plus"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></button></div>
-<div id="adder" hidden></div>
-<footer id="bar2"></footer>
+<div class="say" id="say"><button id="plus"></button><button id="plusMic" aria-label="Speak"></button></div>
 </div>
 </section>
-</div></div></main><div id="ten" aria-hidden="true"></div>
+</div></div></main>
+<div id="over" hidden><div id="shade"></div><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<p id="hint" role="status"></p>
 <script>
 const $=i=>document.getElementById(i), note=$('note'), post=(what,more)=>Native.post(JSON.stringify({do:what,...more}));
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const icon=(d,z=24,w=2)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" style="stroke-width:${w}">${d}</svg>`;
+const I={mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',back:'<path d="M20 12H4M11 5l-7 7 7 7"/>',share:'<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4"/>',bin:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',go:'<path d="M9 5l7 7-7 7"/>',up:'<path d="M5 15l7-7 7 7"/>',check:'<path d="M5 12l5 5 9-10"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',grip:'<path d="M4 9h16M4 15h16"/>'};
+const but=(cls,text,fn,label)=>{const b=el('button',cls,text);b.type='button';b.onclick=fn;if(label)b.setAttribute('aria-label',label);return b}, ib=(cls,i,label,fn,z=24)=>{const b=but(cls,null,fn,label);b.innerHTML=icon(I[i],z);return b};
+const hold=b=>{b.onpointerdown=b.onmousedown=e=>e.preventDefault();return b}; // a tap leaves the keyboard open
 const pad=x=>String(x).padStart(2,'0'), iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()), plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
-let S={buttons:['Journal','Thought'],looks:[0,1],db:{all:[],parts:[]},queue:[],tasks:[],projects:[],events:[],others:[],jots:[],brief:{paras:[]},calendars:[],alerts:{},colours:{cover:0,tasks:3,projects:2}}, view='capture', stack=['today'], cur=null, target=null, listening=false, canSpeak=false, edit=null, sharing=null, notes={}, openTask=null, more={}, wasSaved='';
+let S={buttons:['Journal','Thought'],looks:[0,1],db:{all:[],parts:[]},queue:[],tasks:[],projects:[],events:[],others:[],jots:[],brief:{paras:[]},calendars:[],alerts:{},colours:{cover:0,tasks:3,projects:2}}, view='capture', stack=['today'], cur=null, kind='', listening=false, canSpeak=false, edit=null, sharing=null, notes={}, more={}, wasSaved='', wasCapture=false, seen=false;
 
-// ---- Capture ----
+// ---- Folders, colours and kinds ----
 const full=()=>new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).replace(/^(\w+) /,'$1, ');
 // A saved note keeps the name of its folder in small letters; the folder may be gone by now.
 const key=n=>n.toLowerCase(), nameOf=t=>S.buttons.find(n=>key(n)===t)||(t?t[0].toUpperCase()+t.slice(1):'');
-// A folder keeps its colour when it moves.
-// The sections match the background, unless a person chose their colours.
-const match=i=>'c'+(8+S.colours.cover*4+i), tint=i=>S.colours.own?'c'+((S.looks||[])[i]??i):match(i), T=()=>S.colours.own?'c'+S.colours.tasks:match(2), P=()=>S.colours.own?'c'+S.colours.projects:match(3), look=t=>tint(Math.max(0,S.buttons.findIndex(n=>key(n)===t)));
-const arrow='<svg width="18" height="11" viewBox="0 0 18 11" aria-hidden="true"><path d="M2 9l7-7 7 7"/></svg>';
-// One folder at the bottom: an arrow opens it, and "Save" puts the note in it.
-function folder(c,t,fn,side){const b=el('button','go '+c),x=el('small','');if(side===arrow)x.innerHTML=arrow;else x.textContent=side||'';b.append(el('span','',t),x);b.onclick=fn;return b}
-// The tabs at the top: [colour, name, what a tap does, is it open].
-function tabs(at,l){at.hidden=!l.length;at.className='tabs'+(l.length>2?' many':'');at.replaceChildren(...l.map(([c,t,fn,on])=>{const b=el('button',c);b.append(el('span','',t));b.setAttribute('aria-current',!!on);b.onclick=fn;return b}));
-  const p=at.nextElementSibling,o=l.find(x=>x[3]);p.className='pg'+(o?' on '+o[0]:'')}
-const keys=()=>document.body.classList.contains('keys'), written=()=>!!(note.value.trim()||$('heard').textContent);
+// A folder keeps its colour when it moves. The folders match the background, and the rest has its accent, unless a person chose their colours.
+const tint=i=>S.colours.own?'c'+((S.looks||[])[i]??i):'c'+(8+S.colours.cover*4+i), T=()=>S.colours.own?'c'+S.colours.tasks:'', P=()=>S.colours.own?'c'+S.colours.projects:'';
+// What a new thing can become: a folder, or something for Notion. The # keeps a folder called "Note" apart.
+const folders=()=>S.buttons.map((n,i)=>({k:key(n),t:n,c:tint(i)}));
+const others=()=>[...(S.notion?[{k:'#note',t:'Note',c:T()}]:[]),...(S.notion&&S.db.tasks?[{k:'#task',t:'Task',c:T()}]:[]),...(S.notion&&S.db.projects?[{k:'#project',t:'Project',c:P()},...(S.db.stages?.idea?[{k:'#idea',t:'Idea',c:P()}]:[])]:[])];
+const kinds=()=>[...folders(),...others()];
+const chip=(t,on,fn,c='')=>{const b=but('chip '+c,t,fn);b.setAttribute('aria-pressed',!!on);return b};
+const picks=(l,now,fn)=>{const d=el('div','kinds');d.append(...l.map(x=>{const b=hold(chip(x.t,x.k===now,()=>fn(x.k),x.c));b.dataset.k=x.k;return b}));requestAnimationFrame(()=>{const b=d.querySelector('[aria-pressed=true]');if(b&&d.isConnected)d.scrollLeft=Math.max(0,b.offsetLeft-d.offsetLeft-(d.clientWidth-b.offsetWidth)/2)});return d};
+const seg=(at,l)=>at.replaceChildren(...l.map(([t,on,fn,c=''])=>{const b=but(c,t,fn);b.setAttribute('aria-pressed',!!on);return b}));
+const keys=()=>document.body.classList.contains('keys');
+// What the page or the sheet sends off. Answers what is wrong, or ''.
+function send(k,text,o={}){
+  text=text.trim();if(!text)return'';
+  if(k[0]!=='#'){post('add',{item:{kind:'capture',type:k,text}});return''}
+  if(k==='#note'){post('add',{item:o.project?{kind:'note',text,project:o.project,projectName:o.name}:{kind:'jot',text}});return''}
+  let day='';if(k==='#task')({text,due:day}=due(text,o));text=text.replace(/\s+/g,' ').trim();
+  if(text.length>200)return'A name can have 200 letters. Save this as a note instead.';
+  post('add',{item:k==='#task'?{kind:'task',text,day,project:o.project||'',...(o.parent?{parent:o.parent}:{})}:{kind:'project',...(k==='#idea'?{stage:'idea'}:{}),text}});return'';
+}
+// The day of a new task: one picked by hand, or the one in its words ("Pay the rent friday 10am").
+const due=(text,o)=>!S.db.due?{text,due:''}:o.hand?{text,due:o.day||''}:dated(text);
+const nextMonday=()=>plus((8-new Date().getDay())%7||7);
+function days(at,now,set,none=true){
+  const l=[['Today',plus(0)],['Tomorrow',plus(1)],['Monday',nextMonday()],...(none?[['No day','']]:[])], other=now&&(now.length>10||!l.some(q=>q[1]===now));
+  const b=el('label','chip',other?say(now.slice(0,10))+(now[10]?', '+clock(now.slice(11,16)):''):'Pick a day'), p=el('input');p.type='date';p.value=now.slice(0,10);p.setAttribute('aria-label','Pick a day');p.onchange=()=>p.value&&set(p.value);b.append(p);b.setAttribute('aria-pressed',!!other);
+  const c=l.map(([t,v])=>hold(chip(t,!other&&v===now,()=>set(v))));c.splice(3,0,b);at.replaceChildren(...c);
+}
+
+// ---- Capture ----
+const carry=()=>localStorage.carry||'', words=()=>[note.value.trim(),edit?'':carry()].filter(Boolean).join('\n\n'), heard={note:'',new:''};let ear='note';
+const written=()=>!!(words()||heard.note);
+let task1={hand:false,day:''};
 function bar(){
   if(cur&&!S.buttons.some(n=>key(n)===cur)&&!edit)cur=null;
-  const all=S.buttons.map((n,i)=>[tint(i),n,key(n)]), i=all.findIndex(b=>b[2]===cur), has=written(), plainPage=!edit&&!target;
-  const low=sharing?[folder(T(),'As text',()=>send(false)),...(sharing.png?[folder(look(edit.type),'As a picture',()=>send(true))]:[])]:edit?[folder(look(edit.type),'Save changes',()=>save('edit'))]:target?[folder(P(),'Add to '+target.name,()=>save('note'))]
-    :keys()&&i>=0?[]:all.slice(i+1).map(([c,n,k])=>folder(c,n,()=>i<0&&written()?save(k):enter(k),i<0&&has?'Save':arrow));
-  low.forEach((b,k)=>b.dataset.k=sharing?'send'+k:edit?'edit':target?'note':all[i+1+k][2]);if(!plainPage)low[0].disabled=!has;$('out').hidden=!edit||!!sharing||!has;
-  $('bar').className=edit?'two':low.length>2?'many':'';$('bar').replaceChildren(...low,...(edit&&!sharing?[del]:[]));
-  // While the keyboard hides the folders below, every folder is a tab.
-  tabs($('tabs'),i<0||target?[]:edit?[[...all[i].slice(0,2),()=>{},true]]:all.slice(0,keys()?4:i+1).map(([c,n,k])=>[c,n,()=>enter(k),k===cur]));
-  const sv=[];if(plainPage&&i>=0&&has){const b=el('button',all[i][0],'Save to '+all[i][1]);b.dataset.k=cur;b.onclick=()=>save(cur);sv.push(b)}$('sv').replaceChildren(...sv);
-  const reading=plainPage&&i>=0&&!has&&!keys()&&!listening;
-  $('cap').classList.toggle('in',plainPage&&i>=0);$('cap').classList.toggle('look',reading);$('saved').hidden=!reading;
-  $('capback').hidden=plainPage&&i<0;$('cap').classList.toggle('sub',!$('capback').hidden);$('mic').hidden=!canSpeak||!!sharing;note.hidden=!!sharing;$('shot').hidden=!sharing;$('shot').firstChild.hidden=!sharing?.png;if(!edit)sure(false);
-  const n=i<0?'':all[i][1];note.placeholder=listening?'Listening…':n&&plainPage?'New '+(/^journal$|s$/i.test(n)?'entry':n.toLowerCase()):canSpeak?'Write or speak':"Write, or use your keyboard's microphone";
-  $('date').textContent=sharing?'Share this note':edit?nameOf(edit.type)+', '+when(edit):target?'Note for '+target.name:full();was=has;
+  if(!kinds().some(x=>x.k===kind))kind=key(S.buttons[0]);
+  const has=written(), live=listening&&ear==='note', reading=!!cur&&!edit;
+  $('writer').hidden=reading||!!sharing;$('wrote').hidden=!reading;$('sharer').hidden=!sharing;$('old').hidden=!edit;
+  $('writer').classList.toggle('look',!has&&!keys()&&!live&&!edit);
+  if(edit)$('date').textContent=nameOf(edit.type)+', '+when(edit);
+  note.placeholder=canSpeak?'What’s on your mind?':'What’s on your mind? Write, or use your keyboard’s microphone.';
+  note.hidden=live;$('live').hidden=!live;
+  const mic=hold(ib('mic','mic',live?'Stop':'Speak',()=>post(live?'stop':'speak')));mic.id='mic';mic.setAttribute('aria-pressed',live);mic.hidden=!canSpeak;if(!live)mic.addEventListener('click',()=>ear='note',true);
+  const go=(t,fn)=>{const b=but('big',t,fn);b.id='go';b.disabled=!has;return b}, gap=el('span');gap.style.flex=1;
+  $('tool').replaceChildren(mic,...(edit?[hold(ib('mic','share','Share',share,22)),hold(ib('mic bad','bin','Delete',()=>ask(),22)),gap,go('Save changes',save)]
+    :[picks(kinds(),kind,k=>{kind=k;task1={hand:false,day:''};bar()}),...(has?[go('Save',save)]:[])]));
+  if(edit&&$('tool').scrollWidth>$('tool').clientWidth)$('go').textContent='Save'; // large letters
+  const l=S.recent||[], t=l.filter(e=>e.created.slice(0,10)===iso(new Date())).length, x=l[0], idle=!edit&&!has&&!keys()&&!live;
+  $('last').hidden=!idle||!x;if(x){$('last').replaceChildren(el('span','',x.text.split('\n')[0]),el('b','',t?t+' today':'Earlier'));$('last').insertAdjacentHTML('beforeend',icon(I.up,14,2.4))}
+  $('carry').hidden=!!edit||!carry();
+  if(carry()){const p=el('p');for(const w of carry().split(/(https?:\/\/\S+)/))p.append(/^https?:/.test(w)?el('span','',w.replace(/^https?:\/\/(www\.)?/,'')):w);$('carry').replaceChildren(p,ib('ib','x','Leave this out',()=>{delete localStorage.carry;bar()},18))}
+  when1();list();was=has;
 }
-let was=false;const ready=()=>{if(written()!==was)bar()};
-const move=(at,up)=>{const p=at.querySelector('.pg');p.classList.remove('come','gone');void p.offsetWidth;p.classList.add(up?'come':'gone');p.onanimationend=()=>p.classList.remove('come','gone')};
-// Opens a folder, or with null goes back to the plain page. The words that are being written come along.
+function when1(){const on=kind==='#task'&&S.db.due&&!edit&&written();$('when').hidden=!on;if(on)days($('when'),due(note.value.trim(),task1).due,v=>{task1={hand:true,day:v};when1()})}
+let was=false;
+const move=(p,up)=>{p.classList.remove('come','gone');void p.offsetWidth;p.classList.add(up?'come':'gone');p.onanimationend=e=>e.target===p&&p.classList.remove('come','gone')};
+// Opens a folder with what was written, or with null the page to write on.
 function enter(k){
-  const n=x=>S.buttons.findIndex(b=>key(b)===x), up=n(k)>n(cur);if(k===cur)return;
-  cur=k;if(!written()&&!listening)note.blur();past();bar();$('saved').scrollTop=0;move($('cap'),up);
+  if(k===cur)return;const n=x=>S.buttons.findIndex(b=>key(b)===x), up=n(k)>n(cur);
+  cur=k;note.blur();past();bar();$('saved').scrollTop=0;move($(k?'wrote':'writer'),up);
 }
+$('last').onclick=()=>{const t=(S.recent||[])[0]?.type;enter(S.buttons.some(n=>key(n)===t)?t:key(S.buttons[0]))};
+const fresh=mic=>{const k=cur;enter(null);if(kinds().some(x=>x.k===k))kind=k;ear='note';bar();if(mic)post('speak');else{note.focus();post('keyboard')}};
+$('entry').onclick=()=>fresh();$('entryMic').onclick=()=>fresh(true);
 note.value=localStorage.draft||'';
-note.oninput=()=>{sure(false);if(!edit)localStorage.draft=note.value;ready()};
-const add=t=>{t=t.trim();if(t){note.value+=(note.value&&!/\s$/.test(note.value)?' ':'')+t;note.oninput();note.scrollTop=note.scrollHeight}};
-function save(kind){
-  if(listening){add($('heard').textContent);$('heard').textContent='';skip=true;post('stop')}
-  const text=note.value.trim();if(!text)return;
+note.oninput=()=>{if(!edit)localStorage.draft=note.value;if(written()!==was)bar();else when1()};
+const add=t=>{t=t.trim();if(!t)return;const i=ear==='new'&&$('new')||note;i.value+=(i.value&&!/\s$/.test(i.value)?' ':'')+t;i.oninput();i.scrollTop=i.scrollHeight};
+// The words so far, with those that are still being heard in a quiet colour.
+function live(){const at=$(ear==='new'?'live2':'live'), i=ear==='new'?$('new'):note;if(!at||!i)return;at.replaceChildren(i.value+(i.value&&!/\s$/.test(i.value)?' ':''),el('span','',heard[ear]||(i.value?'':'Listening…')));at.scrollTop=at.scrollHeight}
+$('live').onclick=()=>post('stop');
+let skip=false;
+// What was heard so far joins the words, and the rest that comes in is left out.
+function hush(){if(!listening)return;add(heard[ear]);heard[ear]='';skip=true;post('stop')}
+function save(){
+  hush();const text=words();if(!text)return;
   if(edit){if(text!==edit.text)post('edit',{id:edit.id,text});note.blur();leave();return}
-  post('add',{item:target?{kind:'note',text,project:target.id||'',projectName:target.name}:{kind:'capture',type:kind,text}});
-  note.value='';note.oninput();note.blur();$('msg').textContent='';
-  if(target){target=null;bar();go(stack[0])}else bar();
+  const no=send(kind,text,task1);$('msg').textContent=no;if(no)return;
+  if(kind[0]==='#')kind='';task1={hand:false,day:''};delete localStorage.carry;note.value='';localStorage.draft='';note.blur();bar();
 }
 // ---- Saved notes, and changing one ----
-const when=e=>{const d=new Date(e.created);return e.created.slice(0,10)===iso(new Date())?d.toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true}):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+const when=e=>{const d=new Date(e.created);return e.created.slice(0,10)===iso(new Date())?hour(d):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}, hour=d=>d.toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true});
 // Notes from a folder that is gone stand in the first one, with its name.
 function past(){
-  if(!cur)return;const first=key(S.buttons[0])===cur, here=t=>S.buttons.some(n=>key(n)===t);
-  const l=(S.recent||[]).filter(e=>e.type===cur||first&&!here(e.type));
-  // One from the Mac is only shown here: a tap opens it in full.
-  $('saved').replaceChildren(...(l.length?l.map(e=>e.mac?link(more.mac===e.id?e.text:e.text.split('\n')[0],()=>{more.mac=more.mac===e.id?null:e.id;past()},more.mac===e.id?'whole':'',(here(e.type)?'':nameOf(e.type)+', ')+when(e)+', Mac'):link(e.text.split('\n')[0],()=>{if(listening)post('stop');edit=e;note.value=e.text;bar();note.focus();post('keyboard')},'',(here(e.type)?'':nameOf(e.type)+', ')+when(e))):[plain('Nothing here yet','','soft')]));
+  if(!cur)return;const first=key(S.buttons[0])===cur, here=t=>S.buttons.some(n=>key(n)===t), l=(S.recent||[]).filter(e=>e.type===cur||first&&!here(e.type)), out=[];let day='';
+  $('folders').hidden=S.buttons.length<2;seg($('folders'),folders().map(x=>[x.t,x.k===cur,()=>enter(x.k),x.c]));
+  for(const e of l){
+    const d=e.created.slice(0,10), sub=(here(e.type)?'':nameOf(e.type)+', ')+hour(new Date(e.created))+(e.mac?', Mac':'');if(d!==day)out.push(head(dayName(day=d)));
+    // One from the Mac is only shown here: a tap opens it in full.
+    out.push(e.mac?link(e.text,()=>{more.mac=more.mac===e.id?null:e.id;past()},more.mac===e.id?'whole':'','',sub):link(e.text,()=>{hush();edit=e;note.value=e.text;bar();note.focus();post('keyboard')},'','',sub));
+  }
+  $('saved').replaceChildren(...(out.length?out:[plain('Nothing here yet','','soft')]));
 }
-// The first tap on Delete asks, and the second one deletes.
-const del=folder('','Delete');del.id='del';
-function sure(on){del.classList.toggle('sure',on);del.firstChild.textContent=on?'Tap again':'Delete'}
-del.onclick=()=>{
-  if(!del.classList.contains('sure')){sure(true);hint('This deletes the note. If Obsidian has it already, its copy goes too, unless you changed it there.');return}
-  const id=edit.id;hint('');if(listening){skip=true;$('heard').textContent='';post('stop')}post('erase',{id});S.recent=S.recent.filter(e=>e.id!==id);note.blur();leave();
-};
+function ask(){
+  hush();note.blur();more.del=true;const d=el('div','acts'), id=edit.id;
+  d.append(but('big red','Delete',()=>{shut();post('erase',{id});S.recent=S.recent.filter(e=>e.id!==id);leave()}),but('big calm','Keep it',()=>shut()));d.firstChild.style.flex=1;d.firstChild.id='del';
+  sheet([el('h1','','Delete this note?'),el('p','quiet','If Obsidian has it already, its copy goes too, unless you changed it there.'),d],'delete');
+}
 // ---- Sharing a note: what stands on the page, as text or as a picture ----
 const links=t=>t.match(/https?:\/\/[^\s<>"]+/g)||[], host=u=>{try{return new URL(u).host.replace(/^www\./,'')}catch(e){return''}};
-$('out').onclick=async()=>{
-  if(listening)post('stop');sure(false);hint('');note.blur();const text=note.value.trim(), e=edit;await document.fonts.ready;
-  if(edit!==e)return;const png=picture(text);sharing={text,png};$('shot').firstChild.src=png||'';bar();if(!png)hint('This note is too long for one picture, so it can go only as text.');
-};
-function send(asPicture){
-  const l=links(sharing.text).join('\n');
+async function share(){
+  hush();hint('');note.blur();const text=note.value.trim(), e=edit;if(!text)return;await document.fonts.load('500 60px Inter');await document.fonts.ready;
+  if(edit!==e)return;const png=picture(text);sharing={text,png};const i=$('shot').firstChild;i.src=png||'';i.hidden=!png;
+  $('sends').replaceChildren(...(png?[but('big','Share as a picture',()=>out(true))]:[]),but(png?'big line':'big','Share as text',()=>out(false)),el('p','quiet',png?links(text).length?'The link goes with the picture as text, and is copied too.':'':'This note is too long for one picture, so it can go only as text.'));bar();
+}
+function out(asPicture){
   // A picture can't be tapped, so its links go along as text.
-  post('share',asPicture?{text:l,picture:sharing.png.split(',')[1]}:{text:sharing.text});
-  hint(!asPicture?'Copied too, in case the app you pick leaves the text out.':l?'The link goes with the picture, and is copied too.':'');
+  post('share',asPicture?{text:links(sharing.text).join('\n'),picture:sharing.png.split(',')[1]}:{text:sharing.text});
+  if(!asPicture)hint('Copied too, in case the app you pick leaves the text out.');
 }
 // Draws the note on a page above a folder, 1080 wide. Null if it does not fit.
 function picture(text){
-  const style=getComputedStyle(document.documentElement), c=el('canvas'), g=c.getContext('2d'), W=1080, side=132, url=links(text)[0];
-  const words=text.replace(/https?:\/\/[^\s<>"]+/g,'').replace(/[ \t]+$/gm,'').replace(/\n{3,}/g,'\n\n').trim()||host(url)||text, fill=['#ffc83d','#ff7a59','#a9e2c4','#b9ccff','#ffb3cb','#d7c3ff','#86d9d9','#e9d9b9','#d9d3ff','#bbb0f8','#c9dcff','#a3c1fb','#bdeadb','#8bcfbd','#bde5ec','#8fc6d5','#ddd0fc','#baa9f3','#cdd6fd','#a5b7f5','#ded7eb','#bab0d4','#d3d9ee','#abb5da'], t=look(edit.type).slice(1), cover=S.colours.cover;
+  const c=el('canvas'), g=c.getContext('2d'), W=1080, side=140, url=links(text)[0], face=s=>'500 '+s+'px Inter,sans-serif';
+  const say=text.replace(/https?:\/\/[^\s<>"]+/g,'').replace(/[ \t]+$/gm,'').replace(/\n{3,}/g,'\n\n').trim()||host(url)||text, fill=['#ffc83d','#ff7a59','#a9e2c4','#b9ccff','#ffb3cb','#d7c3ff','#86d9d9','#e9d9b9','#d9d3ff','#bbb0f8','#c9dcff','#a3c1fb','#bdeadb','#8bcfbd','#bde5ec','#8fc6d5','#ddd0fc','#baa9f3','#cdd6fd','#a5b7f5','#ded7eb','#bab0d4','#d3d9ee','#abb5da'], t=tint(Math.max(0,S.buttons.findIndex(n=>key(n)===edit.type))).slice(1), cover=S.colours.cover;
   const wrap=size=>{
-    g.font=size+'px Newsreader,Georgia,serif';const max=W-2*side, lines=[];
-    for(const p of words.split('\n')){let line='';for(let w of p.split(/ +/)){
+    g.font=face(size);const max=W-2*side, lines=[];
+    for(const p of say.split('\n')){let line='';for(let w of p.split(/ +/)){
       if(line&&g.measureText(line+' '+w).width<=max){line+=' '+w;continue}
       if(line)lines.push(line);line='';
       while(g.measureText(w).width>max){const a=[...w];let n=a.length-1;while(n>1&&g.measureText(a.slice(0,n).join('')).width>max)n--;lines.push(a.slice(0,n).join(''));w=a.slice(n).join('')} // a word longer than the line
       line=w}lines.push(line)}
     return lines};
   // The largest letters that fit on a 4:5 picture; a long note gets a taller one.
-  let H=1350,size,lines,pitch;const fits=()=>{for(size of[88,76,66,58,50,44]){lines=wrap(size);pitch=Math.round(size*1.5);if(lines.length*pitch<=H-420)return true}return false};
+  let H=1350,size,lines,pitch;const fits=()=>{for(size of[80,70,60,52,46,40]){lines=wrap(size);pitch=Math.round(size*1.42);if(lines.length*pitch<=H-440)return true}return false};
   if(!fits()){H=1920;if(!fits())return null}
   c.width=W;c.height=H;g.fillStyle=['#1f4fd8','#1c6647','#6a2f8f','#2a3148'][cover];g.fillRect(0,0,W,H);
   const box=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}, top=72, foot=H-72-150;
   g.save();g.beginPath();g.roundRect(60,top,W-120,H-144,44);g.clip();g.fillStyle='#fff';g.fillRect(60,top,W-120,H-144);
-  const rows=Math.floor((foot-top-30)/pitch), first=Math.max(0,Math.floor((rows-lines.length)/2)), y0=top+30;
-  g.fillStyle=['#d3ddf7','#d2e3da','#e3d6ea','#d9dde6'][cover];for(let i=1;i<=rows;i++)g.fillRect(60,y0+i*pitch-2,W-120,2);
   g.fillStyle=fill[t];box(60,foot,W-120,300,[44,44,0,0]);g.restore();
-  g.font=size+'px Newsreader,Georgia,serif';g.fillStyle='#101b3c';lines.forEach((l,i)=>g.fillText(l,side,y0+(first+i+1)*pitch-size*.36));
+  const y0=top+(foot-top-lines.length*pitch)/2;g.font=face(size);g.fillStyle='#101b3c';g.textBaseline='middle';lines.forEach((l,i)=>g.fillText(l,side,y0+(i+.5)*pitch));
   return c.toDataURL('image/png');
 }
 // Back to a new note, with the words that were there before.
 function leave(){if(edit)note.value=localStorage.draft||'';edit=null;sharing=null;past();bar()}
 const label={waiting:'Waiting to save',failed:'Not saved'};
 const called=i=>({capture:nameOf(i.type),note:i.projectName,jot:'Note',task:'Task',project:i.stage==='idea'?'Idea':'Project',status:'Task',due:'Task',stage:'Project',event:'Event'})[i.kind];
+let later;
 function list(){
-  $('list').replaceChildren(...S.queue.filter(i=>i.text||i.state==='failed').slice().reverse().map(i=>{
-    const li=el('li');li.append(el('span','t',i.text||'Change to '+(i.kind==='event'?'an event':i.kind==='stage'?'a project':'a task')),el('span','s'+(i.state==='failed'?' bad':''),called(i)+' · '+(i.why||label[i.state])));
-    if(i.state==='failed'){const a=el('button','','Save again'),b=el('button','','Remove');a.onclick=()=>post('retry',{id:i.id});b.onclick=()=>post('remove',{id:i.id});li.append(a,b)}
-    return li}));
-  // The first note needs a place to go.
-  if(!S.inbox&&S.queue.some(i=>i.kind==='capture')){const li=el('li'),b=el('button','','Choose where notes go');b.onclick=()=>{go('today');stack=['today','connect'];draw()};li.append(b);$('list').prepend(li)}
+  // One that is on its way for a moment is not worth a word.
+  const all=S.queue.filter(i=>i.text||i.state==='failed'), l=all.filter(i=>i.state==='failed'||!(Date.now()-i.at<5000)), place=!S.inbox&&all.some(i=>i.kind==='capture');clearTimeout(later);if(l.length<all.length)later=setTimeout(bar,5000);
+  $('list').hidden=!!edit||keys()||!(l.length||place);if($('list').hidden)return;
+  $('list').replaceChildren(...(l.length?[head('Not saved yet',l.length)]:[]),...(place?[but('txt','Choose where notes go',()=>{wasCapture=true;go('today');push('connect')})]:[]),...l.slice().reverse().map(i=>{
+    const r=plain(i.text||'Change to '+(i.kind==='event'?'an event':i.kind==='stage'?'a project':'a task'),'','no',called(i)+'. '+(i.why||label[i.state])), d=el('div');if(i.state!=='failed')return r;
+    r.querySelector('small').style.color='var(--hot)';const a=el('div','acts');a.style.margin='0 0 4px';a.append(but('txt','Save again',()=>post('retry',{id:i.id})),but('big calm','Remove',()=>post('remove',{id:i.id})));d.append(r,a);return d}));
 }
-let fade,skip=false;const hint=t=>{$('hint').textContent=t;clearTimeout(fade);if(t)fade=setTimeout(()=>hint(''),6000)};
-$('mic').onclick=()=>post(listening?'stop':'speak');
-$('capback').onclick=()=>{if(sharing){sharing=null;hint('');bar();return}if(edit){note.blur();leave();return}if(target){target=null;bar();go(stack[0]);return}enter(null)};
+let fade;const hint=t=>{$('hint').textContent=t;clearTimeout(fade);if(t)fade=setTimeout(()=>hint(''),4000)};
+function backCapture(){if(sharing){sharing=null;hint('');bar();return}if(edit){hush();note.blur();leave();return}enter(null)}
 
-// ---- Today and Projects ----
-const link=(text,fn,cls='lk',side)=>{const r=el('div','row '+cls),b=el('button','n',text);b.onclick=fn;r.append(b);if(side)r.append(el('small','',side));return r};
-const plain=(text,side,cls='')=>{const r=el('div','row '+cls);r.append(el('span','n',text));if(side)r.append(el('small','',side));return r};
-const dayOf=t=>!t.due?'':t.due.length>10?iso(new Date(t.due)):t.due;
-const say=d=>{const t=iso(new Date()),n=Math.round((new Date(d)-new Date(t))/864e5),x=new Date(d+'T12:00');return n===0?'Today':n===1?'Tomorrow':n>1&&n<7?x.toLocaleDateString('en-GB',{weekday:'short'}):x.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+// ---- Rows ----
+const words1=(n,sub)=>{const s=el('span','',n);return sub?[s,el('small','',sub)]:[s]};
+const link=(text,fn,cls='',side='',sub='')=>{const r=el('div','row '+cls),b=but('n',null,fn);b.append(...words1(text,sub));r.append(b);if(side instanceof Node)r.append(side);else if(side)r.append(el('small','',side));return r};
+const plain=(text,side,cls='',sub='')=>{const r=el('div','row '+cls),n=el('div','n');n.append(...words1(text,sub));r.append(n);if(side)r.append(el('small','',side));return r};
+const next=r=>{r.insertAdjacentHTML('beforeend',icon(I.go,14,2.2));return r}, chosen=r=>{const s=el('span');s.style.color='var(--a)';s.innerHTML=icon(I.check,20,2.6);r.append(s);r.querySelector('.n').setAttribute('aria-current','true');return r};
+const head=(t,side='',cls='')=>{const h=el('div','h '+cls);h.append(el('span','',t));if(side!=='')h.append(el('small','',side));return h};
+const card=(...l)=>{const c=el('div','card');c.append(...l);return c}, quiet=t=>el('p','quiet',t);
+const dayOf=t=>!t.due?'':t.due.length>10?iso(new Date(t.due)):t.due, timeOf=t=>t.due&&t.due.length>10?hour(new Date(t.due)):'';
+const say=d=>{const t=iso(new Date()),n=Math.round((new Date(d)-new Date(t))/864e5),x=new Date(d+'T12:00');return n===0?'Today':n===1?'Tomorrow':n>1&&n<7||n<0&&n>-7?x.toLocaleDateString('en-GB',{weekday:'short'}):x.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+const dayName=d=>{const n=Math.round((new Date(d)-new Date(iso(new Date())))/864e5),x=new Date(d+'T12:00');return n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>1&&n<7?x.toLocaleDateString('en-GB',{weekday:'long'}):x.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',...(d.slice(0,4)===iso(new Date()).slice(0,4)||n>0?{}:{year:'numeric'})}).replace(/^(\w+) /,'$1, ')};
+const clock=t=>{const[h,m]=t.split(':');return(h%12||12)+':'+m+(h<12?' am':' pm')};
 // Focus time on a task, from the Mac app: 50 min, 1 h, 1 h 15 min.
 const span=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
 const isDone=t=>!!t.doneOn, late=t=>dayOf(t)&&dayOf(t)<iso(new Date())&&!isDone(t);
-const head=t=>plain(t,'','head');
 // A row with a square check.
-function tickRow(name,on,tick,open,side){
-  const r=el('div','row'),b=el('button','tick'),n=el('button','n',name);
-  b.setAttribute('role','checkbox');b.setAttribute('aria-checked',on);b.setAttribute('aria-label',name);
-  b.innerHTML='<i><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg></i>';b.onclick=tick;n.onclick=open;
+function tickRow(name,on,tick,open,side,cls=''){
+  const r=el('div','row '+cls),b=but('tick',null,tick),n=but('n',null,open);n.append(...words1(name));
+  b.setAttribute('role','checkbox');b.setAttribute('aria-checked',on);b.setAttribute('aria-label',name);b.innerHTML='<i>'+icon('<path d="M4 12l6 6L20 6"/>',14,3)+'</i>';
   r.append(b,n);if(side)r.append(el('small','',side));return r;
 }
 const event=(e,time=e.day===iso(new Date())?e.time:say(e.day))=>{const r=tickRow(e.name,e.done,()=>post('attend',{event:e.id,day:e.day,done:!e.done}),()=>post('see',{id:e.id}),time);r.dataset.id=e.id;return r};
 // Outside its project, a task also says which one it is part of. Under a heading with its day, the day is left out.
 function task(t,under=false,of='',dated=true){
-  const r=tickRow(t.name,isDone(t),()=>post('finish',{task:t.id,done:!isDone(t)}),()=>{openTask=openTask===t.id?null:t.id;draw()});
-  if(under)r.classList.add('under');r.dataset.id=t.id;const day=dated&&dayOf(t)&&dayOf(t)!==iso(new Date())?say(dayOf(t)):'';
-  if(of)r.append(el('small','of',of));if(t.minutes)r.append(el('small','',span(t.minutes)));if(day)r.append(el('small','',day));
-  r.classList.toggle('whole',openTask===t.id);
-  if(openTask!==t.id||isDone(t))return[r];
-  const d=el('div','days'),set=day=>{openTask=null;post('add',{item:{kind:'due',task:t.id,day}})};
-  if(!S.db.due||more.sub===t.id)return[r,...sub(t)];
-  const mon=plus((8-new Date().getDay())%7||7);
-  for(const[x,v]of[['Today',plus(0)],['Tomorrow',plus(1)],['Monday',mon],['No day','']]){const q=el('button','',x);q.onclick=()=>set(v);d.append(q)}
-  const l=el('label','','Pick'),i=el('input');i.type='date';i.value=dayOf(t);i.setAttribute('aria-label','Pick a day');i.onchange=()=>i.value&&set(i.value);l.append(i);d.append(l);
-  return[r,d,...sub(t)];
+  const r=tickRow(t.name,isDone(t),()=>post('finish',{task:t.id,done:!isDone(t)}),()=>openTask(t.id));
+  if(under)r.classList.add('under');r.dataset.id=t.id;const today=dayOf(t)===iso(new Date()), at=today?timeOf(t):dated&&dayOf(t)?say(dayOf(t)):timeOf(t);
+  if(at)r.append(el('small',late(t)?'hot':'',at));else if(of)r.append(el('small','of',of));
+  return r;
 }
-// Adding a sub-task, if the database has them.
-const sub=t=>!S.db.sub||t.parent?[]:more.sub===t.id?taskForm('New sub-task',(text,day)=>{more.sub=null;openTask=null;post('add',{item:{kind:'task',text,day,project:t.projects[0]||'',parent:t.id}})},'sub'):[link('Add a sub-task',()=>{more.sub=t.id;draw();$('sub')?.focus();post('keyboard')},'lk under')];
 // Sub-tasks stand under their task if it is in the same list.
 function tree(l,named=false,dated=true){
   const of=t=>named?S.projects.find(p=>t.projects.includes(p.id))?.name||'':'';
-  const seen=new Set(),out=[],put=(t,under,above='')=>{if(seen.has(t.id))return;seen.add(t.id);const n=of(t);out.push(...task(t,under,n===above?'':n,dated));l.filter(c=>c.parent===t.id).forEach(c=>put(c,true,n))};
+  const seen=new Set(),out=[],put=(t,under,above='')=>{if(seen.has(t.id))return;seen.add(t.id);const n=of(t);out.push(task(t,under,n===above?'':n,dated));l.filter(c=>c.parent===t.id).forEach(c=>put(c,true,n))};
   l.filter(t=>!t.parent||!l.some(p=>p.id===t.parent)).forEach(t=>put(t,false));l.forEach(t=>put(t,false));return out;
 }
-const form=(ph,btn,fn,id='new')=>{const f=el('form','new'),i=el('input');i.placeholder=ph;i.spellcheck=true;i.maxLength=200;i.autocomplete='off';i.id=id;i.setAttribute('aria-label',ph);f.append(i,el('button','',btn));f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v){i.value='';i.blur();fn(v)}};return f};
+const form=(ph,btn,fn,id='new1')=>{const f=el('form','new'),i=el('input'),b=el('button','',btn);i.placeholder=ph;i.spellcheck=true;i.maxLength=300;i.autocomplete='off';i.id=id;i.setAttribute('aria-label',ph);f.append(i,b);f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v){i.value='';i.blur();fn(v)}};return f};
 /**
  * A day and a time at the start or the end of a task's words: "Pay the rent friday 10am" is "Pay the rent", for Friday at 10.
  * Words in the middle stay as they are. Answers {text, due}: due is '', a day, or a day with its time and zone, as Notion takes it.
@@ -345,155 +377,227 @@ function dated(words, now = new Date()) {
   const x = new Date(day + 'T' + pad(h) + ':' + pad(min) + ':00'), z = -x.getTimezoneOffset();
   return { text: m[1], due: day + 'T' + pad(h) + ':' + pad(min) + ':00' + (z < 0 ? '-' : '+') + pad(Math.floor(Math.abs(z) / 60)) + ':' + pad(Math.abs(z) % 60) };
 }
-// A new task, with its day. The days show once its name is being written.
-function taskForm(ph,fn,id='new'){
-  // Without a day picked by hand, "Pay the rent friday 10am" is due on Friday at 10.
-  const own='due-'+id, said=text=>S.db.due&&!more[own]?.hand?dated(text):{text,due:more[own]?.day||''}, f=form(ph,'Add',v=>{const{text,due}=said(v);more[own]=null;fn(text,due);draw()},id), i=f.querySelector('input');if(!S.db.due)return[f];
-  const d=el('div','days'), l=el('label','','Pick'), p=el('input'), mon=plus((8-new Date().getDay())%7||7), quick=[['Today',plus(0)],['Tomorrow',plus(1)],['Monday',mon],['No day','']];
-  const mark=()=>{const v=said(i.value).due,k=quick.findIndex(q=>q[1]===v);d.hidden=!more[own];[...d.querySelectorAll('button')].forEach((b,n)=>{b.setAttribute('aria-pressed',n===k);b.hidden=!!v[10]&&n<3});l.firstChild.textContent=k<0?say(v.slice(0,10))+(v[10]?', '+clock(v.slice(11,16)):''):'Pick';l.setAttribute('aria-pressed',k<0);p.value=v.slice(0,10)};
-  const set=v=>{more[own]={text:i.value,day:v,hand:true};mark()};
-  for(const[x,v]of quick){const b=el('button','',x);b.type='button';b.onpointerdown=b.onmousedown=e=>e.preventDefault();b.onclick=()=>set(v);d.append(b)} // the keyboard stays open
-  p.type='date';p.setAttribute('aria-label','Pick a day');p.onchange=()=>set(p.value);l.append(p);d.append(l);
-  i.value=more[own]?.text||'';i.onfocus=()=>{more[own]??={text:'',day:''};mark()};i.oninput=()=>{more[own]={...more[own],text:i.value};mark()};mark();return[f,d];
+
+// ---- The sheet that comes up ----
+let made=null; // what is being written on it
+function sheet(l,name){$('sheet').replaceChildren(...l);$('sheet').setAttribute('aria-label',name);if($('over').hidden){$('over').hidden=false;document.querySelector('main').inert=true}}
+// Closes it. Words that were not sent yet are there again the next time.
+function shut(){
+  if($('over').hidden)return false;if(listening&&ear==='new'){hush();ear='note'}
+  if(made&&$('new'))localStorage.quick=$('new').value;
+  made=null;more.task=more.del=more.sub=null;if($('over').contains(document.activeElement))document.activeElement.blur();$('over').hidden=true;$('sheet').replaceChildren();document.querySelector('main').inert=false;return true;
 }
+$('shade').onclick=()=>shut();
+// Something new, from any page. The kind that fits the page is chosen already.
+function compose(speak){
+  const v=at(), p=v.project&&S.projects.find(p=>p.id===v.project), all=others(), order=k=>k.map(x=>all.find(y=>y.k===x)).filter(Boolean);
+  const l=p?p.stage==='idea'?order(['#note']):order(['#note','#task']):stack[0]==='projects'?[...order(['#project','#idea','#task','#note']),...folders()]:[...order(['#note','#task','#project','#idea']),...folders()];
+  const first=p?'#note':v==='ideas'?'#idea':stack[0]==='projects'?'#project':v==='notes'?'#note':'#task';
+  if(!l.length)return;made={list:l,kind:l.some(x=>x.k===first)?first:l[0].k,project:p?.id||'',name:p?.name||'',hand:false,day:''};
+  const i=el('textarea'), lv=el('div'), d=el('div','chips small'), k=el('div'), end=el('div','end'), msg=el('p','msg');
+  i.id='new';i.rows=2;i.spellcheck=true;i.value=localStorage.quick||'';i.setAttribute('aria-label','Something new');lv.id='live2';lv.hidden=true;lv.onclick=()=>post('stop');d.id='due';k.id='which';end.id='end';msg.id='msg3';msg.setAttribute('role','alert');
+  const fit=()=>{i.style.height='';i.style.height=Math.min(198,i.scrollHeight)+'px'};i.oninput=()=>{fit();$('msg3').textContent='';mark()};
+  sheet([...(p?[Object.assign(el('div','h','For '+p.name),{style:'margin-bottom:10px'})]:[]),k,i,lv,d,msg,end],'Something new');kindsNow();mark();ear='new';
+  if(speak)post('speak');else{i.focus();fit();post('keyboard')}
+}
+function kindsNow(){if(made.list.length<2){$('which').replaceChildren();return}$('which').replaceChildren(picks(made.list,made.kind,k=>{made.kind=k;kindsNow();mark()}))}
+function mark(){
+  const i=$('new');if(!made||!i)return;const on=listening&&ear==='new', name=made.list.find(x=>x.k===made.kind)?.t||'';
+  i.placeholder={'#note':'A note','#task':'A task, like “Pay the rent friday 10am”','#project':'A new project','#idea':'An idea'}[made.kind]||name;i.hidden=on;$('live2').hidden=!on;
+  const t=made.kind==='#task'&&S.db.due;$('due').hidden=!t;$('due').style.marginTop='10px';if(t)days($('due'),due(i.value.trim(),made).due,v=>{Object.assign(made,{hand:true,day:v});mark()});
+  const mic=hold(ib('mic','mic',on?'Stop':'Speak',()=>{ear='new';post(on?'stop':'speak')}));mic.hidden=!canSpeak;mic.setAttribute('aria-pressed',on);const b=hold(but('big',made.kind[0]==='#'?'Add':'Save',give));b.disabled=!i.value.trim()&&!heard.new;b.id='give';$('end').replaceChildren(mic,b);
+}
+function give(){
+  if(ear==='new')hush();const i=$('new'), no=send(made.kind,i.value,{...made,name:made.name});$('msg3').textContent=no;if(no||!i.value.trim())return;
+  i.value='';localStorage.quick='';
+  // After a note the sheet stays open for the next one.
+  if(made.kind==='#note'&&!made.project&&keys()){i.oninput();hint('Added')}else{shut();ear='note';hint('Added')}
+}
+$('plus').onclick=()=>compose();$('plusMic').onclick=()=>compose(true);
+
+// ---- A task, opened ----
+function openTask(id){more.task=id;more.sub=false;drawTask()}
+function drawTask(){
+  const t=S.tasks.find(t=>t.id===more.task);if(!t){if(more.task)shut();return}
+  const typed=$('sub')?.value, on=document.activeElement?.id==='sub', p=S.projects.find(p=>t.projects.includes(p.id)), d=dayOf(t), l=S.tasks.filter(c=>c.parent===t.id), at=timeOf(t);
+  const about=[p?.name,d?(late(t)?'overdue since ':'due ')+say(d).replace(/^T/,'t').replace(/^(tue|thu)/,m=>m[0].toUpperCase()+m.slice(1))+(at?' at '+at:''):t.doing?'in progress':''].filter(Boolean).join(', '), set=v=>{post('add',{item:{kind:'due',task:t.id,day:v}});shut()};
+  const c=el('div','chips');days(c,t.due||'',set);c.style.marginTop='8px';
+  const f=more.sub?form('A sub-task','Add',v=>{const no=send('#task',v,{parent:t.id,project:t.projects[0]||''});if(no)$('msg3').textContent=no;more.sub=false;drawTask()},'sub'):null, msg=el('p','msg');msg.id='msg3';
+  const end=el('div','acts'), done=but('big',isDone(t)?'Not done':'Done',()=>{post('finish',{task:t.id,done:!isDone(t)});shut()});done.style.flex=1;end.append(done,p?but('big calm','Open project',()=>{shut();toProject(p.id)}):but('big calm','Open in Notion',()=>post('see',{id:t.id})));
+  const y=$('sheet').scrollTop;
+  sheet([el('h1','',t.name),...(about||t.minutes?[quiet((about?about[0].toUpperCase()+about.slice(1)+'. ':'')+(t.minutes?span(t.minutes)+' of focus on the Mac.':''))]:[]),
+    ...(S.db.due&&!isDone(t)?[head('Due'),c]:[]),...(S.db.sub&&!t.parent||l.length?[head('Sub-tasks'),...l.map(c=>tickRow(c.name,isDone(c),()=>post('finish',{task:c.id,done:!isDone(c)}),()=>openTask(c.id),timeOf(c)||(dayOf(c)?say(dayOf(c)):'')))]:[]),
+    ...(S.db.sub&&!t.parent?[f||but('txt','Add a sub-task',()=>{more.sub=true;drawTask();$('sub').focus();post('keyboard')})]:[]),msg,end],t.name);$('sheet').scrollTop=y;
+  if(f&&typed){$('sub').value=typed}if(f&&on)$('sub').focus();
+}
+
+// ---- Today and Projects ----
 const old=p=>!!p.old;
 const byDay=(a,b)=>(dayOf(a)||'9')<(dayOf(b)||'9')?-1:1;
 const open=()=>S.tasks.filter(t=>!isDone(t)||t.doneOn===iso(new Date()));
 const at=()=>stack[stack.length-1];
-const push=v=>{added();stack.push(v);openTask=null;if(/^(notes|brief)$/.test(v.pick)&&!S.db[v.pick])post('look');draw();$('body').scrollTop=0};
-const missing=k=>S.notion?S.db.looked?link('Choose your '+k+' database',()=>push({pick:k})):plain('Loading…','','soft'):link('Connect Notion',()=>push('connect'));
+const push=v=>{shut();stack.push(v);$('msg2').textContent='';if(/^(notes|brief)$/.test(v.pick)&&!S.db[v.pick])post('look');draw();$('body').scrollTop=0};
+const missing=k=>S.notion?S.db.looked?link('Choose your '+k+' database',()=>push({pick:k}),'hotless'):plain('Loading…','','soft'):next(link('Connect Notion',()=>push('notion')));
 const project=id=>{delete notes[id];push({project:id});post('notes',{project:id})};
-// Opens a task where it stands: on Today, or under Coming up. A project opens under its own tab.
 const isNow=t=>dayOf(t)?dayOf(t)<=iso(new Date()):!!t.doing;
-function toTask(t){go('today');sheet(isNow(t)?-1:0);openTask=isDone(t)?null:t.id;more={late:late(t),none:!dayOf(t)};draw();show(t.id)}
-function toProject(id){go('projects');sheet(S.projects.find(p=>p.id===id)?.stage==='idea'?0:-1);project(id)}
+function toProject(id){go('projects');turn(S.projects.find(p=>p.id===id)?.stage==='idea'?0:-1);project(id)}
 // One piece of the brief. A name opens what it stands for: red if that is overdue, crossed out once it is done.
 const same=t=>t.trim().toLowerCase();
 function run(r){
   const id=(r.id||'').replace(/-/g,''), by=x=>r.id?x.id.replace(/-/g,'')===id:r.named&&same(x.name)===same(r.t), find=l=>r.id||r.named?l.find(by):null;
   const t=find(S.tasks), e=find(S.events), p=find(S.projects), other=r.id&&(S.others||[]).find(by);
   if(!t&&!e&&!p&&!other&&r.id!=='overdue'){if(!r.id)return document.createTextNode(r.t);return b0(r,()=>post('see',{id:r.id}))}
-  if(t)return b0(r,()=>toTask(t),isDone(t)?'did':late(t)?'late':'');
-  if(e)return b0(r,()=>{if(e.day!==iso(new Date()))sheet(0);show(e.id)},e.done?'did':'');
+  if(t)return b0(r,()=>openTask(t.id),isDone(t)?'did':late(t)?'late':'');
+  if(e)return b0(r,()=>post('see',{id:e.id}),e.done?'did':'');
   if(p)return b0(r,()=>toProject(p.id));
-  if(r.id==='overdue')return b0(r,()=>{more={late:true};draw();show('late')},'late');
+  if(r.id==='overdue')return b0(r,()=>{turn(-1);push('all')},'late');
   return b0(r,()=>post('see',{id:r.id}));
 }
 // A real button can't break over two lines.
-const b0=(r,fn,cls='')=>{const b=el('span',cls,r.t);b.setAttribute('role','button');b.tabIndex=0;b.onclick=fn;b.onkeydown=e=>{if(e.key==='Enter')fn()};return b}, show=id=>[...$('body').querySelectorAll('[data-id]')].find(x=>x.dataset.id===id)?.scrollIntoView({block:'center'});
-const clock=t=>{const[h,m]=t.split(':');return(h%12||12)+':'+m+(h<12?' am':' pm')};
-// What is on for today: overdue tasks behind one line, those due today, and those in progress without a day.
-function tasksNow(){
-  if(!S.db.tasks)return[];
-  const l=open().filter(isNow), over=l.filter(late).sort(byDay), now=l.filter(t=>!late(t)), o=over.length?link(over.length+' overdue',()=>{more.late=!more.late;draw()},'hot'):null;if(o)o.dataset.id='late';
-  return[head('Tasks'),...(o?[o,...(more.late?tree(over,true):[])]:[]),...(now.length?tree(now,true):o?[]:[plain('Nothing due today','','soft')])];
-}
-const dayName=d=>{const n=Math.round((new Date(d)-new Date(iso(new Date())))/864e5),x=new Date(d+'T12:00');return n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>1&&n<7?x.toLocaleDateString('en-GB',{weekday:'long'}):x.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',...(d.slice(0,4)===iso(new Date()).slice(0,4)||n>0?{}:{year:'numeric'})}).replace(/^(\w+) /,'$1, ')};
+const b0=(r,fn,cls='')=>{const b=el('span',cls,r.t);b.setAttribute('role','button');b.tabIndex=0;b.onclick=fn;b.onkeydown=e=>{if(e.key==='Enter')fn()};return b};
+const paras=()=>S.brief.paras.map(p=>{const x=el('p');x.append(...p.map(run));return x});
 // What a note became opens in the app if the app has it, or else in Notion.
-function openPage(id){const by=l=>l.find(x=>x.id.replace(/-/g,'')===id.replace(/-/g,'')),t=by(S.tasks),p=by(S.projects);if(t)toTask(t);else if(p)toProject(p.id);else post('see',{id})}
+function openPage(id){const by=l=>l.find(x=>x.id.replace(/-/g,'')===id.replace(/-/g,'')),t=by(S.tasks),p=by(S.projects);if(t)openTask(t.id);else if(p)toProject(p.id);else post('see',{id})}
 const sorted=()=>S.projects.slice().sort((a,b)=>a.order-b.order||a.name.localeCompare(b.name)), openIn=p=>open().filter(t=>!isDone(t)&&t.projects.includes(p.id)).sort(byDay), count=p=>{const n=openIn(p).length;return n?n+(n>1?' tasks':' task'):''};
+// The one thing now: a call that is about to start, then what has a time, what is due, what is in progress, and what is overdue. "Not now" puts one behind the others until tomorrow.
+const atOf=e=>e.at||(m=>m?new Date().setHours(m[1]%12+(m[3]==='pm'?12:0),+m[2],0,0):0)(/^(\d+):(\d+) (am|pm)$/.exec(e.time)), timed=e=>/^\d/.test(e.time);
+const rank=t=>(m=>/urgent|immediate|critical|asap|highest|\bp0\b/.test(m)?-1:/lowest|low|minor|\bp[3-9]\b/.test(m)?3:/high|\bp1\b/.test(m)?0:/medium|normal|\bp2\b/.test(m)?1:2)((t.priority||'').toLowerCase());
+const put=()=>{try{const x=JSON.parse(localStorage.put||'{}');return x.day===iso(new Date())?x.ids:[]}catch(e){return[]}};
+function first(){
+  const now=Date.now(), today=iso(new Date()), off=put(), l=[];
+  for(const e of S.events)if(e.day===today&&!e.done&&timed(e)){const m=(atOf(e)-now)/6e4;if(m>-10)l.push({e,id:e.id,rank:m<=15?0:5,at:atOf(e)})}
+  for(const t of S.db.tasks?open():[])if(!isDone(t)&&isNow(t)&&!S.tasks.some(p=>p.id===t.parent&&!isDone(p)&&isNow(p)))l.push({t,id:t.id,rank:late(t)?4:!dayOf(t)?3:timeOf(t)?1:2,at:timeOf(t)?+new Date(t.due):rank(t)});
+  return l.sort((a,b)=>off.indexOf(a.id)-off.indexOf(b.id)||a.rank-b.rank||a.at-b.at)[0];
+}
+function notNow(id){const l=put().filter(x=>x!==id);l.push(id);localStorage.put=JSON.stringify({day:iso(new Date()),ids:l});post('later',{ids:l});draw()}
+function hero(k,name,about,open,...acts){const h=el('div','hero'),t=el('h1'),a=el('div','acts');if(open)t.append(but('',name,open));else t.textContent=name;a.append(...acts);h.append(el('p','k',k),t);if(about)h.append(el('p','',about));if(acts.length)h.append(a);return h}
+function heroNow(x){
+  if(x.t){const t=x.t, p=S.projects.find(p=>t.projects.includes(p.id)), at=timeOf(t), about=(late(t)?'Overdue since '+say(dayOf(t)):at?(new Date(t.due)<new Date()?'Was due at ':'Before ')+at:dayOf(t)?'Due today':'In progress')+(p?', for '+p.name:'');
+    return hero('Now',t.name,about,()=>openTask(t.id),but('big','Done',()=>post('finish',{task:t.id,done:true})),but('big calm','Not now',()=>notNow(t.id)))}
+  const e=x.e, m=Math.round((atOf(e)-Date.now())/6e4);
+  return hero(m>15?'Next':m>0?'In '+m+(m>1?' minutes':' minute'):'Now',e.name,e.time,()=>post('see',{id:e.id}),but('big','Done',()=>post('attend',{event:e.id,day:e.day,done:true})),but('big calm','Not now',()=>notNow(e.id)));
+}
 const pages={
   today(){
-    const setup=S.notion&&S.db.looked&&!S.db.tasks&&!S.db.projects?[link('Choose your databases',()=>push('connect'))]:!S.notion?[link('Connect Notion',()=>push('connect'))]:[];
+    const setup=S.notion&&S.db.looked&&!S.db.tasks&&!S.db.projects?[next(link('Choose your databases',()=>push('notion')))]:!S.notion?[next(link('Connect Notion',()=>push('notion')))]:[];
     if(setup.length&&!S.events.length)return setup;
     if(S.notion&&!S.db.looked)return[plain('Loading…','','soft')];
-    const d=el('div','brief'), today=S.events.filter(e=>e.day===iso(new Date()));d.append(...S.brief.paras.map(p=>{const x=el('p');x.append(...p.map(run));return x}));
-    return[d,...tasksNow(),...(S.calendar||S.db.events?[head('Events'),...(today.length?today.map(e=>event(e)):[plain('No events today','','soft')])]:[]),...setup,...(!setup.length&&(!S.calendar||!S.inbox)?[link('Finish setting up',()=>push('connect'))]:[])]},
+    const now=iso(new Date()), x=first(), l=S.db.tasks?open().filter(isNow):[], over=l.filter(t=>late(t)&&t.id!==x?.id), ev=S.events.filter(e=>e.day===now), done=[...l.filter(isDone),...ev.filter(e=>e.done)];
+    const b=el('div','brief');b.append(...paras().flatMap(p=>[p,' ']));if(S.brief.paras.length){const m=but('more','More',()=>push('brief'));m.setAttribute('aria-label','The whole brief');b.append(m)}
+    // Then the rest of the day: what has a time in its order, and the others after it.
+    const kids=t=>l.filter(c=>c.parent===t.id&&c.id!==t.id).flatMap(c=>[c,...kids(c)]), roots=l.filter(t=>!late(t)&&!isDone(t)&&t.id!==x?.id&&(!t.parent||!l.some(p=>p.id===t.parent)));
+    const rest=[...ev.filter(e=>!e.done&&e.id!==x?.id).map(e=>[timed(e)?atOf(e):0,[event(e)]]),...roots.map(t=>[timeOf(t)?+new Date(t.due):Infinity,tree([t,...kids(t).filter(c=>!isDone(c)&&!late(c))],true)])].sort((a,b)=>a[0]===b[0]?0:a[0]-b[0]).flatMap(r=>r[1]);
+    const o=over.length?[next(link(over.length+' overdue',()=>push('all'),'hot'))]:[], gone=[...tree(done.filter(d=>'projects'in d),true),...done.filter(d=>'time'in d).map(e=>event(e))];
+    return[x?heroNow(x):hero('Now',done.length?'Nothing left today':'A clear day',done.length?done.length+' done today.':'Nothing is due.',null,but('big','See what is next',()=>turn(0))),
+      ...(S.brief.paras.length?[b]:[]),...(o.length||rest.length?[head('Then'),...o,...rest]:[]),...(done.length?[head('Done today',done.length),...gone]:[]),
+      ...setup,...(!setup.length&&(!S.calendar||!S.inbox)?[head('Quick thoughts'),next(link('Finish setting up',()=>push('first')))]:[])]},
+  // All of today, with what is overdue.
+  all(){
+    const l=S.db.tasks?open().filter(isNow).sort(byDay):[], over=l.filter(late), now=l.filter(t=>!late(t)), ev=S.events.filter(e=>e.day===iso(new Date()));
+    return[...(over.length?[head('Overdue',over.length,'hot'),...tree(over,true)]:[]),head('Today'),...(now.length?tree(now,true):[plain('Nothing due today','','soft')]),...(ev.length?[head('Events'),...ev.map(e=>event(e))]:[])]},
+  brief(){const d=el('div','long');d.append(...paras());return[quiet(full()),d]},
   // The next two weeks by day, then what comes later, then the tasks without a day.
   soon(){
     const now=iso(new Date()), far=plus(14), days={}, late1=[], put=(d,x)=>(days[d]??=[]).push(x), l=S.db.tasks?open().filter(t=>!isNow(t)):[], none=l.filter(t=>!dayOf(t)), out=[];
-    l.filter(t=>dayOf(t)).sort(byDay).forEach(t=>dayOf(t)<=far?put(dayOf(t),{t}):late1.push([dayOf(t),t.name,()=>toTask(t),t]));
+    l.filter(t=>dayOf(t)).sort(byDay).forEach(t=>dayOf(t)<=far?put(dayOf(t),{t}):late1.push([dayOf(t),t.name,null,t]));
     S.events.filter(e=>e.day>now).forEach(e=>put(e.day,{e}));
     for(const e of S.others||[]){
       const start=(e.start||'').slice(0,10), by=(e.by||'').slice(0,10), free=e.state==='maybe'||!e.status, see=()=>post('see',{id:e.id});
-      if(by>=now&&free&&e.state!=='done'&&e.state!=='skip'){const name=e.name+' sign-up closes';if(by>far)late1.push([by,name,see]);else if(by>now)put(by,{row:link(name,see,'')});else put(now,{row:link(name,see,'','Today')})}
+      if(by>=now&&free&&e.state!=='done'&&e.state!=='skip'){const name=e.name+' sign-up closes';if(by>far)late1.push([by,name,see]);else put(by,{row:link(name,see,'hot')})}
       if(start>far&&e.state==='open')late1.push([start,e.name,see]);
     }
     for(const d of Object.keys(days).sort()){const x=days[d];out.push(head(dayName(d)),...x.filter(x=>x.row).map(x=>x.row),...x.filter(x=>x.e).map(x=>event(x.e,x.e.time)),...tree(x.filter(x=>x.t).map(x=>x.t),true,false))}
-    if(late1.length)out.push(head('Later'),...late1.sort((a,b)=>a[0]<b[0]?-1:1).flatMap(([d,name,fn,t])=>t?task(t):[link(name,fn,'',say(d))]));
-    if(none.length)out.push(head('No day yet'),...(more.none||none.length<4||!out.length?tree(none,true):[link(none.filter(t=>!isDone(t)).length+' tasks to place',()=>{more.none=true;draw()})]));
-    return[...(out.length?out:[plain('Nothing planned yet','','soft')]),...(S.notion?S.db.tasks?[]:[missing('tasks')]:[link('Connect Notion',()=>push('connect'))])]},
+    if(late1.length)out.push(head('Later'),...late1.sort((a,b)=>a[0]<b[0]?-1:1).map(([d,name,fn,t])=>t?task(t):link(name,fn,'',say(d))));
+    if(none.length)out.push(head('No day yet'),...(more.none||none.length<4||!out.length?tree(none,true):[next(link(none.filter(t=>!isDone(t)).length+' tasks to place',()=>{more.none=true;draw()}))]));
+    return[...(out.length?out:[plain('Nothing planned yet','','soft')]),...(S.notion?S.db.tasks?[]:[missing('tasks')]:[next(link('Connect Notion',()=>push('notion')))])]},
   // General notes by day, the newest on top. What is not sorted yet comes first, then type by type.
   notes(){
-    const now=iso(new Date()), wait=S.queue.filter(i=>i.kind==='jot').reverse().map(i=>({day:iso(new Date(i.at)),type:'',time:label[i.state],text:i.text,id:i.id})), days=new Map();
+    const wait=S.queue.filter(i=>i.kind==='jot').reverse().map(i=>({day:iso(new Date(i.at)),type:'',time:label[i.state],text:i.text,id:i.id})), days=new Map();
     for(const n of[...wait,...S.jots]){if(!days.has(n.day))days.set(n.day,[]);days.get(n.day).push(n)}
-    const row=(n,k)=>{const id=n.id||n.day+n.time+n.text, r=link(n.text,()=>{if(n.to)openPage(n.to);else{more.note=more.note===id?null:id;draw()}},more.note===id?'whole':'',n.type||n.time);return r};
+    const row=n=>{const id=n.id||n.day+n.time+n.text, r=link(n.text,()=>{if(n.to)openPage(n.to);else{more.note=more.note===id?null:id;draw()}},more.note===id?'whole':'',n.type||n.time);return n.to?next(r):r};
     const out=[...days].sort((a,b)=>a[0]<b[0]?1:-1).flatMap(([d,l])=>[head(d?dayName(d):'Without a day'),...l.map((n,k)=>[n,k]).sort(([a,i],[b,k])=>a.type===b.type?i-k:a.type<b.type?-1:1).map(([n])=>row(n))]);
-    const ask=!S.notion?[link('Connect Notion',()=>push('connect'))]:S.db.looked&&!S.db.notes?[link('Choose your notes page',()=>push({pick:'notes'}))]:[];
+    const ask=!S.notion?[next(link('Connect Notion',()=>push('notion')))]:S.db.looked&&!S.db.notes?[next(link('Choose your notes page',()=>push({pick:'notes'})))]:[];
     return[...ask,...out,...(out.length||ask.length?[]:[plain('No notes yet','','soft')])]},
   projects(){
     if(!S.notion||!S.db.projects&&(S.db.looked||!S.projects.length))return[missing('projects')];
     const l=sorted().filter(p=>p.stage!=='idea'), now=l.filter(p=>!old(p)), o=l.filter(old), on=now.filter(p=>p.stage==='active'), not=now.filter(p=>p.stage!=='active');
-    const next=p=>openIn(p)[0], side=(p,t)=>{const n=openIn(p).length;return p.look&&p.look!=='No next task'?p.look:t&&dayOf(t)?say(dayOf(t)):n>1?n+' tasks':''};
-    const one=p=>link(p.name,()=>project(p.id),'',p.stage==='active'?'':count(p)), part=(name,x)=>x.length?[head(name),...x.flatMap(p=>p.stage==='active'?[one(p),link(next(p)?.name||'No next task',()=>project(p.id),'soft',side(p,next(p)))]:[one(p)])]:[];
-    return[...S.queue.filter(i=>i.kind==='project'&&i.stage!=='idea').map(i=>plain(i.text,label[i.state],'soft')),
-      ...part('Active',on),...part('Planned',not),...(l.length?[]:[plain('No projects yet','','soft')]),
-      ...(!o.length?[]:more.old?part('Paused and finished',o):[link('Show paused and finished',()=>{more.old=true;draw()})])]},
+    const one=p=>{const t=openIn(p)[0], c=el('div','card pc'), b=but('t',null,()=>project(p.id)), over=t&&late(t), side=over?'Overdue':p.look&&p.look!=='No next task'?p.look:count(p);b.append(el('b','',p.name));if(side)b.append(el('small',over?'hot':'',side));c.append(b);c.append(t?tickRow(t.name,false,()=>post('finish',{task:t.id,done:true}),()=>openTask(t.id)):el('p','','No next task'));return c};
+    const part=(name,x)=>x.length?[head(name),...x.map(p=>next(link(p.name,()=>project(p.id),'',count(p))))]:[];
+    return[...S.queue.filter(i=>i.kind==='project'&&i.stage!=='idea').map(i=>plain(i.text,label[i.state],'soft')),...on.map(one),...part('Planned',not),...(l.length?[]:[plain('No projects yet','','soft')]),
+      ...(!o.length?[]:more.old?part('Paused and finished',o):[link('Show paused and finished',()=>{more.old=true;draw()},'lk')])]},
   ideas(){
     if(!S.notion||!S.db.projects)return[missing('projects')];
-    if(!S.db.stages?.idea)return[plain('Ideas are projects that have not begun. To keep them here, add a status called Idea to your projects database in Notion.','','soft whole'),link('Look again',()=>post('look'))];
+    if(!S.db.stages?.idea)return[quiet('Ideas are projects that have not begun. To keep them here, add a status called Idea to your projects database in Notion.'),but('txt','Look again',()=>post('look'))];
     const l=sorted().filter(p=>p.stage==='idea'), wait=S.queue.filter(i=>i.kind==='project'&&i.stage==='idea');
-    return[...wait.map(i=>plain(i.text,label[i.state],'soft')),...l.map(p=>link(p.name,()=>project(p.id),'')),...(l.length||wait.length?[]:[plain('No ideas yet','','soft')])]},
+    return[...wait.map(i=>plain(i.text,label[i.state],'soft')),...l.map(p=>next(link(p.name,()=>project(p.id)))),...(l.length||wait.length?[]:[plain('No ideas yet','','soft')])]},
   project(id){
-    const n=notes[id], t=open().filter(t=>t.projects.includes(id)).sort(byDay), waiting=S.queue.filter(i=>i.kind==='note'&&i.project===id), p=S.projects.find(p=>p.id===id);
-    const d=el('div','days');for(const[k,name]of[['planned','Planned'],['active','Active'],['paused','Paused'],['finished','Finished']])if(S.db.stages?.[k]){const b=el('button','',name);b.setAttribute('aria-pressed',p?.stage===k);b.onclick=()=>{if(p?.stage!==k)post('stage',{project:id,stage:k})};d.append(b)}
-    const l=[...waiting.slice().reverse().map(i=>{const d=el('div','note',i.text);d.append(el('small','',label[i.state]));return d}),
-      ...(!n?[plain('Loading notes…','','soft')]:n.error?[plain(n.error,'','soft wrap')]:(n.list||[]).map(x=>{const d=el('div','note',x.text);d.append(el('small','',x.when));return d}))];
+    const n=notes[id], t=open().filter(t=>t.projects.includes(id)).sort(byDay), waiting=S.queue.filter(i=>i.kind==='note'&&i.project===id), p=S.projects.find(p=>p.id===id), one=(text,small)=>{const d=el('div','note',text);d.append(el('small','',small));return d};
+    const l=[...waiting.slice().reverse().map(i=>one(i.text,label[i.state])),...(!n?[plain('Loading notes…','','soft')]:n.error?[quiet(n.error)]:(n.list||[]).map(x=>one(x.text,x.when)))], none=[plain('No notes yet','','soft')];
     if(p?.stage==='idea'){
-      const d=el('div','days two'), b=(t,stage)=>{const x=el('button','',t);x.onclick=()=>{post('stage',{project:id,stage});if(stage==='dropped')pop()};d.append(x)};
-      if(S.db.stages.planned||S.db.stages.active)b('Make it a project',S.db.stages.planned?'planned':'active');if(S.db.stages.dropped)b('Drop','dropped');
-      return[d,head('Notes'),...(l.length?l:[plain('No notes yet','','soft')])]}
-    return[...(p&&d.children.length>1?[d]:[]),head('Tasks'),...(t.length?tree(t):[plain('No next task','','soft')]),head('Notes'),...(l.length?l:[plain('No notes yet','','soft')])]},
+      const d=el('div','acts'), b=(cls,t,stage)=>d.append(but(cls,t,()=>{post('stage',{project:id,stage});if(stage==='dropped')pop()}));d.style.margin='0 0 24px';
+      if(S.db.stages.planned||S.db.stages.active){b('big','Make it a project',S.db.stages.planned?'planned':'active');d.firstChild.style.flex=1}if(S.db.stages.dropped)b('big calm','Drop','dropped');
+      return[d,head('Notes'),...(l.length?l:none)]}
+    const d=el('div','chips');d.style.marginBottom='20px';for(const[k,name]of[['planned','Planned'],['active','Active'],['paused','Paused'],['finished','Finished']])if(S.db.stages?.[k])d.append(chip(name,p?.stage===k,()=>{if(p?.stage!==k)post('stage',{project:id,stage:k})}));
+    const n1=t.filter(t=>!isDone(t)).length;return[...(p&&d.children.length>1?[d]:[]),head('Tasks',n1||''),...(t.length?tree(t):[plain('No next task','','soft')]),head('Notes'),...(l.length?l:none)]},
+  // ---- Settings ----
+  first(){
+    const step=(n,ok,name,about,...l)=>{const s=el('div','step'+(ok?' ok':'')),i=el('i','',n),d=el('div');if(ok)i.innerHTML=icon(I.check,16,2.8);d.append(el('b','',name),el('p','quiet',about),...l);s.append(i,d);return s}, all=S.inbox&&S.notion&&S.calendar, t=el('div','first'), end=()=>{localStorage.setup=1;stack=[stack[0]];wasCapture=false;draw();go('capture');note.focus();post('keyboard')};
+    t.append(el('h1','','Set up once'),but('txt',all?'Done':'Skip',end));
+    return[t,quiet('You can write right away. Each step adds something, and all of them can wait.'),
+      step(1,S.inbox,'Notes go to Obsidian','Pick Google Drive, then your captures folder, and tap Save.',...(S.inbox?[]:[but('txt','Choose the folder',()=>post('file'))])),
+      step(2,S.notion&&(S.db.tasks||S.db.projects),'Tasks and projects from Notion',S.notion?'The key works.':'Paste your Notion key, then choose your databases.',...(S.notion?[but('txt',S.db.tasks||S.db.projects?'See your databases':'Choose your databases',()=>push('notion'))]:[keyForm()])),
+      step(3,S.calendar,'Your calendar','Shows your events. The app only reads them.',...(S.calendar?[]:[but('txt','Show my calendar',()=>post('calendar'))])),
+      step(4,S.mac==='on','The Mac app','Shows what you wrote on your Mac here too. '+(S.inbox?'Pick its file “Phone captures Mac” in the same folder.':'First choose where notes go.'),...(S.mac!=='on'&&S.inbox?[but('txt','Choose its file',()=>post('mac'))]:[]))]},
   connect(){
-    const f=el('form','new'),i=el('input');i.type='password';i.placeholder='Paste your Notion key';i.id='new';i.autocomplete='off';i.setAttribute('aria-label','Notion key');f.append(i,el('button','','Connect'));
-    f.onsubmit=e=>{e.preventDefault();if(!i.value.trim())return;$('msg2').textContent='Checking the key…';post('key',{key:i.value});i.value='';i.blur()};
-    return[S.inbox?link('Obsidian notes',()=>post('file'),'','Connected'):link('Choose where notes go',()=>post('file')),
-      ...(S.inbox?[]:[plain('Pick Google Drive, then your captures folder, and tap Save.','','soft wrap')]),
-      ...(S.inbox?[link('The Mac’s notes',()=>post('mac'),'',S.mac==='on'?'Connected':S.mac?'Choose again':'Choose'),...(S.mac==='on'?[]:[plain('With the Mac app, pick its file “Phone captures Mac” in the same folder. Its notes then show here too.','','soft wrap')])]:[]),
-      ...(S.notion?[link('Notion',()=>{more.key=!more.key;draw()},'','Connected'),...(S.db.looked?[link('Tasks',()=>push({pick:'tasks'}),'under',S.db.tasks||'None'),...S.db.parts.map(p=>link(p.part==='due'?'Due date':'Status',()=>push({pick:p.part}),'under',p.value)),link('Projects',()=>push({pick:'projects'}),'under',S.db.projects||'None'),link('Events',()=>push({pick:'events'}),'under',S.db.events||'None'),link('Daily brief',()=>push({pick:'brief'}),'under',S.db.brief||'By the app'),link('Notes',()=>push({pick:'notes'}),'under',S.db.notes||'None')]:[]),...(more.key?[link('Disconnect Notion',()=>{more.key=false;post('forget')},'hot')]:[])]:[f]),
-      link('Folders',()=>push('buttons'),'',S.buttons.join(', ')),
-      link('Colours',()=>push('colours'),'',covers[S.colours.cover]),
-      S.calendar?link('Calendars',()=>push('calendars'),'',(n=>n===S.calendars.length?'All':n?n+' of '+S.calendars.length:'None')(S.calendars.filter(c=>c.on).length)):link('Show my calendar',()=>post('calendar')),
-      head('Notifications'),...alerts()]},
-  calendars:()=>[...S.calendars.map(c=>tickRow(c.name,c.on,()=>post('show',{calendar:c.id,on:!c.on}),()=>post('show',{calendar:c.id,on:!c.on}),c.account===c.name?'':c.account)),
-    plain(S.calendars.length?'Events from these stand under Today and Coming up. The app never changes your calendar.':'This phone has no calendars yet.','','soft wrap')],
+    const n=S.calendars.filter(c=>c.on).length, on=['brief','closing','nudge'].filter(k=>S.alerts[k]).length, go1=(t,to,side)=>next(link(t,typeof to==='string'?()=>push(to):to,'',side));
+    return[card(go1('Obsidian notes',()=>post('file'),S.inbox?'Connected':'Choose'),...(S.inbox?[go1('The Mac’s notes',()=>post('mac'),S.mac==='on'?'Connected':S.mac?'Choose again':'Choose')]:[]),go1('Notion','notion',S.notion?'Connected':'Connect'),S.calendar?go1('Calendars','calendars',n===S.calendars.length?'All':n?n+' of '+S.calendars.length:'None'):go1('Show my calendar',()=>post('calendar'))),
+      card(go1('Folders','buttons',S.buttons.join(', ')),go1('Colours','colours',covers[S.colours.cover]),go1('Notifications','alerts',on?on+' on':'Off')),
+      ...(S.inbox&&S.mac!=='on'?[quiet('With the Mac app, pick its file “Phone captures Mac” in the same folder. Its notes then show here too.')]:[]),
+      quiet('Your notes stay on this phone and in your own Drive and Notion. There is no account.')]},
+  notion(){
+    if(!S.notion)return[quiet('Make a key at notion.so/my-integrations, and give it access to your databases. Then paste it here.'),keyForm()];
+    const r=(t,k,v)=>next(link(t,()=>push({pick:k}),'',v));
+    return[S.db.looked?card(r('Tasks','tasks',S.db.tasks||'None'),...S.db.parts.map(p=>r(p.part==='due'?'Due date':'Status',p.part,p.value)),r('Projects','projects',S.db.projects||'None'),r('Events','events',S.db.events||'None'),r('Daily brief','brief',S.db.brief||'By the app'),r('Notes','notes',S.db.notes||'None')):plain('Loading…','','soft'),
+      (d=>{d.append(but('txt',S.refreshing?'Looking…':'Look again',()=>post('look')),but('txt hot',more.key?'Tap again to disconnect':'Disconnect Notion',()=>{if(more.key){more.key=false;post('forget');pop()}else{more.key=true;draw()}}));d.style.cssText='display:flex;justify-content:space-between;padding:8px 16px';return d})(el('div'))]},
+  calendars:()=>[card(...S.calendars.map(c=>flip(c.name,c.on,()=>post('show',{calendar:c.id,on:!c.on}),c.account===c.name?'':c.account)),...(S.calendars.length?[]:[plain('This phone has no calendars yet','','soft')])),
+    quiet('Events from these show under Today and Coming up. The app never changes your calendar.')],
   colours(){
-    // Two sections on the same page never share a colour: the other one takes the colour that is let go.
-    const looks=S.buttons.map((_,i)=>(S.looks||[])[i]??i), set=(c,l=looks)=>{S.colours={...S.colours,...c};S.looks=l;paint();bar();post('colours',{colours:S.colours,looks:l});draw()};
-    const row=(k,name,cls,now,all,pick)=>{const r=link(name,()=>{more.dot=more.dot===k?null:k;draw()},'',(k==='cover'?covers:shades)[now]), i=el('i','dot '+cls);if(k==='cover')i.style.background='var(--cover)';r.prepend(i);if(more.dot!==k)return[r];
-      const d=el('div','pal');d.setAttribute('role','radiogroup');d.append(...all.map(c=>{const b=el('button'),i=el('i',k==='cover'?'':'c'+c);if(k==='cover')i.style.background=['#1f4fd8','#1c6647','#6a2f8f','#2a3148'][c];b.append(i);b.setAttribute('role','radio');b.setAttribute('aria-checked',c===now);b.setAttribute('aria-label',(k==='cover'?covers:shades)[c]);b.onclick=()=>pick(c);return b}));return[r,d]};
+    // Two things never share a colour: the other one takes the colour that is let go.
+    const looks=S.buttons.map((_,i)=>(S.looks||[])[i]??i), set=(c,l=looks)=>{S.colours={...S.colours,...c};S.looks=l;paint();bar();past();post('colours',{colours:S.colours,looks:l});draw()}, own=!!S.colours.own, fills=['#1f4fd8','#1c6647','#6a2f8f','#2a3148'];
+    const d=el('div','covers');d.setAttribute('role','radiogroup');d.append(...covers.map((n,c)=>{const b=but('',null,()=>set({cover:c})),i=el('i');i.style.background=fills[c];b.append(i,n);b.setAttribute('role','radio');b.setAttribute('aria-checked',c===S.colours.cover);return b}));
+    const m=el('div','seg');seg(m,[['Match',!own,()=>own&&set({own:false})],['My own',own,()=>own||set({own:true})]]);
     const eight=[0,1,4,5,3,6,2,7], other={tasks:'projects',projects:'tasks'};
-    const own=!!S.colours.own, d=el('div','days two');for(const[x,v]of[['Match the background',false],['My own',true]]){const b=el('button','',x);b.setAttribute('aria-pressed',own===v);b.onclick=()=>{if(own!==v)set({own:v})};d.append(b)}
-    const top=[...row('cover','Background','',S.colours.cover,[0,1,2,3],c=>set({cover:c})),head('Sections'),d], show=(n,c)=>{const r=plain(n);r.prepend(el('i','dot '+c));return r};
-    if(!own)return[...top,...S.buttons.map((n,i)=>show(n,tint(i))),show(names.tasks,T()),show(names.projects,P())];
-    return[...top,
-      ...S.buttons.flatMap((n,i)=>row('b'+i,n,tint(i),looks[i],eight,c=>set({},looks.map((x,k)=>k===i?c:x===c?looks[i]:x)))),
-      ...['tasks','projects'].flatMap(k=>row(k,names[k],'c'+S.colours[k],S.colours[k],eight,c=>set({[k]:c,...(S.colours[other[k]]===c?{[other[k]]:S.colours[k]}:{})}))),
-      link('Back to the first colours',()=>{more.dot=null;set({cover:0,tasks:3,projects:2},looks.map((_,i)=>i))})]},
+    const row=(k,name,cls,now,pick)=>{const r=link(name,()=>{more.dot=more.dot===k?null:k;draw()},'',shades[now]);r.prepend(el('i','dot '+cls));if(more.dot!==k)return[r];
+      const d=el('div','pal');d.setAttribute('role','radiogroup');d.append(...eight.map(c=>{const b=but('',null,()=>pick(c),shades[c]);b.append(el('i','c'+c));b.setAttribute('role','radio');b.setAttribute('aria-checked',c===now);return b}));return[r,d]};
+    return[head('Background'),d,head('Folders and sections'),m,...(!own?[]:[card(
+      ...S.buttons.flatMap((n,i)=>row('b'+i,n,tint(i),looks[i],c=>set({},looks.map((x,k)=>k===i?c:x===c?looks[i]:x)))),
+      ...['tasks','projects'].flatMap(k=>row(k,k==='tasks'?'Tasks and events':'Projects','c'+S.colours[k],S.colours[k],c=>set({[k]:c,...(S.colours[other[k]]===c?{[other[k]]:S.colours[k]}:{})})))),
+      but('txt','Back to the first colours',()=>{more.dot=null;set({cover:0,tasks:3,projects:2},looks.map((_,i)=>i))})])]},
+  // Each notification is off until it is turned on. The brief also has a time.
+  alerts(){
+    const a=S.alerts, set=(what,at)=>{S.alerts={...a,[what]:at};post('alert',{what,at});draw()}, t=[['6:30','06:30'],['7:00','07:00'],['8:00','08:00']], d=el('div','chips small'), l=el('label','chip'), i=el('input'), own=a.brief&&!t.some(x=>x[1]===a.brief);
+    l.textContent=own?clock(a.brief):'Pick';l.setAttribute('aria-pressed',!!own);i.type='time';i.value=a.brief||'07:00';i.setAttribute('aria-label','Pick a time');i.onchange=()=>i.value&&set('brief',i.value);l.append(i);d.append(...t.map(([x,v])=>chip(x,a.brief===v,()=>set('brief',v))),l);d.style.padding='2px 0 14px';
+    return[card(flip('Morning brief',!!a.brief,()=>set('brief',a.brief?'':'07:00'),a.brief?'At '+clock(a.brief):'The day in a few lines'),...(a.brief?[d]:[]),flip('Registration deadlines',!!a.closing,()=>set('closing',a.closing?'':'09:00'),'The day before one closes'),flip('Evening nudge to write',!!a.nudge,()=>set('nudge',a.nudge?'':'21:00'),'At 9:00 pm, if you wrote nothing'))]},
 };
 const covers=['Blue','Forest','Plum','Ink'], shades=['Yellow','Coral','Mint','Sky','Pink','Lilac','Teal','Sand'];
 const paint=()=>document.documentElement.dataset.cover=S.colours.cover;
-// Each notification is off until it is tapped. The brief also has a time.
-function alerts(){
-  const a=S.alerts, set=(what,at)=>{S.alerts={...a,[what]:at};post('alert',{what,at});draw()}, d=el('div','days');
-  if(more.time){for(const[x,v]of[['Off',''],['6:30','06:30'],['7:00','07:00'],['8:00','08:00']]){const b=el('button','',x);b.setAttribute('aria-pressed',(a.brief||'')===v);b.onclick=()=>{more.time=false;set('brief',v)};d.append(b)}
-    const l=el('label','','Pick'),i=el('input');i.type='time';i.value=a.brief||'07:00';i.setAttribute('aria-label','Pick a time');i.onchange=()=>{if(i.value){more.time=false;set('brief',i.value)}};l.append(i);d.append(l);d.dataset.id='time'}
-  return[link('Morning brief',()=>{more.time=!more.time;draw();show('time')},'',a.brief?clock(a.brief):'Off'),...(more.time?[d]:[]),
-    link('Registration deadlines',()=>set('closing',a.closing?'':'09:00'),'',a.closing?'The day before':'Off'),
-    link('Evening nudge to write',()=>set('nudge',a.nudge?'':'21:00'),'',a.nudge?clock(a.nudge):'Off')];
+function flip(name,on,fn,sub){const r=link(name,fn,'','',sub),b=but('sw',null,fn,name);b.append(el('i'));b.setAttribute('role','switch');b.setAttribute('aria-checked',!!on);r.append(b);return r}
+function keyForm(){
+  const f=el('form','new'),i=el('input');i.type='password';i.placeholder='Your Notion key';i.id='new1';i.autocomplete='off';i.setAttribute('aria-label','Notion key');f.append(i,el('button','','Connect'));
+  f.onsubmit=e=>{e.preventDefault();if(!i.value.trim())return;$('msg2').textContent='Checking the key…';post('key',{key:i.value});i.value='';i.blur()};return f;
 }
 // ---- Choosing ----
 pages.pick=k=>{
-  const done=v=>{post('pick',{what:k,value:v});pop()}, part=S.db.parts.find(p=>p.part===k), now=part?part.value:S.db[k];
-  if(part)return part.options.map(n=>link(n,()=>done(n),'',n===now?'Chosen':''));
-  const again=link(S.refreshing?'Looking…':'Look again',()=>post('look')), paste=form('Paste the page’s link','Add',v=>{$('msg2').textContent='Looking for the page…';post('link',{what:k,link:v})});
-  if(k==='brief')return[...(S.db.briefs||[]).map(b=>link(b.name,()=>done(b.id),'',b.name===now?'Chosen':'')),link('Written by the app',()=>done(''),'soft',now?'':'Chosen'),paste,
-    plain('A page in Notion that Claude, or anyone, writes anew each morning. The key needs access to it. If its name has no "brief" in it, or it isn’t listed yet, paste its link. On a day without one, the app writes a simpler brief.','','soft wrap'),again];
-  if(k==='notes')return[...(S.db.notePages||[]).map(b=>link(b.name,()=>done(b.id),'',b.name===now?'Chosen':'')),link('None',()=>done(''),'soft',now?'':'Chosen'),paste,
-    plain('An empty page in Notion for notes that belong to no project. The key needs access to it. Notion can take some minutes to list a page that you have just shared. Pasting its link works at once.','','soft wrap'),again];
+  const done=v=>{post('pick',{what:k,value:v});pop()}, part=S.db.parts.find(p=>p.part===k), now=part?part.value:S.db[k], one=(name,v,on,cls='')=>{const r=link(name,()=>done(v),cls);return on?chosen(r):r};
+  if(part)return[card(...part.options.map(n=>one(n,n,n===now)))];
+  const again=but('txt',S.refreshing?'Looking…':'Look again',()=>post('look')), paste=form('Paste the page’s link','Add',v=>{$('msg2').textContent='Looking for the page…';post('link',{what:k,link:v})});
+  if(k==='brief')return[card(...(S.db.briefs||[]).map(b=>one(b.name,b.id,b.name===now)),one('Written by the app','',!now,'soft')),paste,
+    quiet('A page in Notion that Claude, or anyone, writes anew each morning. The key needs access to it. If its name has no "brief" in it, or it isn’t listed yet, paste its link. On a day without one, the app writes a simpler brief.'),again];
+  if(k==='notes')return[card(...(S.db.notePages||[]).map(b=>one(b.name,b.id,b.name===now)),one('None','',!now,'soft')),paste,
+    quiet('Pick an empty Notion page for notes that belong to no project. The key needs access to it. A page you have just shared can take some minutes to show here, but its link works at once.'),again];
   const l=S.db.all.filter(b=>k==='projects'||b[k]);
-  return[...l.map(b=>link(b.name,()=>done(b.id),'',b.name===now?'Chosen':'')),...(l.length?[link('None',()=>done(''),'soft',now?'':'Chosen')]:[]),
-    plain(k==='tasks'?'A tasks database needs a status or a checkbox. If yours is missing, give the key access to it in Notion.':k==='events'?'An events database needs a date. Ticking an event sets its status to the one that means attended or done. If yours is missing, give the key access to it in Notion.':'If yours is missing, give the key access to it in Notion.','','soft wrap'),again];
+  return[...(l.length?[card(...l.map(b=>one(b.name,b.id,b.name===now)),one('None','',!now,'soft'))]:[]),
+    quiet(k==='tasks'?'A tasks database needs a status or a checkbox. If yours is missing, give the key access to it in Notion.':k==='events'?'An events database needs a date. Ticking an event sets its status to the one that means attended or done. If yours is missing, give the key access to it in Notion.':'If yours is missing, give the key access to it in Notion.'),again];
 };
 let drag=null;
 pages.buttons=()=>{
@@ -501,83 +605,64 @@ pages.buttons=()=>{
   const shift=(a,i,to)=>{const l=a.slice();l.splice(to,0,l.splice(i,1)[0]);return l}, moved=(i,to)=>set(shift(S.buttons,i,to),shift(looks(),i,to));
   const one=(n,i)=>{
     if(more.name===i){const f=form('Name','Save',v=>{const l=S.buttons.map((x,k)=>k===i?v:x);if(l.some((x,k)=>k!==i&&key(x)===key(v))){$('msg2').textContent='Another folder has that name.';return}set(l,looks())}),b=f.querySelector('input');b.value=n;b.id='name'+i;b.setAttribute('aria-label','Name of folder '+(i+1));
-      if(S.buttons.length>1){const x=el('button','','Remove');x.type='button';x.onclick=()=>{b.blur();set(S.buttons.filter((_,k)=>k!==i),looks().filter((_,k)=>k!==i))};f.append(x)}return f}
-    const r=el('div','row fold '+tint(i)), g=el('button','grip'), b=el('button','n',n);g.innerHTML='<svg width="20" height="14" viewBox="0 0 20 14"><path d="M1 3h18M1 11h18"/></svg>';g.setAttribute('aria-label','Move '+n);
-    b.onclick=()=>{more.name=i;draw();$('name'+i).focus();post('keyboard')};r.append(g,el('i'),b);if(!i)r.append(el('small','','Opens first'));
+      if(S.buttons.length>1)f.append(but('hot','Remove',()=>{b.blur();set(S.buttons.filter((_,k)=>k!==i),looks().filter((_,k)=>k!==i))}));return f}
+    const r=el('div','row fold '+tint(i)), g=ib('grip','grip','Move '+n,()=>{},22), b=but('n',null,()=>{more.name=i;draw();$('name'+i).focus();post('keyboard')});b.append(...words1(n));
+    r.append(g,el('i','dot'),b);if(!i)r.append(el('small','','Opens first'));
     // Hold the handle and drag: the others make room.
     g.onpointerdown=e=>{if(S.buttons.length<2)return;g.setPointerCapture(e.pointerId);const all=[...$('body').querySelectorAll('.fold')], at=all.indexOf(r), h=r.offsetHeight;drag={y:e.clientY,to:at};r.classList.add('up');
       g.onpointermove=m=>{if(!drag)return;const dy=Math.max(-at*h,Math.min((all.length-1-at)*h,m.clientY-drag.y));drag.to=at+Math.round(dy/h);r.style.transform=`translateY(${dy}px)`;all.forEach((x,k)=>{if(x!==r)x.style.transform=k>at&&k<=drag.to?`translateY(${-h}px)`:k<at&&k>=drag.to?`translateY(${h}px)`:''})};
       g.onpointerup=g.onpointercancel=u=>{if(!drag)return;const to=drag.to;drag=null;if(to!==at&&u.type==='pointerup')moved(at,to);else draw()}};
     g.onkeydown=e=>{const to=i+({ArrowUp:-1,ArrowDown:1}[e.key]||0);if(to!==i&&to>=0&&to<S.buttons.length){e.preventDefault();moved(i,to);$('body').querySelectorAll('.grip')[to].focus()}};
     return r};
-  return[...S.buttons.map(one),...(S.buttons.length<4?[form('New folder','Add',v=>{if(S.buttons.some(n=>key(n)===key(v))){$('msg2').textContent='Another folder has that name.';return}const l=looks();set([...S.buttons,v],[...l,[0,1,2,3,4,5,6,7].find(c=>!l.includes(c))])})]:[]),
-    plain('Hold the lines and drag to change the order. Tap a name to change it. Use the same names in the Obsidian add-on, which decides where each one goes. The Mac app takes them over from here.','','soft wrap')];
+  return[card(...S.buttons.map(one)),...(S.buttons.length<4?[form('New folder','Add',v=>{if(S.buttons.some(n=>key(n)===key(v))){$('msg2').textContent='Another folder has that name.';return}const l=looks();set([...S.buttons,v],[...l,[0,1,2,3,4,5,6,7].find(c=>!l.includes(c))])})]:[]),
+    quiet('Drag the lines to change the order, and tap a name to change it. Four folders at most. Use the same names in the Obsidian add-on. The Mac app follows this list.')];
 };
-const names={buttons:'Folders',tasks:'Coming up and Ideas',projects:'Notes',connect:'Connections',colours:'Colours',calendars:'Calendars'};
+const names={brief:'The brief',buttons:'Folders',connect:'Settings',notion:'Notion',colours:'Colours',calendars:'Calendars',alerts:'Notifications'}, set1=v=>!!v.pick||/^(connect|notion|buttons|colours|calendars|alerts|first)$/.test(v);
+const sheets=()=>stack[0]==='today'?['soon','notes']:['ideas'];
 function draw(){
-  if(drag)return;const v=at(), kind=v.project?'project':v, name=v.pick?{tasks:'Tasks database',projects:'Projects database',events:'Events database',brief:'Daily brief',notes:'Notes page',due:'Due date',status:'Status'}[v.pick]:v.project?(S.projects.find(p=>p.id===v.project)||{}).name||'Project':v===stack[0]||sheets().includes(v)?stack[0]==='today'?full():'Projects':names[v];
-  const f=/^(new|sub)$/.test(document.activeElement?.id)?document.activeElement:null, typed=f?.value, typedAt=f?.placeholder; // a refresh never takes away what is being typed
+  if(drag)return;const v=at(), p=v.project&&S.projects.find(p=>p.id===v.project), name=v.pick?{tasks:'Tasks database',projects:'Projects database',events:'Events database',brief:'Daily brief',notes:'Notes page',due:'Due date',status:'Status'}[v.pick]:v.project?p?.name||'Project':names[v];
+  const f=/^new1$/.test(document.activeElement?.id)?document.activeElement:null, typed=$('new1')?.value, typedAt=$('new1')?.placeholder; // a refresh never takes away what is being typed
   if(v==='buttons'&&document.activeElement?.id.startsWith('name'))return;
   $('body').replaceChildren(...(v.pick?pages.pick(v.pick):v.project?pages.project(v.project):pages[v]()));
-  const g=f&&$(f.id);if(g?.placeholder===typedAt&&f){g.value=typed;g.focus()}
-  $('title').textContent=name;$('back').hidden=stack.length<2;$('day').classList.toggle('sub',stack.length>1);
-  $('body').classList.toggle('set',!!v.pick||/^(connect|buttons|colours|calendars)$/.test(v));
-  // The folders of Today and of Projects open like the ones on Capture.
-  const idea=v.project&&S.projects.find(p=>p.id===v.project)?.stage==='idea', l=sheets(), i=v.project?idea?0:-1:l.indexOf(v), home=v===stack[0], all=[[T(),stack[0]==='today'?'Coming up':'Ideas'],[P(),'Notes']].slice(0,l.length);
-  let b=v.project&&!idea?[folder(P(),'Add a note',()=>{target={id:v.project,name};bar();go('capture');note.focus();post('keyboard')}),folder(T(),'New task',()=>adding('New task'))]
-    :home?all.map(([c,t],k)=>folder(c,t,()=>sheet(k),arrow)):[];
-  // The + adds what the page holds.
-  const what=idea?'Add a note':{today:'New task',soon:'New task',notes:'New note',projects:'New project',ideas:'New idea'}[v], can=what&&S.notion&&(what==='New task'?S.db.tasks:what==='New note'||S.db.projects&&(what!=='New idea'||S.db.stages?.idea));$('fab').hidden=!can||!!more.add||keys();$('fab').className=b.length?'':'low';$('plus').setAttribute('aria-label',what||'');
-  const pg=$('body').parentNode;b=more.add?[]:b;tabs($('tabs2'),i<0?[]:all.map(([c,t],k)=>[c,t,()=>{if(k!==i||v.project)sheet(k)},k===i]));
-  pg.classList.toggle('plus',!$('fab').hidden);pg.classList.toggle('end',!b.length);$('bar2').replaceChildren(...b);
+  const g=$('new1');if(typed&&g?.placeholder===typedAt)g.value=typed;if(f&&g?.placeholder===typedAt)g.focus();
+  const b=$('body').querySelector('.brief');if(b&&b.clientHeight)b.lastChild.hidden=b.scrollHeight<=b.clientHeight+4;
+  $('title').textContent=name||'';$('head').hidden=!name;
+  const l=sheets(), i=l.indexOf(v), home=v===stack[0]||v==='all';$('seg').hidden=!home&&i<0;
+  if(!$('seg').hidden)seg($('seg'),[stack[0]==='today'?'Now':'Projects',...(stack[0]==='today'?['Coming up','Notes']:['Ideas'])].map((t,k)=>[t,k===(i<0?0:i+1),()=>turn(k-1),stack[0]==='today'?T():P()]));
+  const can=!set1(v);$('say').hidden=!can;$('page').classList.toggle('up',can);$('plus').textContent=v.project?p?.stage==='idea'?'Add a note':'Add a note or a task':'Write or speak';$('plusMic').hidden=!canSpeak;tabsNow();
 }
-// The line for something new, just above the keyboard. It stays as it is while the lists are drawn again.
-function adding(what){
-  more.add=what;const id=at().project, add=item=>post('add',{item}), once=item=>text=>{added();add({...item,text})};
-  $('adder').replaceChildren(...(what==='New project'?[form(what,'Add',once({kind:'project'}))]:what==='New idea'?[form(what,'Add',once({kind:'project',stage:'idea'}))]
-    // After a note the line stays open for the next one.
-    :what==='New note'?[words(what,text=>add({kind:'jot',text}))]:what==='Add a note'?[words(what,text=>{added();add({kind:'note',text,project:id,projectName:S.projects.find(p=>p.id===id)?.name||''})})]
-    :taskForm(what,(text,day)=>{added();add({kind:'task',text,day,project:id||''})})));
-  $('adder').hidden=false;draw();$('new').focus();post('keyboard');
-}
-// A line for a longer text, which grows to four lines.
-function words(ph,fn){
-  const f=el('form','new'),i=el('textarea'),b=el('button','','Add'),fit=()=>{i.style.height='';i.style.height=i.scrollHeight-2+'px'};i.id='new';i.spellcheck=true;i.rows=1;i.placeholder=ph;i.setAttribute('aria-label',ph);i.oninput=fit;
-  b.onpointerdown=b.onmousedown=e=>e.preventDefault();i.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit()}}; // the keyboard stays open
-  f.append(i,b);f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v){i.value='';fit();fn(v)}};return f;
-}
-function added(){if($('adder').hidden)return false;$('adder').hidden=true;$('adder').replaceChildren();more.add=null;more['due-new']=null;draw();return true}
-$('plus').onclick=()=>adding($('plus').getAttribute('aria-label'));
-$('body').addEventListener('click',e=>{if(more.add&&!$('new')?.value.trim()){e.stopPropagation();added()}},true); // a tap beside an empty line closes it
-const sheets=()=>stack[0]==='today'?['soon','notes']:['ideas'];
-function sheet(k){added();const l=sheets(),up=k>l.indexOf(at());stack=k<0?[stack[0]]:[stack[0],l[k]];openTask=null;more={};$('msg2').textContent='';draw();$('body').scrollTop=0;move($('day'),up)}
-const pop=()=>{if(added())return true;if(stack.length<2)return false;stack.pop();openTask=null;more={};$('msg2').textContent='';draw();return true};
-$('back').onclick=pop;
+const tabsNow=()=>{for(const k of views)$(tabOf[k]).setAttribute('aria-selected',k===view&&!(k!=='capture'&&set1(at())))};
+function turn(k){const l=sheets(),up=k>l.indexOf(at());shut();stack=k<0?[stack[0]]:[stack[0],l[k]];more={};$('msg2').textContent='';draw();$('body').scrollTop=0;move($('page'),up)}
+const pop=()=>{if(shut())return true;if(stack.length<2)return false;stack.pop();more={};$('msg2').textContent='';if(wasCapture&&!set1(at())){wasCapture=false;stack=[stack[0]];draw();go('capture');return true}draw();return true};
 
 // ---- The three views: Capture, and the page that shows Today or Projects ----
 const views=['capture','today','projects'], tabOf={capture:'tabC',today:'tabT',projects:'tabP'};
 function go(v,x=0){
-  const was=view, d=v!=='capture';if(!d||v!==stack[0])added();view=v;if(document.activeElement!==document.body)document.activeElement.blur();
+  const was=view, d=v!=='capture';shut();view=v;if(document.activeElement!==document.body)document.activeElement.blur();
   if(d&&v!==stack[0]){
-    stack=[v];openTask=null;more={};$('msg2').textContent='';draw();$('body').scrollTop=0;
+    stack=[v];more={};$('msg2').textContent='';draw();$('body').scrollTop=0;
     // From Today to Projects, or back, the new page comes in from its side.
     if(was!=='capture'){const s=$('day'),w=innerWidth*(v==='projects'?1:-1)+x;s.style.transition='none';s.style.transform=`translateX(${w}px)`;void s.offsetWidth;s.style.transition='';s.style.transform=''}
   }
-  $('slide').style.transform=d?'translateX(-100%)':'';
-  for(const k of views)$(tabOf[k]).setAttribute('aria-selected',k===v);$('set').hidden=!d;$('cap').inert=d;$('day').inert=!d;$('track').scrollLeft=0;
+  if(!d)wasCapture=false;if(d&&was!==v)draw();
+  $('slide').style.transform=d?'translateX(-100%)':'';tabsNow();$('cap').inert=d;$('day').inert=!d;$('track').scrollLeft=0;
 }
-$('set').onclick=()=>{while(pop());push('connect')};
-$('tabC').onclick=()=>go('capture');for(const v of['today','projects'])$(tabOf[v]).onclick=()=>{if(view===v)while(pop());go(v)};
-// A swipe up opens the next folder, and a swipe down goes back to the one before. A list scrolls first.
+const home=()=>{shut();wasCapture=false;stack=[stack[0]];more={};$('msg2').textContent='';draw()};
+$('set').onclick=()=>{if(view!=='capture'&&set1(at())){home();return}hush();const c=view==='capture';if(c){go(stack[0])}else home();wasCapture=c;stack=[stack[0]];push('connect')};
+$('tabC').onclick=()=>{if(view==='capture'){if(edit||sharing||cur){if(edit)note.blur();leave();enter(null)}return}if(set1(at()))home();go('capture')};
+for(const v of['today','projects'])$(tabOf[v]).onclick=()=>{if(view!=='capture'&&view===v||set1(at()))home();go(v)};
+for(const b of document.querySelectorAll('[data-back]')){b.innerHTML=icon(I.back);b.onclick=()=>view==='capture'?backCapture():pop()}
+$('entryMic').innerHTML=$('plusMic').innerHTML=icon(I.mic,22);
+// On Capture a swipe up opens what was written, folder by folder, and a swipe down goes back. A list scrolls first.
 function step(d){
-  if(view==='capture'){if(edit||target)return;const i=S.buttons.findIndex(n=>key(n)===cur)+d;if(i>=-1&&i<S.buttons.length)enter(i<0?null:key(S.buttons[i]));return}
-  const v=at(), l=sheets(), i=l.indexOf(v)+d;if((v===stack[0]||l.includes(v))&&i>=-1&&i<l.length)sheet(i);
+  if(view==='capture'){if(edit||sharing)return;const i=S.buttons.findIndex(n=>key(n)===cur)+d;if(i>=-1&&i<S.buttons.length)enter(i<0?null:key(S.buttons[i]));return}
+  const v=at(), l=sheets(), i=l.indexOf(v)+d;if((v===stack[0]||l.includes(v))&&i>=-1&&i<l.length)turn(i);
 }
 let from=null;
 const track=$('track');
 track.addEventListener('touchstart',e=>{
-  if(e.touches.length!==1||e.target.closest('.grip')){from=null;return}
-  const t=e.touches[0], l=e.target.closest('.lines,textarea,#list');
+  if(e.touches.length!==1||e.target.closest('.grip,.kinds')){from=null;return}
+  const t=e.touches[0], l=e.target.closest('.lines,textarea,#low');
   from={x:t.clientX,y:t.clientY,at:Date.now(),keys:keys(),top:!l||l.scrollTop<=1,end:!l||l.scrollTop+l.clientHeight>=l.scrollHeight-2};
 },{passive:true});
 track.addEventListener('touchmove',e=>{
@@ -598,42 +683,41 @@ const end=e=>{
 };
 track.addEventListener('touchend',end);track.addEventListener('touchcancel',end);
 
-// The phone's text size also stretches the lines of text, so the drawn lines are measured from ten written ones.
-function rule(){const l=$('ten').getBoundingClientRect().height/10;if(l)document.documentElement.style.setProperty('--l',l+'px')}
-$('ten').textContent=Array(10).fill('x').join('\n');new ResizeObserver(rule).observe($('ten'));rule();
-
 // ---- What the app tells the page ----
 const qt={
   show(s){
-    const all=()=>S.buttons+'/'+S.looks+JSON.stringify(S.colours),before=all();S={...S,...s};paint();if(before!==all())bar();list();draw();past();
+    const all=()=>S.buttons+'/'+S.looks+S.notion+JSON.stringify([S.colours,S.db]),before=all();S={...S,...s};paint();
+    if(!seen){seen=true;if(!S.inbox&&!S.notion&&!S.calendar&&!localStorage.setup&&!S.queue.length&&!(S.recent||[]).length){go('today');stack=['today','first']}else if(view==='capture'&&!cur&&!edit){note.focus();post('keyboard')}}
+    if(before!==all()||!listening)bar();draw();past();if(more.task)drawTask();else if(made)mark();
     if(s.saved&&s.saved!==wasSaved)hint(s.saved);wasSaved=s.saved;
-    $('msg').textContent=view==='capture'&&s.queue.length?s.message:'';
-    $('msg2').textContent=s.message;
-    if(!target&&!edit)$('date').textContent=full();
+    if(view==='capture')$('msg').textContent=s.queue?.length&&!edit?s.message||'':'';
+    $('msg2').textContent=s.message||'';
   },
   open(w){
-    leave();target=null;const n=/^button\d$/.test(w)&&S.buttons[w[6]];cur=n?key(n):null;past();bar();
-    if(/^(tasks|projects|overdue|today)$/.test(w)){added();const v=w==='projects'?w:'today';go(v);stack=[v];openTask=null;more=w==='overdue'?{late:true}:{};draw();if(more.late)show('late')}
-    else{go('capture');if(w!=='speak'){note.focus();post('keyboard')}}
+    shut();leave();seen=true;const n=/^button\d$/.test(w)&&S.buttons[w[6]];cur=null;kind=n?key(n):'';wasCapture=false;bar();
+    if(/^(tasks|projects|overdue|today)$/.test(w)){const v=w==='projects'?w:'today';go(v);stack=[v];more={};if(w==='overdue')push('all');else draw()}
+    else{go('capture');ear='note';if(w!=='speak'){note.focus();post('keyboard')}}
   },
-  insets(t,b,keys){const r=document.documentElement.style;r.setProperty('--sb',t+'px');r.setProperty('--nb',b+'px');document.body.classList.toggle('keys',keys);bar();draw()},
-  mic(on){canSpeak=on;bar()},
-  listening(on){listening=on;if(on){skip=false;go('capture');$('msg').textContent=''}$('mic').setAttribute('aria-pressed',on);$('mic').setAttribute('aria-label',on?'Stop':'Speak');bar()},
-  // From another app's Share: the link or text stands below, and the cursor above it, ready for a thought.
+  insets(t,b,keys){const r=document.documentElement.style;r.setProperty('--sb',t+'px');r.setProperty('--nb',b+'px');const was=document.body.classList.contains('keys');document.body.classList.toggle('keys',keys);if(was!==keys)bar()},
+  mic(on){canSpeak=on;bar();draw()},
+  listening(on){
+    if(on){skip=false;if(ear==='new'&&!$('new'))ear='note';if(ear==='note'&&!edit){if(view!=='capture')go('capture');cur=null}$('msg').textContent='';note.blur()}
+    listening=on;bar();mark();live();
+  },
+  // From another app's Share: it stands below, and the page is ready for a thought about it.
   shared(t){
-    if(listening){skip=true;$('heard').textContent='';post('stop')}
+    hush();
     // Changes to an old note are kept, since the person may have left only to fetch this link.
     const was=edit&&note.value.trim();if(was&&was!==edit.text)post('edit',{id:edit.id,text:was});
-    leave();target=null;cur=null;bar();go('capture');const before=note.value.trim();
-    if(!before.endsWith(t))note.value=before+'\n\n'+t;note.oninput();note.focus();note.setSelectionRange(before.length&&before.endsWith(t)?0:before.length,before.endsWith(t)?0:before.length);note.scrollTop=0;post('keyboard');
+    leave();seen=true;cur=null;const c=carry();if(!c.includes(t))localStorage.carry=c?c+'\n'+t:t;bar();go('capture');note.focus();post('keyboard');
   },
   // An empty final result keeps the words that were already heard. What was saved already is not added again.
-  heard(t,final){if(skip)return;if(final){add(t||$('heard').textContent);$('heard').textContent=''}else if(t)$('heard').textContent=t;ready()},
+  heard(t,final){if(skip)return;if(final){const w=t||heard[ear];heard[ear]='';add(w)}else if(t)heard[ear]=t;if(ear==='new')mark();else if(written()!==was)bar();live()},
   notes(r){notes[r.project]=r;draw()},
   keyed(e){$('msg2').textContent=e||'Notion is connected.'},
-  say(t){$('msg').textContent=t},
+  say(t){if(!$('over').hidden&&$('msg3'))$('msg3').textContent=t;else $('msg').textContent=t},
   resize(){go(view)},
-  back(){if(view!=='capture'){if(!pop())go('capture');return true}if(target||cur||edit){$('capback').click();return true}return false},
+  back(){if(shut())return true;if(view!=='capture'){if(at()==='first')localStorage.setup=1;if(!pop())go('capture');return true}if(cur||edit||sharing){backCapture();return true}return false},
 };
-bar();draw();go('capture');note.focus();post('ready');
+bar();draw();go('capture');post('ready');
 </script></body></html>

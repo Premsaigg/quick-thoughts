@@ -61,7 +61,7 @@ public final class MainActivity extends Activity {
         js(insets);
         return WindowInsets.CONSUMED;
       });
-      root.post(() -> { WindowInsetsController k = getWindow().getInsetsController(); if (k != null) k.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS); });
+      root.post(() -> { WindowInsetsController k = getWindow().getInsetsController(); if (k != null) k.setSystemBarsAppearance((getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES ? 0 : WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS); });
     }
     go = from(getIntent());
     // Opened again from the recent apps, or after Android closed it, the old share is not taken twice.
@@ -121,7 +121,7 @@ public final class MainActivity extends Activity {
     try {
       JSONObject m = new JSONObject(json);
       switch (m.getString("do")) {
-        case "ready" -> runOnUiThread(() -> { ready = true; js(insets); js("qt.mic(" + SpeechRecognizer.isRecognitionAvailable(this) + ")"); show(); if (go.isEmpty() && shared.isEmpty()) keyboard(); else open(); });
+        case "ready" -> runOnUiThread(() -> { ready = true; js(insets); js("qt.mic(" + SpeechRecognizer.isRecognitionAvailable(this) + ")"); show(); if (!go.isEmpty() || !shared.isEmpty()) open(); });
         case "add" -> core.add(m.getJSONObject("item"));
         case "edit" -> core.edit(m.getString("id"), m.getString("text").trim());
         case "erase" -> core.erase(m.getString("id"));
@@ -141,6 +141,7 @@ public final class MainActivity extends Activity {
         case "mac" -> runOnUiThread(this::chooseMac);
         case "stage" -> core.stage(m.getString("project"), m.getString("stage"));
         case "attend" -> core.attend(m.getString("event"), m.getString("day"), m.getBoolean("done"));
+        case "later" -> core.later(m.getJSONArray("ids"));
         case "see" -> { String e = m.getString("id"); runOnUiThread(() -> see(e)); }
         case "show" -> core.showCalendar(m.getString("calendar"), m.getBoolean("on"));
         case "colours" -> { core.colours(m.getJSONObject("colours"), m.getJSONArray("looks")); runOnUiThread(this::paint); }
