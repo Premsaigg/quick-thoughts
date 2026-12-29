@@ -283,9 +283,10 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
     func windowDidResignKey(_ n: Notification) { if open, asking == 0 { tell("close()") } }
 
     /// Taking the keyboard can hold up the drawing for half a second. When only the pointer came, that waits until the shape stands still.
-    func focus(_ on: Bool, soft: Bool = false) {
+    func focus(_ on: Bool, soft: Bool = false, quiet: Bool = false) {
         open = on
         defer { mouse() }
+        if on, quiet { panel.orderFrontRegardless(); return } // a reminder leaves the keyboard where it is
         if on, soft { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [self] in if open, asking == 0, !panel.isKeyWindow { focus(true) } } }
         else if on { panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(web) }
         else if panel.isKeyWindow { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [self] in // once the shape is small again, since the window is gone for a moment
@@ -328,7 +329,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
             if a["sound"] as? Bool == true { n.sound = .default }
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: text("id"), content: n, trigger: nil))
             reply(true, nil)
-        case "focus": focus(on ?? false, soft: a["soft"] as? Bool ?? false); reply(true, nil)
+        case "focus": focus(on ?? false, soft: a["soft"] as? Bool ?? false, quiet: a["quiet"] as? Bool ?? false); reply(true, nil)
         case "shape":
             seen = NSSize(width: a["w"] as? Double ?? 176, height: a["h"] as? Double ?? 32)
             place(); reply(true, nil)
@@ -348,6 +349,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
                 if self.open { self.focus(true) }
                 reply(r == .OK ? p.url?.path ?? "" : "", nil)
             }
+        case "idle": reply(CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!), nil) // since the last key or click
         case "look": panel.appearance = ["light": NSAppearance.Name.aqua, "dark": .darkAqua][text("theme")].flatMap { NSAppearance(named: $0) }; reply(true, nil)
         case "login":
             if let on { do { try on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() } catch { NSLog("login item: %@", error.localizedDescription) } }

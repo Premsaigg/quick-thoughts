@@ -13,6 +13,7 @@
       </LinearLayout>
       <TextView android:id="@+id/done" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_marginStart="12dp" android:gravity="center" android:paddingStart="20dp" android:paddingEnd="20dp" android:textSize="15sp" android:fontFamily="sans-serif-medium" android:background="@drawable/w_do0" android:textColor="@color/on0" android:text="Done"/>
     </LinearLayout>
+    <LinearLayout android:id="@+id/habits" android:layout_width="match_parent" android:layout_height="88dp" android:layout_marginTop="12dp" android:gravity="center_vertical" android:paddingStart="10dp" android:paddingEnd="10dp" android:orientation="horizontal" android:baselineAligned="false" android:background="@drawable/line0" android:visibility="gone"/>
     <LinearLayout android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="8dp" android:orientation="vertical"/>
     <LinearLayout android:id="@+id/foot" android:layout_width="match_parent" android:layout_height="46dp" android:background="@drawable/line0"><TextView android:id="@+id/tasks" style="@style/Foot" android:layout_width="0dp" android:layout_weight="1" android:paddingStart="18dp" android:text="All of today"/><TextView android:id="@+id/projects" style="@style/Foot" android:layout_width="wrap_content" android:paddingStart="18dp" android:paddingEnd="18dp" android:text="Projects"/></LinearLayout>
   </LinearLayout>

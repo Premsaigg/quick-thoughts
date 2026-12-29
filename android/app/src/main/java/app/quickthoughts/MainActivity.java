@@ -141,6 +141,8 @@ public final class MainActivity extends Activity {
         case "mac" -> runOnUiThread(this::chooseMac);
         case "stage" -> core.stage(m.getString("project"), m.getString("stage"));
         case "attend" -> core.attend(m.getString("event"), m.getString("day"), m.getBoolean("done"));
+        case "tick" -> core.tick(m.getString("habit"), m.getString("day"), m.getBoolean("on"), "Phone");
+        case "habits" -> core.makeHabits();
         case "later" -> core.later(m.getJSONArray("ids"));
         case "see" -> { String e = m.getString("id"); runOnUiThread(() -> see(e)); }
         case "show" -> core.showCalendar(m.getString("calendar"), m.getBoolean("on"));

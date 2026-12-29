@@ -27,7 +27,7 @@ final class Schema {
       String name = it.next();
       JSONObject p = all.getJSONObject(name), c = p.optJSONObject(p.optString("type")), k = o("name", name, "type", p.optString("type"));
       switch (p.optString("type")) {
-        case "title", "date", "checkbox", "number" -> { }
+        case "title", "date", "checkbox", "number", "rich_text" -> { }
         case "relation" -> k.put("to", c.optString("data_source_id")).put("limit", c.optInt("limit"));
         case "select", "status" -> {
           Map<String, String> group = new HashMap<>();
@@ -63,6 +63,11 @@ final class Schema {
         case "minutes" -> t.equals("number") && like(n, "\\b(focus|minutes?|mins?)\\b") && !like(n, "estimat|\\best\\b|plan") ? 9 : 0;
         case "priority" -> (t.equals("select") || t.equals("status")) && like(n, "priority|importance|urgency") ? 9 : 0;
         case "parent" -> !t.equals("relation") || !same(p.optString("to"), base.optString("id")) ? 0 : like(n, "parent") ? 9 : 0;
+        case "often" -> !words(t) ? 0 : like(n, "how often|frequency|\\boften\\b|repeat|schedule|\\bdays\\b|cadence") ? 9 : 0;
+        case "self" -> words(t) && like(n, "itself|\\bauto") ? 9 : 0;
+        case "state" -> !words(t) ? 0 : like(n, "^\\W*state\\W*$") ? 9 : like(n, "status|stage") ? 7 : 0;
+        case "day" -> !t.equals("date") ? 0 : like(n, "\\b(day|date|when|done)\\b") ? 9 : 5;
+        case "from" -> words(t) && like(n, "^\\W*(from|source|device)\\W*$") ? 9 : 0;
         default -> 0;
       };
       if (score > 0) { try { l.add(new JSONObject(p.toString()).put("score", score)); } catch (JSONException e) { throw new IllegalStateException(e); } }
@@ -74,6 +79,24 @@ final class Schema {
   private static boolean closes(JSONObject p) { for (JSONObject x : each(p.optJSONArray("options"))) if (x.optString("group").equals("closed")) return true; return false; }
   static boolean forTasks(JSONObject base) { return !fit(base, "status").isEmpty(); }
   static boolean forEvents(JSONObject base) { return !fit(base, "date").isEmpty(); }
+
+  private static boolean words(String type) { return type.equals("select") || type.equals("status") || type.equals("rich_text"); }
+  private static final Pattern HABITS = Pattern.compile("^\\W*(my |all )?habits?( list)?\\W*$", Pattern.CASE_INSENSITIVE), LOG = Pattern.compile("\\bhabits?\\b.*\\b(log|entries|history|check-?ins?)\\b", Pattern.CASE_INSENSITIVE);
+  /** A database that can hold the days on which habits were done. */
+  static boolean forLog(JSONObject base) { return !fit(base, "day").isEmpty(); }
+  /** What the app uses of the list of habits: the name of each property, and its type. */
+  static JSONObject habits(JSONObject b) throws JSONException { return parts(b, "often", "self", "state"); }
+  /** And of the habit log. habit is its link to the list of habits, if it has one. */
+  static JSONObject log(JSONObject b, String habits) throws JSONException {
+    JSONObject u = parts(b, "day", "from").put("habit", "");
+    for (JSONObject p : each(b.optJSONArray("props"))) if (p.optString("type").equals("relation") && same(p.optString("to"), habits)) u.put("habit", p.optString("name"));
+    return u;
+  }
+  private static JSONObject parts(JSONObject b, String... parts) throws JSONException {
+    JSONObject u = o("id", b.getString("id"), "name", b.getString("name"), "title", name(chosen(b, "title", "")));
+    for (String part : parts) { JSONObject p = chosen(b, part, ""); u.put(part, name(p)).put(part + "Kind", p == null ? "" : p.optString("type")); }
+    return u;
+  }
 
   private static JSONObject chosen(JSONObject base, String part, String pick) {
     List<JSONObject> l = fit(base, part);
@@ -125,12 +148,19 @@ final class Schema {
     return status.isEmpty() ? "open" : status.equals(use.optString("done")) ? "done" : has(use.optJSONArray("closed"), status) ? "skip" : MAYBE.matcher(status).find() ? "maybe" : "open";
   }
 
+  /** The status for a task that turned out to be none, or "". */
+  static String dropped(JSONObject use) { JSONArray c = use.optJSONArray("closed"); for (int i = 0; c != null && i < c.length(); i++) if (GONE.matcher(c.optString(i)).find()) return c.optString(i); return ""; }
   /** A paused or finished project is folded away. */
   static boolean old(JSONObject use, String status) { return has(use.optJSONArray("closed"), status) || RESTING.matcher(status).find(); }
   static boolean has(JSONArray a, String s) { for (int i = 0; a != null && i < a.length(); i++) if (a.optString(i).equals(s)) return true; return false; }
 
   /** The database that is plainly meant for tasks, projects or events, or "" if a person has to say. */
   static String guess(List<JSONObject> bases, String what) {
+    if (what.startsWith("habit")) {
+      String id = "";
+      for (JSONObject b : bases) if (what.equals("habits") ? HABITS.matcher(b.optString("name")).find() : LOG.matcher(b.optString("name")).find() && forLog(b)) { if (!id.isEmpty()) return ""; id = b.optString("id"); }
+      return id;
+    }
     String exact = switch (what) { case "tasks" -> "^\\W*(my |all )?(tasks?|to-?dos?|to do( list)?)\\W*$"; case "events" -> "^\\W*(my |all )?events?\\W*$"; default -> "^\\W*(my |all )?projects?\\W*$"; },
         near = switch (what) { case "tasks" -> "\\btasks?\\b|to-?do"; case "events" -> "\\bevents?\\b"; default -> "\\bprojects?\\b"; };
     for (String words : new String[]{exact, near}) {

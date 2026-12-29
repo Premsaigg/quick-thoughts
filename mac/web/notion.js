@@ -32,7 +32,7 @@ const Schema = (() => {
         groups.forEach((g, i) => (g.option_ids || []).forEach(id => { group[id] = i === 0 ? 'todo' : i === groups.length - 1 ? 'closed' : 'doing'; }));
         k.options = (c.options || []).map(x => ({ name: x.name, group: group[x.id] || (/^\W*not /i.test(x.name) ? 'todo' : CLOSED.test(x.name) ? 'closed' : DOING.test(x.name) ? 'doing' : 'todo') }));
         if (c.default_option) k.first = c.default_option;
-      } else if (!['title', 'date', 'checkbox', 'number'].includes(p.type)) continue;
+      } else if (!['title', 'date', 'checkbox', 'number', 'rich_text'].includes(p.type)) continue;
       props.push(k);
     }
     return { id: ds.id, name: plain(ds.title).trim() || 'Untitled', props };
@@ -51,11 +51,25 @@ const Schema = (() => {
         case 'minutes': return t === 'number' && /\b(focus|minutes?|mins?)\b/i.test(n) && !/estimat|\best\b|plan/i.test(n) ? 9 : 0;
         case 'priority': return (t === 'select' || t === 'status') && /priority|importance|urgency/i.test(n) ? 9 : 0;
         case 'parent': return t === 'relation' && same(p.to, b.id) && /parent/i.test(n) ? 9 : 0;
+        case 'often': return worded(t) && /how often|frequency|\boften\b|repeat|schedule|\bdays\b|cadence/i.test(n) ? 9 : 0;
+        case 'self': return worded(t) && /itself|\bauto/i.test(n) ? 9 : 0;
+        case 'state': return !worded(t) ? 0 : /^\W*state\W*$/i.test(n) ? 9 : /status|stage/i.test(n) ? 7 : 0;
+        case 'day': return t !== 'date' ? 0 : /\b(day|date|when|done)\b/i.test(n) ? 9 : 5;
+        case 'from': return worded(t) && /^\W*(from|source|device)\W*$/i.test(n) ? 9 : 0;
         default: return 0;
       }
     };
     return b.props.map(p => [score(p), p]).filter(x => x[0]).sort((x, y) => y[0] - x[0]).map(x => x[1]);
   }
+  const worded = t => ['select', 'status', 'rich_text'].includes(t);
+  /** A database that can hold the days on which habits were done. */
+  const forLog = b => fit(b, 'day').length > 0;
+  const parts = (b, ...l) => { const u = { id: b.id, name: b.name, title: chosen(b, 'title')?.name || '' }; for (const k of l) { const p = chosen(b, k); u[k] = p?.name || ''; u[k + 'Kind'] = p?.type || ''; } return u; };
+  /** What the app uses of the list of habits, and of the habit log: the name of each property, and its type. habit is the log's link to the list, if it has one. */
+  const habits = b => parts(b, 'often', 'self', 'state');
+  const log = (b, list) => ({ ...parts(b, 'day', 'from'), habit: b.props.filter(p => p.type === 'relation' && same(p.to, list)).pop()?.name || '' });
+  /** The status for a task that turned out to be none, or ''. */
+  const dropped = u => (u.closed || []).find(c => GONE.test(c)) || '';
   const forTasks = b => fit(b, 'status').length > 0, forEvents = b => fit(b, 'date').length > 0;
   const chosen = (b, part, pick) => { const l = fit(b, part); return l.find(p => p.name === pick) || l[0]; };
 
@@ -92,6 +106,7 @@ const Schema = (() => {
 
   /** The database that is plainly meant for tasks, projects or events, or '' if a person has to say. */
   function guess(bases, what) {
+    if (what.startsWith('habit')) { const l = bases.filter(b => what === 'habits' ? /^\W*(my |all )?habits?( list)?\W*$/i.test(b.name) : /\bhabits?\b.*\b(log|entries|history|check-?ins?)\b/i.test(b.name) && forLog(b)); return l.length === 1 ? l[0].id : ''; }
     const words = { tasks: [/^\W*(my |all )?(tasks?|to-?dos?|to do( list)?)\W*$/i, /\btasks?\b|to-?do/i], events: [/^\W*(my |all )?events?\W*$/i, /\bevents?\b/i], projects: [/^\W*(my |all )?projects?\W*$/i, /\bprojects?\b/i] }[what];
     const fits = b => what === 'tasks' ? forTasks(b) : what !== 'events' || forEvents(b);
     for (const w of words) { const l = bases.filter(b => fits(b) && w.test(b.name)); if (l.length === 1) return l[0].id; if (l.length) return ''; }
@@ -99,7 +114,58 @@ const Schema = (() => {
   }
   /** 0 is high. Unknown words stand between medium and low. */
   const rank = (p = '') => /urgent|immediate|critical|asap|highest|\bp0\b/i.test(p) ? -1 : /lowest|low|minor|\bp[3-9]\b/i.test(p) ? 3 : /high|\bp1\b/i.test(p) ? 0 : /medium|normal|\bp2\b/i.test(p) ? 1 : 2;
-  return { base, fit, forTasks, forEvents, use, stage, event, old, guess, rank };
+  return { base, fit, forTasks, forEvents, forLog, habits, log, dropped, use, stage, event, old, guess, rank };
+})();
+
+/**
+ * What a habit asks of a week, and how it went. A habit is {id, name, often, self, state, made}: often in words such as "Every day", "Weekdays", "3 a week"
+ * or "Mon Wed"; self is the folder whose notes tick it, or ''; state is active, formed (second nature) or paused; made is the day it was added. Weeks start on Monday.
+ * The same rules as the Android app's Habits.
+ */
+const Habits = (() => {
+  const WEEKS = 5;
+  const SHORT = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], LONG = ['Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays','Sundays'], TIMES = '([1-7]|once|twice|three|four|five|six|seven) *(?:times|x|days)? *(?:a|per|every|each|/) *week';
+  /** {days: seven yes or no, Monday first, times: how many a week on any days, or 0}. */
+  function planOf(often){
+    const w=often.toLowerCase(), m=w.match(new RegExp('\\b'+TIMES)), days=Array(7).fill(false);
+    const times=m?+m[1]||['once','twice','three','four','five','six','seven'].indexOf(m[1])+1:/^\s*(weekly|every week)\s*$/.test(w)?1:0;
+    if(times&&times<7)return{days,times};
+    if(!times){if(w.includes('weekday'))days.fill(true,0,5);if(w.includes('weekend'))days.fill(true,5);for(const d of w.matchAll(/\b(mon|tue|wed|thu|fri|sat|sun)/g))days[SHORT.findIndex(x=>x.toLowerCase()===d[1])]=true}
+    if(!days.some(Boolean))days.fill(true);
+    return{days,times:0};
+  }
+  /** The same thing in the app's own words. */
+  function oftenOf(words){
+    const{days:d,times}=planOf(words), l=d.map((on,i)=>on?i:-1).filter(i=>i>=0), n=l.length;
+    return times?times===1?'Once a week':times+' a week':n===7?'Every day':n===5&&!d[5]&&!d[6]?'Weekdays':n===2&&d[5]&&d[6]?'Weekends':n===1?LONG[l[0]]:l.map(i=>SHORT[i]).join(' ');
+  }
+  /** Reads how often from the start or the end of a habit's words: "Read ten pages every day" is "Read ten pages", every day. */
+  function routine(words){
+    const D='(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?s?', P=`(?:every ?day|daily|each day|(?:on |every )?weekdays?|(?:on |every )?weekends?|weekly|every week|${TIMES.replace('(','(?:')}|(?:on |every )${D}(?:(?:,? and |, ?| )${D})*|${D}(?:(?:,? and |, ?| )${D})+|${D.replace('s?','s')})`;
+    const all=words.trim(), m=all.match(new RegExp(`^([\\s\\S]*?\\S)[ ,]+(${P})[.!]?$`,'i')), r=m||(x=>x&&[x[0],x[2],x[1]])(all.match(new RegExp(`^(${P})[ ,:]+([\\s\\S]*\\S)$`,'i')));
+    return r?{text:m?r[1]:r[1][0].toUpperCase()+r[1].slice(1),often:oftenOf(r[2])}:{text:all,often:''};
+  }
+  const monday = day => plus(day, -((noon(day).getDay() + 6) % 7));
+  /** One week, a letter for each day: x done, X done today, t still open today, o missed, f to come, . not that day. */
+  function week(p, from, done, made, today) {
+    const l = Array.from({ length: 7 }, (_, i) => plus(from, i)), k = l.filter(d => done.has(d)).length;
+    return l.map((d, i) => done.has(d) ? d === today ? 'X' : 'x' : !(p.times ? d === today && k < p.times : p.days[i]) ? '.' : d === today ? 't' : d > today ? 'f' : made && d < made ? '.' : 'o').join('');
+  }
+  /** What every page shows of the habits: the habit with n (times this week), k (done), today (x done, t open, '' not today), sub, and weeks, the present one last. */
+  const view = (habits, ticked, today) => habits.map(h => {
+    const p = planOf(h.often || ''), done = new Set(ticked[h.id]), from = Array.from({ length: WEEKS }, (_, i) => plus(monday(today), 7 * (i + 1 - WEEKS))), weeks = from.map(m => week(p, m, done, h.made, today));
+    const now = weeks[WEEKS - 1], k = now.replace(/[^x]/gi, '').length, n = p.times || p.days.filter(Boolean).length, t = now[(noon(today).getDay() + 6) % 7], often = oftenOf(h.often || '');
+    return { ...h, often, n, k: Math.min(k, n), today: t === 'X' ? 'x' : t === 't' ? 't' : '', sub: !p.times && n === 1 ? often : k + ' of ' + n, weeks, from };
+  });
+  /** The habits in the ring and in the reminders: today's, without those that are second nature. open: only the ones left. */
+  const today = (view, open) => view.filter(h => h.state === 'active' && (open ? h.today === 't' : h.today));
+  const names = l => l.map((h, i) => (i ? i === l.length - 1 ? ' and ' : ', ' : '') + h.name).join('');
+  const morning = view => { const l = today(view, true); return l.length ? 'Habits today: ' + names(l) + '.' : ''; };
+  const state = w => /second nature|formed|automatic/i.test(w) ? 'formed' : /paused?|on hold|stopped|archived?|dropped|done/i.test(w) ? 'paused' : 'active';
+  const stateOf = s => s === 'formed' ? 'Second nature' : s === 'paused' ? 'Paused' : 'Active';
+  /** The folder in "With a Journal note", or ''. */
+  const self = w => (w.match(/^\W*with an? (.+?) note\W*$/i) || ['', ''])[1].toLowerCase();
+  return { WEEKS, SHORT, LONG, planOf, oftenOf, routine, monday, view, today, names, morning, state, stateOf, self };
 })();
 
 /** Notion said no. Trying again without a change will not help, unless later is set. */
@@ -108,6 +174,9 @@ class Refused extends Error { constructor(status, why) { super(why); this.status
 class Notion {
   /** send(method, path, body) answers {status, body}, and throws without a connection. tasks, projects and events are as Schema.use returns them, or empty. */
   constructor(send, tasks, projects, events, pause = 1200) { Object.assign(this, { send, tasks_: tasks, projects_: projects, events_: events, pause }); }
+
+  /** habits and log as Schema.habits and Schema.log return them, or empty. */
+  with(habits, log) { return Object.assign(this, { habits_: habits, log_: log }); }
 
   async call(method, path, body) {
     const r = await this.send(method, path, body === undefined ? null : JSON.stringify(body)), s = r.status;
@@ -210,10 +279,10 @@ class Notion {
 
   // ---- General notes: one page, a heading for each day with the newest on top, and a line for each note ----
 
-  /** The latest notes: {day, type, time, text, to}. type is empty until the note is sorted; to is the page of what it became. */
+  /** The latest notes: {id, kind, day, type, time, text, to, name, ask}. type is empty until the note is sorted; to is the page of what it became, and name its name. ask: what the daily run could not decide. */
   async jots(page, today) {
     const out = [];
-    let day = '';
+    let day = '', asked = 0;
     for (const b of await this.children(page, 300)) {
       const d = headingDay(b, today);
       if (d) { day = d; continue; }
@@ -226,7 +295,8 @@ class Notion {
       const before = all.slice(0, Math.max(0, all.length - (rich[end - 1].plain_text || '').trim().length)).trim();
       if (id && before.endsWith('→')) all = before.slice(0, -1).trim(); else id = '';
       const m = all.match(/^(?:([^·]{1,40}) · )?(\d{1,2}:\d\d [ap]m)(?: ·)? ([\s\S]*)$/);
-      out.push({ day, type: m?.[1]?.trim() || '', time: m ? m[2] : '', text: m ? m[3].trim() : all, to: id });
+      out.push({ day, type: m?.[1]?.trim() || '', time: m ? m[2] : '', text: m ? m[3].trim() : all, to: id, id: b.id || '', kind: b.type || '', name: id ? rich[end - 1].plain_text.trim() : '' });
+      if (m?.[1] === 'Unsure' && b.has_children && asked++ < 5) { const under = await this.children(b.id, 1); if (under.length) out[out.length - 1].ask = wordsOf(under[0]).trim(); }
     }
     return out;
   }
@@ -244,6 +314,72 @@ class Notion {
     const n = noon(day);
     return this.put(page, [{ type: 'heading_3', heading_3: { rich_text: text(`${DAYS[n.getDay()]}, ${n.getDate()} ${MONTHS[n.getMonth()]} ${n.getFullYear()}`) } }, line], above);
   }
+  /** Writes a general note's line again, sorted as type. to and name: what it became, or '' for one that stays a note. */
+  sortJot(block, kind, type, time, words, to, name) {
+    const rich = [{ type: 'text', text: { content: type }, annotations: { bold: true } }, { type: 'text', text: { content: ' · ' } }];
+    if (time) rich.push({ type: 'text', text: { content: time }, annotations: { color: 'gray' } });
+    rich.push(...text((time ? ' ' : '') + words + (to ? ' → ' : '')));
+    if (to) rich.push({ type: 'text', text: { content: name.slice(0, 1900), link: { url: 'https://www.notion.so/' + to.replace(/-/g, '') } } });
+    return this.call('PATCH', 'blocks/' + block, { [kind || 'bulleted_list_item']: { rich_text: rich } });
+  }
+  async gone(method, path, body) { try { await this.call(method, path, body); } catch (e) { if (e.status !== 404) throw e; } }
+  dropBlock(block) { return this.gone('DELETE', 'blocks/' + block); }
+  /** Deletes what stands under a line, such as the daily run's question. */
+  async dropUnder(block) { for (const b of await this.children(block, 20)) await this.dropBlock(b.id); }
+  /** Takes a note away from a project's page, if a line there ends with exactly these words. */
+  async dropNote(project, words) {
+    const s = await this.spot(project), b = s?.under.find(b => { const t = wordsOf(b).trim(); return t === words || t.endsWith(' ' + words) && /^\d{1,2} \w{3} \d{4}.{0,14}$/.test(t.slice(0, -words.length - 1)); });
+    if (b) await this.dropBlock(b.id);
+  }
+
+  // ---- Habits: a list of them, and a log with an entry for each day on which one was done ----
+
+  /** Every habit, the oldest first: {id, name, often, self, state, made}. */
+  async habits() {
+    const u = this.habits_;
+    return (await this.query(u.id, null, [{ timestamp: 'created_time', direction: 'ascending' }], 100)).map(p => ({ id: p.id, name: titled(p, u), often: said(p, u.often, u.oftenKind), self: Habits.self(said(p, u.self, u.selfKind)), state: Habits.state(said(p, u.state, u.stateKind)), made: p.created_time ? iso(new Date(p.created_time)) : '' })).filter(h => h.name);
+  }
+  /** The days on which each habit was done since a day: {habit: [day]}. An entry without a link counts for the habit of its name. */
+  async ticked(all, since) {
+    const u = this.log_, to = {};
+    for (const p of await this.query(u.id, { property: u.day, date: { on_or_after: since } }, null, 1000)) {
+      const day = value(p, u.day).date?.start?.slice(0, 10), id = this.owner(p, all);
+      if (day && id && !(to[id] ??= []).includes(day)) to[id].push(day);
+    }
+    return to;
+  }
+  owner(entry, all) { const name = titled(entry, this.log_).toLowerCase(); return links(entry, this.log_.habit)[0] || all.find(h => h.name.trim().toLowerCase() === name)?.id || ''; }
+  habit(h) {
+    const u = this.habits_, p = {}, put = (k, words) => { if (u[k]) p[u[k]] = told(u[k + 'Kind'], words); };
+    put('often', h.often || ''); put('self', h.self ? 'With a ' + h.self[0].toUpperCase() + h.self.slice(1) + ' note' : ''); put('state', Habits.stateOf(h.state));
+    return p;
+  }
+  async newHabit(h, name, at, again) {
+    const u = this.habits_;
+    if (again) { const was = await this.find(u, name, at); if (was) return was; }
+    return (await this.call('POST', 'pages', { parent: { type: 'data_source_id', data_source_id: u.id }, properties: { ...this.habit(h), [u.title]: { title: text(name) } } })).id;
+  }
+  setHabit(id, h) { return this.call('PATCH', 'pages/' + id, { properties: this.habit(h) }); }
+  /** Moves a habit to Notion's trash. Its days stay in the log. */
+  dropPage(id) { return this.gone('PATCH', 'pages/' + id, { in_trash: true }); }
+  /** Makes the log say that a habit was done on a day, or was not. A repeat does no harm, and neither does a tick on another device. */
+  async tick(id, name, day, on, from) {
+    const u = this.log_, l = (await this.query(u.id, { property: u.day, date: { equals: day } }, null, 200)).filter(p => this.owner(p, [{ id, name }]) === id);
+    if (!on) for (const p of l) await this.dropPage(p.id);
+    if (!on || l.length) return;
+    const p = { [u.title]: { title: text(name) }, [u.day]: { date: { start: day } } };
+    if (u.habit) p[u.habit] = { relation: [{ id }] };
+    if (u.from) p[u.from] = told(u.fromKind, from);
+    await this.call('POST', 'pages', { parent: { type: 'data_source_id', data_source_id: u.id }, properties: p });
+  }
+  /** Makes the two lists on a page that the key can open. Answers both as Schema keeps them. */
+  async makeHabits(page) {
+    const options = (...l) => ({ select: { options: l.map(([name, color]) => ({ name, color })) } });
+    const make = async (name, properties) => { const d = await this.call('POST', 'databases', { parent: { type: 'page_id', page_id: page }, title: text(name), is_inline: true, initial_data_source: { properties } }); return Schema.base(await this.call('GET', 'data_sources/' + d.data_sources[0].id)); };
+    const list = await make('Habits', { Name: { title: {} }, 'How often': options(['Every day', 'blue'], ['Weekdays', 'green'], ['3 a week', 'yellow']), 'Ticks itself': options(['With a Journal note', 'purple']), State: options(['Active', 'green'], ['Second nature', 'blue'], ['Paused', 'gray']) });
+    return [list, await make('Habit log', { Name: { title: {} }, Day: { date: {} }, Habit: { relation: { data_source_id: list.id, type: 'single_property', single_property: {} } }, From: options(['Phone', 'blue'], ['Mac', 'gray'], ['By itself', 'purple']) })];
+  }
+
   /** Puts blocks after another one, or at the top. */
   put(page, children, after) { return this.call('PATCH', 'blocks/' + page + '/children', { children, position: after ? { type: 'after_block', after_block: { id: after } } : { type: 'start' } }); }
 
@@ -334,6 +470,8 @@ class Notion {
 const value = (page, name) => name && page.properties[name] || {};
 const titled = (page, u) => plain(value(page, u.title).title).trim();
 const state = (page, u) => u.kind === 'checkbox' ? value(page, u.status).checkbox ? 'Done' : 'Not started' : value(page, u.status)[u.kind]?.name || '';
+const said = (page, name, kind) => !kind ? '' : kind === 'rich_text' ? plain(value(page, name).rich_text).trim() : value(page, name)[kind]?.name || '';
+const told = (kind, words) => ({ [kind]: kind === 'rich_text' ? text(words) : words ? { name: words } : null });
 const links = (page, name) => (value(page, name).relation || []).map(r => r.id);
 const status = (u, to) => u.kind === 'checkbox' ? { checkbox: to === u.done } : { [u.kind]: { name: to } };
 const named = page => plain(Object.values(page.properties || {}).find(p => p?.type === 'title')?.title).trim();
@@ -498,6 +636,6 @@ function dated(words, now = new Date()) {
   return { text: m[1], due: day + 'T' + pad(h) + ':' + pad(min) + ':00' + (z < 0 ? '-' : '+') + pad(Math.floor(Math.abs(z) / 60)) + ':' + pad(Math.abs(z) % 60) };
 }
 
-const out = { Schema, Notion, Refused, Day, Brief, dated, pad, iso, plus, noon, dayOf, timeOf, clock, DAYS, MONTHS };
+const out = { Schema, Habits, Notion, Refused, Day, Brief, dated, pad, iso, plus, noon, dayOf, timeOf, clock, DAYS, MONTHS };
 if (typeof module !== 'undefined') module.exports = out; else Object.assign(globalThis, out);
 })();

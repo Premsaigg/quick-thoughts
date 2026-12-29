@@ -3,17 +3,22 @@ package app.quickthoughts;
 import android.app.*;
 import android.appwidget.*;
 import android.content.*;
+import android.content.res.Configuration;
+import android.graphics.*;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
-import android.os.Bundle;
+import android.os.*;
 import android.view.View;
 import android.widget.RemoteViews;
+import java.time.LocalDate;
 import java.util.*;
 import org.json.JSONObject;
 
-/** The two widgets. One with room for the names at the top can show the other view. A short one only captures. */
+/** The widgets. One with room for the names at the top can show Capture or Today. A short one only captures. The slim one has the habits alone. */
 final class Widgets {
   public static final class Capture extends Provider { }
   public static final class Today extends Provider { }
+  public static final class Rings extends Provider { }
 
   abstract static class Provider extends AppWidgetProvider {
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) draw(c, m, id, getClass()); SyncJob.often(c); }
@@ -29,6 +34,7 @@ final class Widgets {
       if ("view".equals(u.getHost())) { views(c).edit().putBoolean(p.get(0), p.get(1).equals("today")).apply(); update(c); }
       if ("task".equals(u.getHost())) Core.get(c).finish(p.get(0), p.get(1).equals("done"));
       if ("event".equals(u.getHost())) Core.get(c).attend(p.get(0), p.get(2), p.get(1).equals("done"));
+      if ("habit".equals(u.getHost()) && p.get(2).equals(LocalDate.now().toString())) Core.get(c).tick(p.get(0), p.get(2), p.get(1).equals("done"), "Phone");
       if ("turn".equals(u.getHost())) update(c);
     }
   }
@@ -39,7 +45,7 @@ final class Widgets {
     AppWidgetManager m = AppWidgetManager.getInstance(c);
     if (m == null) return;
     boolean any = false;
-    for (Class<?> k : new Class<?>[]{Capture.class, Today.class}) for (int id : m.getAppWidgetIds(new ComponentName(c, k))) { draw(c, m, id, k); any = true; }
+    for (Class<?> k : new Class<?>[]{Capture.class, Today.class, Rings.class}) for (int id : m.getAppWidgetIds(new ComponentName(c, k))) { draw(c, m, id, k); any = true; }
     // What comes first changes with the time of day.
     long at = any ? Core.get(c).turn() : 0;
     AlarmManager a = c.getSystemService(AlarmManager.class);
@@ -48,6 +54,7 @@ final class Widgets {
   // Heights in dp from which a taller layout fits.
   private static final int KEYS = 112, NAMES = 200, TALL = 300;
   private static void draw(Context c, AppWidgetManager m, int id, Class<?> k) {
+    if (k == Rings.class) { m.updateAppWidget(id, rings(c, m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 100))); return; }
     boolean today = views(c).getBoolean("" + id, k == Today.class);
     int h = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 480);
     m.updateAppWidget(id, h >= NAMES && today ? today(c, id, h) : capture(c, id, h));
@@ -57,6 +64,7 @@ final class Widgets {
   static final int[] COVER = {R.color.cover0, R.color.cover1, R.color.cover2, R.color.cover3}, PAPER = {R.color.page0, R.color.page1, R.color.page2, R.color.page3};
   private static final int[] LAB = {R.color.lab0, R.color.lab1, R.color.lab2, R.color.lab3}, DIM = {R.color.dim0, R.color.dim1, R.color.dim2, R.color.dim3}, WORDS = {R.color.ink0, R.color.ink1, R.color.ink2, R.color.ink3},
       SOFT = {R.color.soft0, R.color.soft1, R.color.soft2, R.color.soft3}, ON = {R.color.on0, R.color.on1, R.color.on2, R.color.on3},
+      RULE = {R.color.rule0, R.color.rule1, R.color.rule2, R.color.rule3},
       BACK = {R.drawable.w_cover0, R.drawable.w_cover1, R.drawable.w_cover2, R.drawable.w_cover3}, PAGE = {R.drawable.w_page0, R.drawable.w_page1, R.drawable.w_page2, R.drawable.w_page3}, SHEET = {R.drawable.w_short0, R.drawable.w_short1, R.drawable.w_short2, R.drawable.w_short3},
       FIELD = {R.drawable.w_box0, R.drawable.w_box1, R.drawable.w_box2, R.drawable.w_box3}, DO = {R.drawable.w_do0, R.drawable.w_do1, R.drawable.w_do2, R.drawable.w_do3}, LINE = {R.drawable.line0, R.drawable.line1, R.drawable.line2, R.drawable.line3},
       BOX = {R.drawable.box0, R.drawable.box1, R.drawable.box2, R.drawable.box3}, TICKED = {R.drawable.ticked0, R.drawable.ticked1, R.drawable.ticked2, R.drawable.ticked3}, MIC = {R.drawable.mic0, R.drawable.mic1, R.drawable.mic2, R.drawable.mic3},
@@ -68,10 +76,10 @@ final class Widgets {
           R.drawable.w_f16, R.drawable.w_f17, R.drawable.w_f18, R.drawable.w_f19, R.drawable.w_f20, R.drawable.w_f21, R.drawable.w_f22, R.drawable.w_f23};
   private static void fill(RemoteViews v, int id, int with) { v.setInt(id, "setBackgroundResource", with); }
   /** From Android 12 on, the colour follows a change between light and dark by itself. */
-  private static void ink(Context c, RemoteViews v, int id, int color) { if (android.os.Build.VERSION.SDK_INT >= 31) v.setColor(id, "setTextColor", color); else v.setTextColor(id, c.getColor(color)); }
+  private static void ink(Context c, RemoteViews v, int id, int color) { if (Build.VERSION.SDK_INT >= 31) v.setColor(id, "setTextColor", color); else v.setTextColor(id, c.getColor(color)); }
 
   private static PendingIntent open(Context c, String go) { return MainActivity.open(c, go); }
-  private static PendingIntent tap(Context c, String what) {
+  static PendingIntent tap(Context c, String what) {
     return PendingIntent.getBroadcast(c, 0, new Intent(c, Taps.class).setData(Uri.parse("qt://" + what)), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
   }
   /** The two names and the background. */
@@ -132,6 +140,9 @@ final class Widgets {
     v.removeAllViews(R.id.rows);
     // The names (46), the first thing (84) and the two links (46) stay; a row is 44.
     int room = Math.max(0, (height - 184) / 44), late = 0, used = 0;
+    boolean habits = room > 1 && habits(c, v, 44);
+    v.setViewVisibility(R.id.habits, habits ? View.VISIBLE : View.GONE);
+    if (habits) { fill(v, R.id.habits, LINE[b]); room -= 2; }
     boolean choose = core.connected() && core.choosing();
     List<JSONObject> l = core.day();
     JSONObject first = !l.isEmpty() && l.get(0).optBoolean("now") ? l.remove(0) : null;
@@ -144,19 +155,80 @@ final class Widgets {
     for (JSONObject x : l) if (!x.optBoolean("late") && used < room) {
       boolean over = x.optBoolean("done");
       RemoteViews r = new RemoteViews(c.getPackageName(), R.layout.widget_task);
-      fill(r, R.id.line, used == 0 ? 0 : LINE[b]);
+      fill(r, R.id.line, used == 0 && !habits ? 0 : LINE[b]);
       r.setImageViewResource(R.id.tick, over ? TICKED[b] : BOX[b]);
       r.setTextViewText(R.id.name, x.optString("name"));
       r.setTextViewText(R.id.side, x.optString("side"));
       ink(c, r, R.id.name, over ? SOFT[b] : WORDS[b]);
       ink(c, r, R.id.side, SOFT[b]);
-      if (over) r.setInt(R.id.name, "setPaintFlags", android.graphics.Paint.STRIKE_THRU_TEXT_FLAG | android.graphics.Paint.ANTI_ALIAS_FLAG);
+      if (over) r.setInt(R.id.name, "setPaintFlags", Paint.STRIKE_THRU_TEXT_FLAG | Paint.ANTI_ALIAS_FLAG);
       r.setContentDescription(R.id.tick, (over ? "Not done, " : "Done, ") + x.optString("name"));
       r.setOnClickPendingIntent(R.id.tick, tap(c, done(x, !over)));
       r.setOnClickPendingIntent(R.id.name, open(c, "today"));
       v.addView(R.id.rows, r); used++;
     }
     return v;
+  }
+  /** The habits alone. A tap on one ticks it. */
+  static RemoteViews rings(Context c, int height) {
+    Core core = Core.get(c);
+    int b = core.colour("cover");
+    RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_habits);
+    fill(v, android.R.id.background, SHEET[b]);
+    boolean any = habits(c, v, height < 80 ? 40 : 48);
+    v.setViewVisibility(R.id.habits, any ? View.VISIBLE : View.GONE);
+    v.setViewVisibility(R.id.first, any ? View.GONE : View.VISIBLE);
+    v.setTextViewText(R.id.first, core.habits().isEmpty() ? "Add your habits" : "No habits today");
+    ink(c, v, R.id.first, SOFT[b]);
+    v.setOnClickPendingIntent(android.R.id.background, open(c, "habits"));
+    return v;
+  }
+  /** Today's habits as rings, five at most, those that are left first where there are more. Answers whether there are any. */
+  private static boolean habits(Context c, RemoteViews v, int size) {
+    int b = Core.get(c).colour("cover");
+    List<JSONObject> view = Core.get(c).habits(), l = Habits.today(view, false);
+    if (l.size() > 5) { List<JSONObject> left = Habits.today(view, true); l.removeAll(left); l.addAll(0, left); l = l.subList(0, 5); }
+    v.removeAllViews(R.id.habits);
+    for (JSONObject h : l) {
+      boolean on = h.optString("today").equals("x");
+      RemoteViews r = new RemoteViews(c.getPackageName(), R.layout.widget_habit);
+      ring(c, r, size, h.optInt("n"), h.optInt("k"), on, b);
+      r.setTextViewText(R.id.name, h.optString("name"));
+      r.setViewVisibility(R.id.name, size == 40 ? View.GONE : View.VISIBLE);
+      ink(c, r, R.id.name, on ? SOFT[b] : WORDS[b]);
+      r.setContentDescription(R.id.line, h.optString("name") + ", " + h.optString("sub") + (on ? ", done today" : ""));
+      r.setOnClickPendingIntent(R.id.line, tap(c, "habit/" + Uri.encode(h.optString("id")) + "/" + (on ? "open" : "done") + "/" + LocalDate.now()));
+      v.addView(R.id.habits, r);
+    }
+    return !l.isEmpty();
+  }
+  private static void ring(Context c, RemoteViews v, int size, int n, int k, boolean on, int b) {
+    if (Build.VERSION.SDK_INT < 31) { v.setImageViewBitmap(R.id.ring, ring(c, size, n, k, on, b)); return; }
+    v.setIcon(R.id.ring, "setImageIcon", Icon.createWithBitmap(ring(mode(c, false), size, n, k, on, b)), Icon.createWithBitmap(ring(mode(c, true), size, n, k, on, b)));
+  }
+  private static Context mode(Context c, boolean dark) {
+    Configuration f = new Configuration(c.getResources().getConfiguration());
+    f.uiMode = f.uiMode & ~Configuration.UI_MODE_NIGHT_MASK | (dark ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+    return c.createConfigurationContext(f);
+  }
+  /** The same ring as on the pages: a part for each time of the week, k of them filled, and a check in it when today is done. */
+  private static Bitmap ring(Context c, int size, int n, int k, boolean on, int b) {
+    float z = size * c.getResources().getDisplayMetrics().density, w = Math.max(2.4f * z / size, z * .075f), r = z / 2 - w / 2 - 1, gap = n > 1 ? (float) Math.toDegrees((w + z * .045f) / r / 2) : 0;
+    Bitmap m = Bitmap.createBitmap(Math.round(z), Math.round(z), Bitmap.Config.ARGB_8888);
+    Canvas d = new Canvas(m);
+    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(w); p.setStrokeCap(Paint.Cap.ROUND);
+    for (int i = 0; i < n; i++) {
+      p.setColor(c.getColor(i < k ? LAB[b] : RULE[b]));
+      d.drawArc(z / 2 - r, z / 2 - r, z / 2 + r, z / 2 + r, -90 + i * 360f / n + gap, 360f / n - 2 * gap, false, p);
+    }
+    if (!on) return m;
+    p.setStyle(Paint.Style.FILL); p.setColor(c.getColor(LAB[b]));
+    d.drawCircle(z / 2, z / 2, z * .33f, p);
+    p.setStyle(Paint.Style.STROKE); p.setColor(c.getColor(ON[b])); p.setStrokeWidth(z * .05f); p.setStrokeJoin(Paint.Join.ROUND);
+    Path v = new Path(); v.moveTo(z * .39f, z * .505f); v.rLineTo(z * .08f, z * .08f); v.rLineTo(z * .15f, z * -.16f);
+    d.drawPath(v, p);
+    return m;
   }
   private static String done(JSONObject x, boolean done) { return x.optString("kind") + "/" + Uri.encode(x.optString("id")) + "/" + (done ? "done" : "open") + "/" + x.optString("day"); }
   private static void first(Context c, RemoteViews v, String head, String name, String about, PendingIntent done) {

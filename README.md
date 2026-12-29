@@ -6,21 +6,22 @@ Say a thought into your phone, tap once, and it's filed where it belongs.
 
 For example, you're walking home and think, "That book was really about patience." You open the app, say it, pick **Thought**, and save. Next time you open Obsidian, it's there as a note.
 
-If it's about your day, pick **Journal** and it joins today's daily note. If it's something to do, pick **Task** and it goes to your task list in Notion.
+If it's about your day, pick **Journal** and it joins today's daily note. If it's something to do, pick **Note** and name the day, and it goes to your task list in Notion.
 
 ![Writing a thought, the one thing to do now with the day under it, what is coming up, projects with their next task, and the home screen widgets](docs/today.png)
 
 - **Capture:** speak or type, pick where it goes under the page, and save. You can correct or delete a note later. Your phone's spell checker underlines mistakes, if it's switched on.
-- **Folders:** swipe up, or tap the line with your last note, to read what you saved from this phone, folder by folder. Swipe down to go back.
+- **What you wrote:** swipe up, or tap the line with your last note, to read what you saved, folder by folder. Swipe down to go back.
+- **Notes:** for everything that is neither journal nor thought, such as an idea, a book to read or a number to keep. They go to one page in Notion. A note with a day or a time in it, such as "Pay the rent friday 10am", becomes a task at once, unless you say it stays a note. Claude, or you, can sort the others each morning into tasks, ideas and project notes. If one went to the wrong place, tap it and pick another.
 - **Share:** share an article or some text from another app to Quick thoughts, and add your thought above the link, which stays in the note. Open a saved note and tap the share icon to send it to any app on your phone, as text or as a picture.
-- **Today:** see the one thing to do now, with **Done** and **Not now** beside it. Under it are a short brief of the day and the rest of its tasks and events, to tick off. Tap **Write or speak** at the bottom to add a task. You can write the day into it, such as "Pay the rent friday 10am". Tap a name in the brief to open that task, event or project. The app writes the brief from your lists, or shows one that Claude or anything else writes in Notion each morning.
-- **Coming up:** under Today, for the tasks and events of the next two weeks, later dates, and tasks with no day yet.
-- **Notes:** also under Today, for everything that is neither journal, thought nor project, such as a book to read or a number to keep. Notes go to one page in Notion, by day.
+- **Today:** see the one thing to do now, with **Done** and **Not now** beside it. Under it are a short brief of the day and the rest of its tasks and events, to tick off. Tap **Write or speak** at the bottom to add a task. Tap a name in the brief to open that task, event or project. The app writes the brief from your lists, or shows one that Claude or anything else writes in Notion each morning.
+- **Coming up:** under Today, for this week, what comes after it, and tasks with no day yet.
+- **Habits:** the ring beside **Write or speak** shows how many are left today. Tap it to tick them off. The Habits page under Today shows your week, and five weeks of each habit. A habit can be for every day, for some days, or for a number of times a week. It can tick itself when you save a note in a folder. Once it needs no thought, call it **Second nature**, and it leaves the ring and the reminders.
 - **Projects:** a tab of its own, with each active project and its next task, then the planned ones. Open one to change its status, tick its tasks and add notes.
 - **Ideas:** under Projects, for ideas that aren't projects yet. Add notes to one, then make it a project or drop it.
-- **Notifications:** a morning brief, a reminder the day before a sign-up closes, and an evening nudge if you wrote nothing. Each is off until you turn it on.
+- **Notifications:** one in the morning with the brief and the day's habits, one in the evening to log the habits that are left, a reminder the day before a sign-up closes, and an evening nudge if you wrote nothing. Each is off until you turn it on.
 - **Colours:** choose the background, and the folders take shades that match it. You can also pick a colour for each folder yourself.
-- **Widgets:** write a note, and see and finish the next thing, from your home screen.
+- **Widgets:** write a note, finish the next thing and tick off habits from your home screen.
 - **Offline:** notes are kept on your phone until they can be sent.
 
 It's for Android, with a [companion for the Mac](#on-a-mac), and it's free. It has no sign-up of its own, no ads and no tracking. Your notes go only to your own Google Drive, Obsidian and Notion.
@@ -91,6 +92,20 @@ The app works with a database for tasks, one for projects and one for events, an
 | Status | Status: Interested, Registered, Attended, Skipped | No | Shows events you go to, leaves out Interested and Skipped, and sets it to Attended when you tick the event off |
 | Register by | Date | No | Reminds you the day before, while the event is still on Interested |
 
+**Habits** and **Habit log**
+
+You don't have to make these two. Open **Habits** in the app and tap **Make the lists in Notion**. The app puts them on a page called Habits, if its key can open one, or else beside your notes. You can also keep habits only on the device, or choose lists that you have.
+
+| List | Property | Type | What the app does with it |
+| --- | --- | --- | --- |
+| Habits | Name | Title | Shows it |
+| Habits | How often | Select or text, such as Every day, Weekdays, 3 a week or Mon Wed Fri | Plans the week. Anything else counts as every day |
+| Habits | Ticks itself | Select or text, such as With a Journal note | Ticks the habit when you save a note in that folder |
+| Habits | State | Select: Active, Second nature, Paused | Leaves the last two out of the ring and the reminders |
+| Habit log | Day | Date | One entry for each day on which you did a habit |
+| Habit log | Habit | Relation to Habits | Says which one |
+| Habit log | From | Select: Phone, Mac, By itself | Says where it was ticked |
+
 An event that is in Notion and in your phone's calendar, with the same name and day, shows once. The app never changes your phone's calendar: a tick on an event from there stays in the app.
 
 ```
@@ -111,11 +126,11 @@ Sunday, 27 December 2026
 • 9:12 am Call the plumber on Tuesday
 
 Saturday, 26 December 2026
-• Book · 8:40 pm Read The Overstory
+• Idea · 8:40 pm A shelf for swapping books → A shelf for swapping books
 • Task · 1:30 pm Order running shoes → Order running shoes
 ```
 
-The app writes only the time and your words. The type in front and the link at the end are for whoever sorts the notes later: you, or Claude in a daily task. In the app, the notes of a day then stand in order of type, and a tap on a note with a link opens the task, event or project that it became.
+The app writes only the time and your words. The type in front and the link at the end are for whoever sorts the notes later: you, or Claude in a daily task. A line without a type stands under **Not sorted yet** in the app. A tap on a sorted note shows where it went, opens that page, or puts the note somewhere else. For a type **Unsure**, the app shows the text of a nested bullet as a question.
 
 ### If you already have databases
 
@@ -176,10 +191,11 @@ The Mac app sits at the notch, or in the middle of the menu bar on a Mac without
 
 ![The one thing to do now at the notch, with the day as a line under it, and the page of the whole day](docs/mac.png)
 
-- **⌥ Space** opens one line from any app. Write or speak, choose a place with ⌘1 to ⌘6, and press Return.
-- **⌃⌥1 to ⌃⌥6** open the line straight in one place.
+- **⌥ Space** opens one line from any app. Write or speak, choose a place with ⌘1, ⌘2 and so on, and press Return.
+- **⌃⌥1, ⌃⌥2 and so on** open the line straight in one place.
 - **Rest the pointer on the notch**, or click it, to see the one thing to do now. Mark it done, put it off, join the call, or start a focus session of 15, 25 or 50 minutes. You can change these times in the settings.
-- **Capture, Today and Projects** at the top hold the rest: your notes by folder, the day as a line of time, what is coming up, and each project with its next task. The window closes when the pointer leaves, and keeps what you were writing.
+- **Habits** has a line of its own at the foot. Click it, and the whole notch becomes the day's habits, to tick off with a click. In the evening it comes down by itself if some are left, and leaves the keyboard where it is.
+- **Capture, Today and Projects** at the top hold the rest: a page to write on, your notes by folder, the day as a line of time, what is coming up, your habits, and each project with its next task. The window closes when the pointer leaves, and keeps what you were writing.
 - **Drop** a link or some text on the notch, or select text in another app and choose **Services, Add to Quick thoughts**.
 - Beside the notch stands what is next today, or the focus timer.
 - **A focus session** belongs to a task. Start it from the opening view, with ▶ on a task, or from the menu bar. When its time is up, the app asks what you got done. The minutes add up on the task in Notion, in a number field called **Minutes** (the app can add it for you, under **Connections**), and your line goes to the project's notes, or to the task's own page if it has no project.
@@ -201,6 +217,8 @@ It works with the phone app, or without it. Set up each one with the same Notion
 - **Files:** each Mac writes its own file in the captures folder, `Phone captures Mac ….txt`. The Obsidian add-on reads all of them.
 - **Folders:** the phone leads. Their names and order come over to the Mac by themselves.
 - **The Mac's notes on the phone:** pick the Mac's file once in the phone app, under **Connections**.
+- **Habits:** both show the same ticks, through Notion.
+- **The morning and evening reminders:** under **Notifications**, the Mac asks where they should come: on the Mac, on the phone, or on the one you're using. The last one needs the Mac's file on the phone, and the phone then waits five minutes to see if the Mac was first.
 
 ## Privacy
 

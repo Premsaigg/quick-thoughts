@@ -36,8 +36,9 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
   await n.addNote('P', '24 Dec 2026, 5:11 pm', 'Hi *there*', false, true); eq(sent().length, 1); eq(await n.notes('P'), [{ when: '24 Dec 2026, 5:11 pm', text: 'Hi *there*' }]);
   kids = []; sent(); await n.addNote('P', 'w', 't', false, false); eq(sent()[1][2].children[0].type, 'heading_2');
   // general notes: a heading for each day, the newest on top
+  const J = (id, name = '') => ({ id, kind: 'bulleted_list_item', name });
   kids = [head('d1', 'Thursday, 24 December 2026'), li('a', tx('9:12 am'), tx(' Call the plumber')), li('b', tx('Task', { annotations: { bold: true } }), tx(' · 8:05 am Order shoes → '), tx('Order running shoes', { href: 'https://app.notion.com/p/0123456789abcdef0123456789abcdef' })), head('d2', 'Tuesday, 22 December'), li('c', tx('written by hand, see '), tx('this', { href: 'https://example.com' }))];
-  eq(await n.jots('N', '2026-12-24'), [{ day: '2026-12-24', type: '', time: '9:12 am', text: 'Call the plumber', to: '' }, { day: '2026-12-24', type: 'Task', time: '8:05 am', text: 'Order shoes', to: '01234567-89ab-cdef-0123-456789abcdef' }, { day: '2026-12-22', type: '', time: '', text: 'written by hand, see this', to: '' }]);
+  eq(await n.jots('N', '2026-12-24'), [{ day: '2026-12-24', type: '', time: '9:12 am', text: 'Call the plumber', to: '', ...J('a') }, { day: '2026-12-24', type: 'Task', time: '8:05 am', text: 'Order shoes', to: '01234567-89ab-cdef-0123-456789abcdef', ...J('b', 'Order running shoes') }, { day: '2026-12-22', type: '', time: '', text: 'written by hand, see this', to: '', ...J('c') }]);
   sent(); await n.addJot('N', '2026-12-24', '9:12 am', 'Call the plumber', true); eq(sent().length, 1); await n.addJot('N', '2026-12-24', '9:30 am', 'Milk', false); { const b = sent()[1][2]; eq([b.position.after_block.id, b.children.length], ['d1', 1]); }
   await n.addJot('N', '2026-12-23', '9:30 pm', 'Late', false); { const b = sent()[1][2]; eq([b.position.after_block.id, b.children[0].heading_3.rich_text[0].text.content], ['b', 'Wednesday, 23 December 2026']); } await n.addJot('N', '2026-12-25', '9:30 pm', 'New', false); eq(sent()[1][2].position, { type: 'start' });
   // a brief: the first line is its day; links and mentions keep their page, bold names something without one
@@ -70,10 +71,13 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
   const disk = {}, today = iso(new Date()); let net = true, folder = '', key = '', pages = {}, made = 0, views = 0, calls = [];
   const page = (id, name, st, more = {}) => ({ id, last_edited_time: new Date().toISOString(), properties: { 'Task name': { type: 'title', title: [tx(name)] }, Status: { type: 'status', status: { name: st } }, ...more } });
   pages.t1 = page('t1', 'Call the bank', 'Not started', { 'Due date': { date: { start: today } } });
+  const sel = { type: 'select', select: { options: [] } }, lists = { H: src('H', 'Habits', { Name: { type: 'title', title: {} }, 'How often': sel, 'Ticks itself': sel, State: sel }), L: src('L', 'Habit log', { Name: { type: 'title', title: {} }, Day: { type: 'date', date: {} }, Habit: { type: 'relation', relation: { data_source_id: 'H' } }, From: sel }) };
   const answer = ({ method: m, path: p, body: b }) => {
     calls.push(m + ' ' + p); b = b && JSON.parse(b);
     if (p === 'search') return b.filter.value === 'data_source' ? { results: [TASKS, PROJECTS, EVENTS] } : { results: [{ id: 'notes', properties: { t: { type: 'title', title: [tx('Notes')] } } }].filter(() => b.query === 'notes') };
     if (p === 'data_sources/tasks/query') return { results: JSON.stringify(b).includes('does_not_equal') ? Object.values(pages).filter(x => x.properties['Task name'] && x.properties.Status.status.name !== 'Done') : [] };
+    if (p === 'databases') return { id: 'd', data_sources: [{ id: JSON.stringify(b).includes('Habit log') ? 'L' : 'H' }] };
+    if (m === 'GET' && lists[p.slice(13)]) return lists[p.slice(13)];
     if (p.endsWith('query')) return { results: [] };
     if (p.endsWith('templates')) return { templates: [] };
     if (m === 'POST' && p === 'pages') { const id = 'made' + ++made; pages[id] = { id, properties: Object.fromEntries(Object.entries(b.properties).map(([k, v]) => [k, v.title ? { title: v.title.map(t => tx(t.text.content)) } : v])) }; return { id }; }
@@ -128,6 +132,14 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
   // notifications come once a day, and not long after their time
   c.set('alerts', { brief: '07:00', nudge: '21:00' }); const t = (h, m) => { const x = new Date(); x.setHours(h, m, 0, 0); return x; };
   await c.ring(t(6, 59)); eq(disk.alerts, undefined); await c.ring(t(7, 5)); await c.ring(t(7, 6)); eq(disk.alerts.length, 1); await c.ring(t(22, 30)); eq(disk.alerts.length, 1);
+  // habits: on this Mac alone first, with one that a note ticks, then moved into the lists that the app makes
+  eq([c.view().kept, c.view().habits], ['', []]); c.pick('habits', 'here'); await c.line; await c.add({ kind: 'habit', text: 'Read', often: 'Every day', self: 'journal' }); await c.line; const h = () => c.view().habits[0]; eq([c.view().kept, h().name, h().today, c.s.queue.length, c.s.alerts.habits], ['here', 'Read', 't', 0, '20:30']);
+  await c.add({ kind: 'capture', type: 'journal', text: 'By itself' }); await c.line; eq([h().today, h().k], ['x', 1]); await c.tick(h().id, today, false); await c.line; eq([h().today, h().k], ['t', 0]);
+  // the evening reminder comes down here if this Mac is in use, and the file says so to the phone
+  let drops = 0, idle = 5; c.drop = () => drops++; { const was = c.native; c.native = (op, a) => op === 'idle' ? Promise.resolve(idle) : was(op, a); } const remind = () => disk[FILE].trim().split('\n').map(x => JSON.parse(x)).find(x => x.remind)?.remind;
+  await c.ring(t(20, 31)); await c.line; eq([drops, remind()], [1, { on: 'using', what: ['brief', 'habits'], rang: ['brief', 'habits'], day: today }]); await c.ring(t(20, 40)); eq(drops, 1); c.s.rung = {}; idle = 900; await c.ring(t(20, 31)); eq(drops, 1); c.s.rung = {}; c.setRemind('mac'); await c.ring(t(20, 31)); eq(drops, 2); c.setRemind('phone'); await c.line; eq(remind(), undefined);
+  await c.tick(h().id, today, true); c.s.rung = {}; c.setRemind('mac'); await c.ring(t(20, 31)); eq(drops, 2); // nothing left, no reminder
+  calls = []; await c.makeHabits(); await c.line; eq([c.view().kept, calls.filter(x => x === 'POST databases').length, c.s.queue.length], ['notion', 2, 0]); { const l = Object.values(pages).slice(-2).map(p => p.properties); eq([l[0].Name.title[0].plain_text, l[0]['How often'].select.name, l[1].Day.date.start, l[1].From.select.name], ['Read', 'Every day', today, 'Mac']); }
   // a broken file is put aside, never written over
   disk.state = '{"queue":[{'; c = await mk(); eq([disk.aside, c.s.queue.length], ['{"queue":[{', 0]);
   console.log('core ok');

@@ -21,6 +21,9 @@ final class Notion {
   Notion(Http h, JSONObject tasks, JSONObject projects, JSONObject events) { this(h, tasks, projects, events, 1200); }
   Notion(Http h, JSONObject tasks, JSONObject projects, JSONObject events, long pause) { http = h; this.tasks = tasks; this.projects = projects; this.events = events; this.pause = pause; }
 
+  private JSONObject habits = new JSONObject(), log = new JSONObject(); // as Schema.habits and Schema.log return them
+  Notion with(JSONObject habits, JSONObject log) { this.habits = habits; this.log = log; return this; }
+
   private JSONObject call(String method, String path, JSONObject body) throws IOException, Refused, JSONException {
     Http.Reply r = http.send(method, path, body == null ? null : body.toString());
     if (r.status >= 200 && r.status < 300) return new JSONObject(r.body);
@@ -239,10 +242,11 @@ final class Notion {
       return m.group(3) == null && d.isAfter(today) ? d.minusYears(1) : d;
     } catch (java.time.DateTimeException e) { return null; }
   }
-  /** The latest notes: {day, type, time, text, to}. type is empty until the note is sorted; to is the page of what it became. */
+  /** The latest notes: {id, day, type, time, text, to, name, ask}. type is empty until the note is sorted; to is the page of what it became, and name its name. ask: what the daily run could not decide. */
   JSONArray jots(String page, java.time.LocalDate today) throws IOException, Refused, JSONException {
     JSONArray out = new JSONArray();
     String day = "";
+    int asked = 0;
     for (JSONObject b : children(page, 300)) {
       java.time.LocalDate d = day(b, today);
       if (d != null) { day = d.toString(); continue; }
@@ -259,7 +263,8 @@ final class Notion {
       if (!to.isEmpty() && before.endsWith("→")) all = before.substring(0, before.length() - 1).trim(); else to = "";
       java.util.regex.Matcher m = JOT.matcher(all);
       boolean is = m.find();
-      out.put(o("day", day, "type", is && m.group(1) != null ? m.group(1).trim() : "", "time", is ? m.group(2) : "", "text", is ? m.group(3).trim() : all, "to", to));
+      out.put(o("day", day, "type", is && m.group(1) != null ? m.group(1).trim() : "", "time", is ? m.group(2) : "", "text", is ? m.group(3).trim() : all, "to", to, "id", b.optString("id"), "kind", b.optString("type"), "name", to.isEmpty() ? "" : rich.getJSONObject(end - 1).optString("plain_text").trim()));
+      if (is && "Unsure".equals(m.group(1)) && b.optBoolean("has_children") && asked++ < 5) { List<JSONObject> under = children(b.getString("id"), 1); if (!under.isEmpty()) out.getJSONObject(out.length() - 1).put("ask", words(under.get(0)).trim()); }
     }
     return out;
   }
@@ -280,6 +285,95 @@ final class Notion {
     }
     put(page, a(o("type", "heading_3", "heading_3", o("rich_text", text(day.format(DAY)))), line), above);
   }
+  /** Writes a general note's line again, sorted as type. to and name: what it became, or "" for one that stays a note. */
+  void sortJot(String block, String kind, String type, String time, String words, String to, String name) throws IOException, Refused, JSONException {
+    JSONArray rich = a(o("type", "text", "text", o("content", type), "annotations", o("bold", true)), o("type", "text", "text", o("content", " · ")));
+    if (!time.isEmpty()) rich.put(o("type", "text", "text", o("content", time), "annotations", o("color", "gray")));
+    text(rich, (time.isEmpty() ? "" : " ") + words + (to.isEmpty() ? "" : " → "), false);
+    if (!to.isEmpty()) rich.put(o("type", "text", "text", o("content", name.length() > 1900 ? name.substring(0, 1900) : name, "link", o("url", "https://www.notion.so/" + to.replace("-", "")))));
+    String is = kind.isEmpty() ? "bulleted_list_item" : kind;
+    call("PATCH", "blocks/" + block, o(is, o("rich_text", rich)));
+  }
+  void dropBlock(String block) throws IOException, Refused, JSONException { try { call("DELETE", "blocks/" + block, null); } catch (Refused e) { if (e.status != 404) throw e; } }
+  /** Deletes what stands under a line, such as the daily run's question. */
+  void dropUnder(String block) throws IOException, Refused, JSONException { for (JSONObject b : children(block, 20)) dropBlock(b.getString("id")); }
+  /** Takes a note away from a project's page, if a line there ends with exactly these words. */
+  void dropNote(String project, String words) throws IOException, Refused, JSONException {
+    Spot s = spot(project);
+    if (s != null) for (JSONObject b : s.under) if (words(b).trim().equals(words) || words(b).trim().matches("(?s)\\d{1,2} \\w{3} \\d{4}.{0,14}? " + Pattern.quote(words))) { dropBlock(b.getString("id")); return; }
+  }
+
+  // ---- Habits: a list of them, and a log with an entry for each day on which one was done ----
+
+  private static String said(JSONObject page, String property, String kind) throws JSONException { return kind.equals("rich_text") ? plain(value(page, property).optJSONArray(kind)).trim() : kind.isEmpty() ? "" : option(page, property, kind); }
+  private static Object say(String kind, String words) throws JSONException { return o(kind, kind.equals("rich_text") ? text(words) : words.isEmpty() ? JSONObject.NULL : o("name", words)); }
+
+  /** Every habit, the oldest first: {id, name, often, self, state, made}. */
+  JSONArray habits(java.time.ZoneId z) throws IOException, Refused, JSONException {
+    JSONArray out = new JSONArray();
+    for (JSONObject p : query(habits.getString("id"), null, a(o("timestamp", "created_time", "direction", "ascending")), 100)) {
+      String name = plain(value(p, habits.getString("title")).optJSONArray("title")).trim(), made = p.optString("created_time");
+      if (!name.isEmpty()) out.put(o("id", p.getString("id"), "name", name, "often", said(p, habits.optString("often"), habits.optString("oftenKind")), "self", Habits.self(said(p, habits.optString("self"), habits.optString("selfKind"))),
+          "state", Habits.state(said(p, habits.optString("state"), habits.optString("stateKind"))), "made", made.isEmpty() ? "" : java.time.Instant.parse(made).atZone(z).toLocalDate().toString()));
+    }
+    return out;
+  }
+  /** The days on which each habit was done since a day: {habit: [day]}. An entry without a link counts for the habit of its name. */
+  JSONObject ticked(JSONArray all, java.time.LocalDate since) throws IOException, Refused, JSONException {
+    JSONObject to = new JSONObject();
+    for (JSONObject p : query(log.getString("id"), o("property", log.getString("day"), "date", o("on_or_after", since.toString())), null, 1000)) {
+      JSONObject d = value(p, log.getString("day")).optJSONObject("date");
+      String id = owner(p, all);
+      if (d == null || id.isEmpty()) continue;
+      String day = d.getString("start").substring(0, 10);
+      if (!to.has(id)) to.put(id, new JSONArray());
+      if (!Schema.has(to.getJSONArray(id), day)) to.getJSONArray(id).put(day);
+    }
+    return to;
+  }
+  private String owner(JSONObject entry, JSONArray all) throws JSONException {
+    String id = links(entry, log.optString("habit")).optString(0), name = plain(value(entry, log.getString("title")).optJSONArray("title")).trim();
+    if (!id.isEmpty()) return id;
+    for (int i = 0; i < all.length(); i++) if (all.getJSONObject(i).optString("name").trim().equalsIgnoreCase(name)) return all.getJSONObject(i).getString("id");
+    return "";
+  }
+  private JSONObject habit(JSONObject h) throws JSONException {
+    JSONObject p = new JSONObject();
+    String self = h.optString("self");
+    if (!habits.optString("often").isEmpty()) p.put(habits.getString("often"), say(habits.getString("oftenKind"), h.optString("often")));
+    if (!habits.optString("self").isEmpty()) p.put(habits.getString("self"), say(habits.getString("selfKind"), self.isEmpty() ? "" : "With a " + self.substring(0, 1).toUpperCase(Locale.ROOT) + self.substring(1) + " note"));
+    if (!habits.optString("state").isEmpty()) p.put(habits.getString("state"), say(habits.getString("stateKind"), Habits.state(h.optString("state"), true)));
+    return p;
+  }
+  String newHabit(JSONObject h, String name, long at, boolean again) throws IOException, Refused, JSONException {
+    if (again) { String was = find(habits.getString("id"), habits.getString("title"), name, at); if (was != null) return was; }
+    return call("POST", "pages", o("parent", o("type", "data_source_id", "data_source_id", habits.getString("id")), "properties", habit(h).put(habits.getString("title"), o("title", text(name))))).getString("id");
+  }
+  void setHabit(String id, JSONObject h) throws IOException, Refused, JSONException { call("PATCH", "pages/" + id, o("properties", habit(h))); }
+  /** Moves a habit to Notion's trash. Its days stay in the log. */
+  void dropPage(String id) throws IOException, Refused, JSONException { try { call("PATCH", "pages/" + id, o("in_trash", true)); } catch (Refused e) { if (e.status != 404) throw e; } }
+  /** Makes the log say that a habit was done on a day, or was not. A repeat does no harm, and neither does a tick on another device. */
+  void tick(String id, String name, String day, boolean on, String from) throws IOException, Refused, JSONException {
+    JSONArray only = a(o("id", id, "name", name));
+    boolean there = false;
+    for (JSONObject p : query(log.getString("id"), o("property", log.getString("day"), "date", o("equals", day)), null, 200)) if (owner(p, only).equals(id)) { there = true; if (!on) dropPage(p.getString("id")); }
+    if (!on || there) return;
+    JSONObject p = o(log.getString("title"), o("title", text(name)), log.getString("day"), o("date", o("start", day)));
+    if (!log.optString("habit").isEmpty()) p.put(log.getString("habit"), o("relation", a(o("id", id))));
+    if (!log.optString("from").isEmpty()) p.put(log.getString("from"), say(log.getString("fromKind"), from));
+    call("POST", "pages", o("parent", o("type", "data_source_id", "data_source_id", log.getString("id")), "properties", p));
+  }
+  /** Makes the two lists on a page that the key can open. Answers both as Schema keeps them. */
+  JSONArray makeHabits(String page) throws IOException, Refused, JSONException {
+    JSONObject list = makeList(page, "Habits", o("Name", o("title", new JSONObject()), "How often", options("Every day", "blue", "Weekdays", "green", "3 a week", "yellow"), "Ticks itself", options("With a Journal note", "purple"), "State", options("Active", "green", "Second nature", "blue", "Paused", "gray")));
+    return a(list, makeList(page, "Habit log", o("Name", o("title", new JSONObject()), "Day", o("date", new JSONObject()), "Habit", o("relation", o("data_source_id", list.getString("id"), "type", "single_property", "single_property", new JSONObject())), "From", options("Phone", "blue", "Mac", "gray", "By itself", "purple"))));
+  }
+  private JSONObject makeList(String page, String name, JSONObject props) throws IOException, Refused, JSONException {
+    JSONObject d = call("POST", "databases", o("parent", o("type", "page_id", "page_id", page), "title", text(name), "is_inline", true, "initial_data_source", o("properties", props)));
+    return Schema.base(call("GET", "data_sources/" + d.getJSONArray("data_sources").getJSONObject(0).getString("id"), null));
+  }
+  private static JSONObject options(String... v) throws JSONException { JSONArray l = new JSONArray(); for (int i = 0; i < v.length; i += 2) l.put(o("name", v[i], "color", v[i + 1])); return o("select", o("options", l)); }
+
   /** Puts blocks after another one, or at the top. */
   private void put(String page, JSONArray blocks, String after) throws IOException, Refused, JSONException {
     call("PATCH", "blocks/" + page + "/children", o("children", blocks, "position", after.isEmpty() ? o("type", "start") : o("type", "after_block", "after_block", o("id", after))));
