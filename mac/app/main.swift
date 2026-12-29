@@ -506,8 +506,13 @@ final class Days {
                 e.status != .canceled && (e.calendar.type != .birthday || Calendar.current.isDate(e.startDate, inSameDayAs: today))
             }
             reply(["allowed": true, "calendars": cals.map { ["id": $0.calendarIdentifier, "name": $0.title, "account": $0.source?.title ?? ""] },
-                "events": l.map { e in ["event": e.calendarItemIdentifier, "name": e.title ?? "", "begin": e.startDate.timeIntervalSince1970 * 1000, "end": e.endDate.timeIntervalSince1970 * 1000, "allDay": e.isAllDay, "calendar": e.calendar.calendarIdentifier, "join": Days.join([e.url?.absoluteString, e.location, e.notes])] as [String: Any] }], nil)
+                "events": l.map { e in ["event": e.calendarItemIdentifier, "name": e.title ?? "", "begin": e.startDate.timeIntervalSince1970 * 1000, "end": e.endDate.timeIntervalSince1970 * 1000, "allDay": e.isAllDay, "calendar": e.calendar.calendarIdentifier, "join": Days.join([e.url?.absoluteString, e.location, e.notes]), "pages": Days.pages(e.notes)] as [String: Any] }], nil)
         }
+    }
+    /// The Notion pages that a description links to: an event that names a task there is time set aside for it. Nothing else of the description is read.
+    static func pages(_ notes: String?) -> [String] {
+        guard let n = notes, let r = try? NSRegularExpression(pattern: #"https://(?:[a-z0-9-]+\.)*notion\.(?:so|com|site)/[^\s<>"')\]]*?([0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12})"#, options: .caseInsensitive) else { return [] }
+        return r.matches(in: n, range: NSRange(n.startIndex..., in: n)).compactMap { Range($0.range(at: 1), in: n).map { n[$0].replacingOccurrences(of: "-", with: "").lowercased() } }
     }
     /// The link of a video call, from where calendars put it.
     static func join(_ places: [String?]) -> String {

@@ -207,14 +207,14 @@ class Notion {
     }
   }
 
-  /** Every open task: {id, name, due, status, doing, priority, projects, parent, minutes, edited}. due keeps the time if it has one. */
+  /** Every open task: {id, name, due, end, status, doing, priority, projects, parent, minutes, edited}. due keeps the time if it has one, and end is when its time is over, if it says so. */
   async tasks() {
     const u = this.tasks_, open = u.kind === 'checkbox' ? [{ property: u.status, checkbox: { equals: false } }] : u.closed.map(c => ({ property: u.status, [u.kind]: { does_not_equal: c } }));
     return (await this.query(u.id, open.length ? { and: open } : null, u.due ? [{ property: u.due, direction: 'ascending' }] : null, 500)).map(p => this.task(p));
   }
   task(page) {
     const u = this.tasks_, st = state(page, u);
-    return { id: page.id, name: titled(page, u) || 'Untitled', due: value(page, u.due).date?.start || '', status: st, doing: u.doing.includes(st), priority: value(page, u.priority)[u.priorityKind]?.name || '',
+    return { id: page.id, name: titled(page, u) || 'Untitled', due: value(page, u.due).date?.start || '', end: timeOf(value(page, u.due).date?.end) ? value(page, u.due).date.end : '', status: st, doing: u.doing.includes(st), priority: value(page, u.priority)[u.priorityKind]?.name || '',
       projects: links(page, u.project), parent: links(page, u.parent)[0] || '', minutes: value(page, u.minutes).number || 0, edited: page.last_edited_time || '' };
   }
   /** Every project: {id, name, status, stage, old, order, edited}. */
@@ -291,11 +291,11 @@ class Notion {
       // The link at the end is what the note became. Its name is not part of the note.
       let end = rich.length;
       while (end > 0 && !(rich[end - 1].plain_text || '').trim()) end--;
-      let id = end > 1 ? to(rich[end - 1]) : '', all = plain(rich.slice(0, end)).trim();
+      let id = end > 1 ? to(rich[end - 1]) : '', away = false, all = plain(rich.slice(0, end)).trim();
       const before = all.slice(0, Math.max(0, all.length - (rich[end - 1].plain_text || '').trim().length)).trim();
-      if (id && before.endsWith('→')) all = before.slice(0, -1).trim(); else id = '';
+      if (id && before.endsWith('→')) { all = before.slice(0, -1).trim(); } else if (end > 1 && before.endsWith('→') && rich[end - 1].href) { all = before.slice(0, -1).trim(); away = true; id = ''; } else id = '';
       const m = all.match(/^(?:([^·]{1,40}) · )?(\d{1,2}:\d\d [ap]m)(?: ·)? ([\s\S]*)$/);
-      out.push({ day, type: m?.[1]?.trim() || '', time: m ? m[2] : '', text: m ? m[3].trim() : all, to: id, id: b.id || '', kind: b.type || '', name: id ? rich[end - 1].plain_text.trim() : '' });
+      out.push({ day, type: m?.[1]?.trim() || '', time: m ? m[2] : '', text: m ? m[3].trim() : all, to: id, id: b.id || '', kind: b.type || '', name: id || away ? rich[end - 1].plain_text.trim() : '' });
       if (m?.[1] === 'Unsure' && b.has_children && asked++ < 5) { const under = await this.children(b.id, 1); if (under.length) out[out.length - 1].ask = wordsOf(under[0]).trim(); }
     }
     return out;
@@ -387,7 +387,7 @@ class Notion {
   setStatus(id, to) { return this.set(id, this.tasks_.status, status(this.tasks_, to)); }
   setStage(id, to) { return this.set(id, this.projects_.status, status(this.projects_, to)); }
   setEvent(id, to) { return this.set(id, this.events_.status, status(this.events_, to)); }
-  setDue(id, day) { return this.set(id, this.tasks_.due, { date: day ? { start: day } : null }); }
+  setDue(id, day, end) { return this.set(id, this.tasks_.due, { date: day ? { start: day, ...(end ? { end } : {}) } : null }); }
 
   /** The minutes that a task has so far. */
   async minutes(id) { return value(await this.call('GET', 'pages/' + id), this.tasks_.minutes).number || 0; }
@@ -502,6 +502,17 @@ const Day = {
     const by = (a, b) => Schema.rank(a.priority) - Schema.rank(b.priority), open = all.filter(t => !t.doneOn);
     return [...open.filter(t => dayOf(t.due) === today).sort(by), ...open.filter(t => !dayOf(t.due) && t.doing).sort(by), ...all.filter(t => t.doneOn === today)];
   },
+  /**
+   * The times set aside for tasks on one day, in order: {id, t, e, name, at, end, done, missed}. One is a task with a time of its own, or an event
+   * in the calendar whose description links to a task (e). Without an end, a task counts as missed half an hour after its time.
+   */
+  sittings(tasks, events, day, now = Date.now()) {
+    const l = [];
+    for (const t of tasks) if (dayOf(t.due) === day && timeOf(t.due) && (!t.doneOn || t.doneOn === day)) { const at = +timeOf(t.due), end = +timeOf(t.end || '') || 0; l.push({ id: t.id, t, name: t.name, at, end: end > at ? end : 0, done: !!t.doneOn }); }
+    for (const e of events) { const t = e.day === day && e.task && tasks.find(t => t.id === e.task); if (t) l.push({ id: e.id, t, e, name: e.name, at: e.at, end: e.end, done: e.done || !!t.doneOn }); }
+    for (const x of l) x.missed = !x.done && now >= (x.end || x.at + 18e5);
+    return l.sort((a, b) => a.at - b.at);
+  },
   late: (t, today) => !t.doneOn && !!dayOf(t.due) && dayOf(t.due) < today,
 
   /**
@@ -529,6 +540,7 @@ const Day = {
       if (!r || seen.has(r.id)) continue; // one that repeats stands there for its next day only
       seen.add(r.id);
       if (e.join) r.join = e.join;
+      if (e.pages?.length && !e.allDay && r.time !== Day.WHOLE) { r.pages = e.pages; r.end = e.end; }
       const twin = by.get(same(r));
       if (!twin) { by.set(same(r), r); continue; }
       // Notion's one stays, and takes over what it has not.

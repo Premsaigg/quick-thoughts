@@ -98,6 +98,8 @@ class Core {
     const t = this.s.tasks.find(t => t.id === id), u = this.use('tasks');
     if (!t || done === !!t.doneOn) return;
     this.add({ kind: 'status', task: id, status: done ? u.done || 'Done' : t.status || u.first || 'Not started', done });
+    // Its times in the calendar go with it.
+    for (const e of this.events()) if (e.task === id && (done ? !e.done : this.s.ticks[e.id + '/' + e.day]?.by === id)) this.attend(e.id, e.day, done, id);
   }
   /** Focus time on a task: its minutes go to the task, and one line to its project's notes, or to the task's own page if it has none. */
   session({ task, name, project, from, to, minutes, text = '' }) {
@@ -108,9 +110,9 @@ class Core {
   /** Moves a project to one of the stages, if its database has a status for it. */
   stage(id, stage) { const to = this.use('projects').stages?.[stage]; if (to) this.add({ kind: 'stage', task: id, status: to }); }
   /** Ticks an event for one of its days. The last day of one in Notion also sets its status there; the Mac's calendar is never changed. */
-  attend(id, day, done) {
+  attend(id, day, done, by) {
     const { ticks, marks } = this.s, k = id + '/' + day, was = ticks[k], e = this.s.events.find(e => e.id === id), u = this.use('events'), r = this.events().find(r => r.id === id && r.day === day), last = r?.last;
-    if (done) ticks[k] = { was: !e || e.state === 'done' ? '' : e.status }; else delete ticks[k];
+    if (done) ticks[k] = { was: !e || e.state === 'done' ? '' : e.status, ...(by ? { by } : {}) }; else delete ticks[k];
     const old = plus(this.today(), -60);
     if (r) marks[markOf(r)] = [done ? 1 : 0, Date.now()];
     for (const l of [ticks, marks]) for (const k of Object.keys(l)) if (k.replace(/.*\//, '') < old) delete l[k];
@@ -188,7 +190,7 @@ class Core {
   overlay(i) {
     const s = this.s, t = s.tasks.find(t => t.id === i.task);
     if (i.kind === 'status' && t) t.doneOn = i.done ? this.today() : '';
-    if (i.kind === 'due' && t) t.due = i.day;
+    if (i.kind === 'due' && t) { t.due = i.day; t.end = i.end || ''; }
     if (i.kind === 'session' && t && !t.sessions?.includes(i.id)) { t.minutes = (t.minutes || 0) + i.minutes; (t.sessions ||= []).push(i.id); }
     if (i.kind === 'task' && !s.tasks.some(t => t.id === 'new-' + i.id)) s.tasks.push({ id: 'new-' + i.id, name: i.text, due: i.day || '', status: '', priority: '', parent: i.parent || '', projects: i.project ? [i.project] : [] });
     if (i.kind === 'stage') { const p = s.projects.find(p => p.id === i.task); if (p) Notion.project(this.use('projects'), p, i.status); }
@@ -233,7 +235,7 @@ class Core {
     if (i.kind === 'status') await n.setStatus(i.task, i.status);
     if (i.kind === 'stage') await n.setStage(i.task, i.status);
     if (i.kind === 'event') await n.setEvent(i.task, i.status);
-    if (i.kind === 'due') await n.setDue(i.task, i.day);
+    if (i.kind === 'due') await n.setDue(i.task, i.day, i.end);
     if (i.kind === 'task') {
       const id = await n.newTask(i.text, i.day || '', i.project || '', i.parent || '', i.at, again), was = 'new-' + i.id;
       for (const t of s.tasks) { if (t.id === was) t.id = id; if (t.parent === was) t.parent = id; }
@@ -436,6 +438,7 @@ class Core {
     const l = Day.events(this.s.events, this.mac.events.filter(e => !this.s.away.includes(e.calendar)), this.s.ticks, this.today()), status = !!this.use('events').status;
     // The latest tick counts, whichever device it was made on. For the last day of an event in Notion, its status there does.
     for (const e of l) { const k = markOf(e), a = this.s.marks[k], b = this.marks[k], m = !a || b?.[1] > a[1] ? b : a; if (m && !(status && e.last && !e.id.startsWith('cal-'))) e.done = !!m[0]; }
+    for (const e of l) if (e.pages) e.task = e.pages.map(p => this.s.tasks.find(t => t.id.replace(/-/g, '') === p)?.id).find(Boolean) || '';
     return l;
   }
   projects() { const linked = !!this.use('tasks').project, now = new Date(); return this.s.projects.map(p => ({ ...p, look: Day.look(p, this.s.tasks, linked, this.s.finished, now) })); }

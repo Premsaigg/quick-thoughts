@@ -181,6 +181,7 @@ func test(_ p: Page) {
         await until("no other file can be written") { await ask("capture", ["dir": folder, "name": "Other.txt", "text": ""]) as? String == "name" }
         await until("no other address can be asked") { (await ask("http", ["method": "GET", "path": "../x"]) as? String)?.hasPrefix("error") == true }
         await until("the calendar answers") { (await ask("calendar", ["from": Date().timeIntervalSince1970 * 1000, "days": 7]) as? [String: Any])?["allowed"] is Bool }
+        await until("the task of a session is found") { let a = "00112233445566778899aabbccddeeff"; return Days.pages("1. Look https://claude.ai/x/\(a)\nTask: https://app.notion.com/p/\(a)\n<a href=\"https://www.notion.so/me/Sand-the-boards-\(a)?pvs=4\">x</a>") == [a, a] && Days.pages(nil).isEmpty }
         await until("the links of calls are found") { Days.join([nil, "Room 4", "Join: https://meet.google.com/abc-defg-hij\nBye"]) == "https://meet.google.com/abc-defg-hij" && Days.join(["https://example.com"]) == "" }
         await until("everything is stored") { (try? p.store.load())?.contains("A line from the Mac") == true }
         await until("a broken file is put aside") { let s = Store(URL(fileURLWithPath: env["QT_HOME"]! + "/other")); _ = s.save("{"); s.aside(); return (try? s.load()) == "" }
