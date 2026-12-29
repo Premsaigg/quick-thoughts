@@ -59,8 +59,8 @@ public class T {
     kids="";log.clear();n.addNote("P","w","t",false,false);eq(log.get(1).contains("heading_2"),true);
     log.clear();eq(n.newTask("N","2026-12-25","p1","",1766580000000L,false),"new");eq(log.size(),1);
     found=true;log.clear();eq(n.newTask("N","","","",1766580000000L,true),"old");eq(log.size(),1);
-    log.clear();n.setDue("t","");eq(log.get(0).contains("\"date\":null"),true);
-    try{n.setDue("bad","");throw new AssertionError();}catch(Notion.Refused e){eq(e.later,false);}
+    log.clear();n.setDue("t","","");eq(log.get(0).contains("\"date\":null"),true);
+    try{n.setDue("bad","","");throw new AssertionError();}catch(Notion.Refused e){eq(e.later,false);}
     // Today: local days, then what comes first in the widget
     ZoneId z=ZoneId.of("Asia/Kolkata");LocalDate d=LocalDate.parse("2026-12-24");eq(Day.of("2026-12-23T20:00:00.000+00:00",z),d);
     JSONArray a=new JSONArray("[{'id':'1','due':'2026-12-24','priority':'Low'},{'id':'2','due':'2026-12-24','priority':'High'},{'id':'3','due':'','doing':true},{'id':'4','due':'2026-12-20'},{'id':'5','due':'2026-12-24','doneOn':'2026-12-24'},{'id':'6','due':'2026-12-20','doneOn':'2026-12-24'},{'id':'7','due':''}]");
@@ -74,7 +74,16 @@ public class T {
     a.put(new JSONObject("{'id':'8','name':'Bank','due':'2026-12-24T18:30:00.000+05:30','projects':['p']}")).put(new JSONObject("{'id':'9','due':'2026-12-24','parent':'2'}"));
     eq(order(Day.day(a,ev,pj,List.of(),day0+11*hr,z)),"8* n1 n2 2 9 1 3 4 5 6 n4 cal-8");JSONObject f=Day.day(a,ev,pj,List.of(),day0+11*hr,z).get(0);eq(f.getString("about"),"Due at 6:30 pm, for Trip");eq(f.getString("side"),"6:30 pm");
     eq(order(Day.day(a,ev,pj,List.of("8","2"),day0+11*hr,z)).split(" ")[0],"1*");eq(order(Day.day(a,ev,pj,List.of(),day0+13*hr-10*60000L,z)).split(" ")[0],"n2*");eq(order(Day.day(a,ev,pj,List.of(),day0+13*hr+11*60000L,z)).split(" ")[0],"8*");
-    eq(order(Day.day(new JSONArray(),ev,pj,List.of(),day0+20*hr,z)),"n1 n2 n4 cal-8");eq(Day.turn(ev,day0+11*hr),day0+13*hr-15*60000L);eq(Day.turn(ev,day0+13*hr),day0+13*hr+10*60000L);
+    eq(order(Day.day(new JSONArray(),ev,pj,List.of(),day0+20*hr,z)),"n1 n2 n4 cal-8");eq(Day.turn(ev,new JSONArray(),z,day0+11*hr),day0+13*hr-15*60000L);eq(Day.turn(ev,new JSONArray(),z,day0+13*hr),day0+13*hr+10*60000L);
+    log.clear();n.setDue("t","2026-12-24T10:00:00+05:30","2026-12-24T11:00:00+05:30");eq(log.get(0).contains("\"end\":\"2026-12-24T11:00:00+05:30\""),true);
+    // an event that links to a task is one of its times: it stands there in place of the task, is missed once it is over, and leaves the task open
+    String pg="00112233445566778899aabbccddeeff";eq(Day.pages("1. Look https://claude.ai/x/"+pg+"\nTask: https://app.notion.com/p/"+pg+" <a href=\"https://www.notion.so/me/Sand-"+pg+"?pvs=4\">x</a>").toString(),"[\""+pg+"\",\""+pg+"\"]");eq(Day.pages(null).length(),0);
+    JSONArray st=new JSONArray("[{'id':'00112233-4455-6677-8899-aabbccddeeff','name':'Beds','due':'2026-12-24','projects':['p']},{'id':'w','name':'Wood','due':'2026-12-24T17:00:00+05:30','end':'2026-12-24T18:00:00+05:30'},{'id':'x','name':'Other','due':'2026-12-24'}]"),
+      sp=new JSONArray().put(new JSONObject().put("event","1").put("name","Beds 1").put("begin",day0+9*hr).put("end",day0+10*hr).put("pages",Day.pages("https://notion.so/"+pg))).put(new JSONObject().put("event","2").put("name","Dinner").put("begin",day0+20*hr).put("end",day0+21*hr).put("pages",new JSONArray()));
+    List<JSONObject> se=Day.events(new JSONArray(),sp,new JSONObject(),d,z);Day.tie(se,st);eq(se.get(0).getString("task"),st.getJSONObject(0).getString("id"));eq(se.get(1).has("task"),false);
+    List<JSONObject> sd=Day.day(st,se,pj,List.of("x"),day0+11*hr,z);eq(order(sd),"cal-1* w cal-2 x");eq(sd.get(0).getString("head")+"|"+sd.get(0).getString("about"),"Missed at 9:00 am|For Trip");
+    sd=Day.day(st,se,pj,List.of("x"),day0+9*hr+30*60000L,z);eq(sd.get(0).getString("head")+"|"+sd.get(0).getString("about"),"Now|9:00 am to 10:00 am, for Trip");eq(order(Day.day(st,se,pj,List.of("x"),day0+16*hr+50*60000L,z)).split(" ")[0],"w*");
+    eq(Day.turn(se,st,z,day0+9*hr+30*60000L),day0+10*hr);eq(Day.turn(se,st,z,day0+17*hr),day0+18*hr);se.get(0).put("done",true);eq(order(Day.day(st,se,pj,List.of(),day0+11*hr,z)),"00112233-4455-6677-8899-aabbccddeeff* w cal-2 x cal-1");
     eq(Day.closing(en,d.plusDays(1),d.plusDays(1),z).size(),1);eq(Day.closing(en,d,d,z).size(),0);
     // projects that need a look
     Instant at=Instant.parse("2026-12-24T10:00:00Z");JSONObject pr=new JSONObject("{'id':'p','stage':'active','edited':'2026-11-10T10:00:00.000Z'}");JSONArray pt=new JSONArray("[{'id':'1','projects':['p'],'edited':'2026-11-15T10:00:00.000Z'}]");

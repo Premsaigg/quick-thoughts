@@ -144,6 +144,11 @@ final class Core {
         to = done ? use("tasks").optString("done", "Done") : was.isEmpty() ? use("tasks").optString("first", "Not started") : was;
       }
       add(new JSONObject().put("kind", "status").put("task", task).put("status", to).put("done", done));
+      // Its times in the calendar go with it.
+      for (JSONObject e : events()) if (e.optString("task").equals(task)) {
+        JSONObject k; synchronized (this) { k = s.getJSONObject("ticks").optJSONObject(e.optString("id") + "/" + e.optString("day")); }
+        if (done ? !e.optBoolean("done") : k != null && k.optString("by").equals(task)) attend(e.optString("id"), e.optString("day"), done, task);
+      }
     } catch (JSONException e) { throw new IllegalStateException(e); }
   }
   /** Moves a project to one of the stages, if its database has a status for it. */
@@ -152,14 +157,16 @@ final class Core {
     if (!to.isEmpty()) try { add(new JSONObject().put("kind", "stage").put("task", project).put("status", to)); } catch (JSONException e) { throw new IllegalStateException(e); }
   }
   /** Ticks an event for one of its days. The last day of one in Notion also sets its status there; the phone's calendar is never changed. */
-  void attend(String id, String day, boolean done) {
+  void attend(String id, String day, boolean done) { attend(id, day, done, ""); }
+  /** by: the task that ticked it, if the person ticked that. */
+  private void attend(String id, String day, boolean done, String by) {
     try {
       String to = "";
       synchronized (this) {
         JSONObject ticks = s.getJSONObject("ticks"), marks = s.getJSONObject("marks"), was = ticks.optJSONObject(id + "/" + day), e = by(list("events"), id), db = use("events");
         boolean last = false;
         for (JSONObject r : events()) if (r.optString("id").equals(id) && r.optString("day").equals(day)) { last = r.optBoolean("last"); marks.put(mark(r), new JSONArray().put(done ? 1 : 0).put(System.currentTimeMillis())); }
-        if (done) ticks.put(id + "/" + day, new JSONObject().put("was", e == null || e.optString("state").equals("done") ? "" : e.optString("status"))); else ticks.remove(id + "/" + day);
+        if (done) ticks.put(id + "/" + day, new JSONObject().put("was", e == null || e.optString("state").equals("done") ? "" : e.optString("status")).put("by", by)); else ticks.remove(id + "/" + day);
         s.put("rewrite", true); // the Mac reads the ticks in the captures file
         for (JSONObject l : new JSONObject[]{ticks, marks}) for (Iterator<String> k = l.keys(); k.hasNext(); ) if (k.next().replaceAll(".*/", "").compareTo(LocalDate.now().minusDays(60).toString()) < 0) k.remove();
         if (e != null && last && !db.optString("status").isEmpty()) {
@@ -244,7 +251,7 @@ final class Core {
     JSONObject t = by(tasks, i.optString("task"));
     switch (i.getString("kind")) {
       case "status" -> { if (t != null) t.put("doneOn", i.optBoolean("done", i.getString("status").equals("Done")) ? LocalDate.now().toString() : ""); }
-      case "due" -> { if (t != null) t.put("due", i.getString("day")); }
+      case "due" -> { if (t != null) t.put("due", i.getString("day")).put("end", i.optString("end")); }
       case "task" -> { if (by(tasks, "new-" + i.getString("id")) == null) tasks.put(new JSONObject().put("id", "new-" + i.getString("id")).put("name", i.getString("text")).put("due", i.optString("day")).put("status", "").put("priority", "").put("parent", i.optString("parent"))
           .put("projects", i.optString("project").isEmpty() ? new JSONArray() : new JSONArray().put(i.getString("project")))); }
       case "stage" -> { JSONObject p = by(list("projects"), i.getString("task")); if (p != null) Notion.project(use("projects"), p, i.getString("status")); }
@@ -319,7 +326,7 @@ final class Core {
       case "status" -> n.setStatus(i.getString("task"), i.getString("status"));
       case "stage" -> n.setStage(i.getString("task"), i.getString("status"));
       case "event" -> n.setEvent(i.getString("task"), i.getString("status"));
-      case "due" -> n.setDue(i.getString("task"), i.getString("day"));
+      case "due" -> n.setDue(i.getString("task"), i.getString("day"), i.optString("end"));
       case "task" -> {
         String id = n.newTask(i.getString("text"), i.optString("day"), i.optString("project"), i.optString("parent"), at, again), was = "new-" + i.getString("id");
         synchronized (this) {
@@ -727,11 +734,11 @@ final class Core {
     Uri.Builder u = CalendarContract.Instances.CONTENT_URI.buildUpon();
     ContentUris.appendId(u, begin); ContentUris.appendId(u, end);
     String where = "visible=1 AND eventStatus IS NOT 2 AND selfAttendeeStatus IS NOT 2";
-    try (Cursor c = ctx.getContentResolver().query(u.build(), new String[]{"event_id", "title", "begin", "end", "allDay", "calendar_id"}, where, null, "begin ASC")) {
+    try (Cursor c = ctx.getContentResolver().query(u.build(), new String[]{"event_id", "title", "begin", "end", "allDay", "calendar_id", "description"}, where, null, "begin ASC")) {
       while (c != null && c.moveToNext()) {
         if (Schema.has(list("away"), c.getString(5))) continue;
         String t = c.getString(1);
-        to.put(new JSONObject().put("event", c.getString(0)).put("name", t == null || t.isEmpty() ? "Busy" : t).put("begin", c.getLong(2)).put("end", c.getLong(3)).put("allDay", c.getInt(4) == 1));
+        to.put(new JSONObject().put("event", c.getString(0)).put("name", t == null || t.isEmpty() ? "Busy" : t).put("begin", c.getLong(2)).put("end", c.getLong(3)).put("allDay", c.getInt(4) == 1).put("pages", Day.pages(c.getString(6))));
       }
     } catch (Exception e) { Log.w("QuickThoughts", e); }
     return to;
@@ -739,6 +746,7 @@ final class Core {
   /** What stands under Events. */
   synchronized List<JSONObject> events() {
     List<JSONObject> l = Day.events(list("events"), phone(), s.optJSONObject("ticks"), LocalDate.now(), ZoneId.systemDefault());
+    Day.tie(l, list("tasks"));
     boolean status = !use("events").optString("status").isEmpty();
     // The latest tick counts, whichever device it was made on. For the last day of an event in Notion, its status there does.
     for (JSONObject e : l) {
@@ -757,7 +765,7 @@ final class Core {
     if (put != null && put.optString("day").equals(LocalDate.now().toString())) for (int i = 0; i < put.optJSONArray("ids").length(); i++) later.add(put.optJSONArray("ids").optString(i));
     return Day.day(use("tasks").has("id") ? list("tasks") : new JSONArray(), events(), list("projects"), later, System.currentTimeMillis(), ZoneId.systemDefault());
   }
-  synchronized long turn() { return Day.turn(events(), System.currentTimeMillis()); }
+  synchronized long turn() { return Day.turn(events(), list("tasks"), ZoneId.systemDefault(), System.currentTimeMillis()); }
   /** What the person put behind the others with "Not now", for today. */
   void later(JSONArray ids) {
     synchronized (this) { try { s.put("later", new JSONObject().put("day", LocalDate.now().toString()).put("ids", ids)); } catch (JSONException e) { throw new IllegalStateException(e); } keep(); }

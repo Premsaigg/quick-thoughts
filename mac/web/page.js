@@ -261,7 +261,7 @@ const nameOf = t => S.projects.find(p => (t.projects || []).includes(p.id))?.nam
 const isLate = t => Day.late(t, today()), put = () => core.s.put?.day === today() ? core.s.put.ids : [];
 const sits = () => Day.sittings(S.tasks, S.events, today()), timed_ = t => dayOf(t.due) === today() && !!timeOf(t.due);
 /** A task whose own times are still to come in the calendar stands there, and not a second time among the others. */
-const aside = t => !isLate(t) && S.events.some(e => e.task === t.id && !e.done), plain_ = () => S.events.filter(e => !(e.task && e.day === today()));
+const aside = t => !isLate(t) && S.events.some(e => e.task === t.id && !e.done && (e.day === today() || dayOf(t.due) !== today())), plain_ = () => S.events.filter(e => !(e.task && e.day === today()));
 const span_ = x => clock(new Date(x.at)) + (x.end ? ' to ' + clock(new Date(x.end)) : ''), miss = l => l.filter(x => x.missed).length;
 /** The one thing now: a call or a time set aside that is about to start, then a task with a time, one that is due, one that was missed today, one in progress, one that is overdue, and what comes later. "Not now" puts one behind the others for the day. The same order as on the phone. */
 function first() {

@@ -374,12 +374,15 @@ function tickRow(name,on,tick,open,side,cls=''){
   b.setAttribute('role','checkbox');b.setAttribute('aria-checked',on);b.setAttribute('aria-label',name);b.innerHTML='<i>'+icon('<path d="M4 12l6 6L20 6"/>',14,3)+'</i>';
   r.append(b,n);if(side)r.append(el('small','',side));return r;
 }
-const event=(e,time=e.day===iso(new Date())?e.time:say(e.day))=>{const r=tickRow(e.name,e.done,()=>post('attend',{event:e.id,day:e.day,done:!e.done}),()=>post('see',{id:e.id}),time);r.dataset.id=e.id;return r};
+// An event in the calendar that links to a task is time set aside for it: ticked by itself, and it opens the task.
+const ofE=e=>e.task?S.tasks.find(t=>t.id===e.task):null, gone=(at,end)=>Date.now()>=(end>at?end:at+18e5), endOf=t=>t.end?+new Date(t.end):0;
+const aside=t=>!late(t)&&S.events.some(e=>e.task===t.id&&!e.done&&(e.day===iso(new Date())||dayOf(t)!==iso(new Date())));
+const event=(e,time=e.day===iso(new Date())?e.time:say(e.day))=>{const t=ofE(e), done=e.done||!!t&&isDone(t), miss=t&&!done&&e.at&&e.day===iso(new Date())&&timed(e)&&gone(e.at,e.end), r=tickRow(e.name,done,()=>post('attend',{event:e.id,day:e.day,done:!e.done}),t?()=>openTask(t.id):()=>post('see',{id:e.id}),miss?'Missed '+time:time);if(miss)r.lastChild.className='hot';r.dataset.id=e.id;return r};
 // Outside its project, a task also says which one it is part of. Under a heading with its day, the day is left out.
 function task(t,under=false,of='',dated=true){
   const r=tickRow(t.name,isDone(t),()=>post('finish',{task:t.id,done:!isDone(t)}),()=>openTask(t.id));
   if(under)r.classList.add('under');r.dataset.id=t.id;const today=dayOf(t)===iso(new Date()), at=today?timeOf(t):dated&&dayOf(t)?say(dayOf(t)):timeOf(t);
-  if(at)r.append(el('small',late(t)?'hot':'',at));else if(of)r.append(el('small','of',of));
+  const miss=today&&at&&!isDone(t)&&gone(+new Date(t.due),endOf(t));if(at)r.append(el('small',late(t)||miss?'hot':'',miss?'Missed '+at:at));else if(of)r.append(el('small','of',of));
   return r;
 }
 // Sub-tasks stand under their task if it is in the same list.
@@ -545,17 +548,20 @@ function drawChange(){
 }
 
 // ---- A task, opened ----
+// Another day keeps the time of a task, and how long it is planned to take.
+const stamp=d=>{const z=-d.getTimezoneOffset(), p=n=>String(Math.floor(n)).padStart(2,'0');return iso(d)+'T'+p(d.getHours())+':'+p(d.getMinutes())+':00'+(z<0?'-':'+')+p(Math.abs(z)/60)+':'+p(Math.abs(z)%60)};
+function moved(t,day){const at=timeOf(t)?new Date(t.due):null, end=endOf(t);if(!at||day.length!==10)return{day};const to=new Date(day+'T'+String(at.getHours()).padStart(2,'0')+':'+String(at.getMinutes()).padStart(2,'0')+':00');return{day:stamp(to),...(end>+at?{end:stamp(new Date(+to+(end-at)))}:{})}}
 function openTask(id){more.task=id;more.sub=false;drawTask()}
 function drawTask(){
   const t=S.tasks.find(t=>t.id===more.task);if(!t){if(more.task)shut();return}
   const typed=$('sub')?.value, on=document.activeElement?.id==='sub', p=S.projects.find(p=>t.projects.includes(p.id)), d=dayOf(t), l=S.tasks.filter(c=>c.parent===t.id), at=timeOf(t);
-  const about=[p?.name,d?(late(t)?'overdue since ':'due ')+say(d).replace(/^T/,'t').replace(/^(tue|thu)/,m=>m[0].toUpperCase()+m.slice(1))+(at?' at '+at:''):t.doing?'in progress':''].filter(Boolean).join(', '), set=v=>{post('add',{item:{kind:'due',task:t.id,day:v}});shut()};
+  const about=[p?.name,d?(late(t)?'overdue since ':'due ')+say(d).replace(/^T/,'t').replace(/^(tue|thu)/,m=>m[0].toUpperCase()+m.slice(1))+(at?' at '+at:''):t.doing?'in progress':''].filter(Boolean).join(', '), set=v=>{post('add',{item:{kind:'due',task:t.id,...moved(t,v)}});shut()}, sat=S.events.find(e=>e.task===t.id&&!e.done);
   const c=el('div','chips');days(c,t.due||'',set);c.style.marginTop='8px';
   const f=more.sub?form('A sub-task','Add',v=>{const no=send('#task',v,{parent:t.id,project:t.projects[0]||''});if(no)$('msg3').textContent=no;more.sub=false;drawTask()},'sub'):null, msg=el('p','msg');msg.id='msg3';
   const end=el('div','acts'), done=but('big',isDone(t)?'Not done':'Done',()=>{post('finish',{task:t.id,done:!isDone(t)});shut()});done.style.flex=1;end.append(done,p?but('big calm','Open project',()=>{shut();toProject(p.id)}):but('big calm','Open in Notion',()=>post('see',{id:t.id})));
   const y=$('sheet').scrollTop;
   sheet([el('h1','',t.name),...(about||t.minutes?[quiet((about?about[0].toUpperCase()+about.slice(1)+'. ':'')+(t.minutes?span(t.minutes)+' of focus on the Mac.':''))]:[]),
-    ...(S.db.due&&!isDone(t)?[head('Due'),c]:[]),...(S.db.sub&&!t.parent||l.length?[head('Sub-tasks'),...l.map(c=>tickRow(c.name,isDone(c),()=>post('finish',{task:c.id,done:!isDone(c)}),()=>openTask(c.id),timeOf(c)||(dayOf(c)?say(dayOf(c)):'')))]:[]),
+    ...(S.db.due&&!isDone(t)?[head('Due'),c]:[]),...(sat?[Object.assign(el('div'),{style:'height:10px'}),next(link('Open in calendar',()=>post('see',{id:sat.id}),'',sat.day===iso(new Date())?sat.time:say(sat.day)))]:[]),...(S.db.sub&&!t.parent||l.length?[head('Sub-tasks'),...l.map(c=>tickRow(c.name,isDone(c),()=>post('finish',{task:c.id,done:!isDone(c)}),()=>openTask(c.id),timeOf(c)||(dayOf(c)?say(dayOf(c)):'')))]:[]),
     ...(S.db.sub&&!t.parent?[f||but('txt','Add a sub-task',()=>{more.sub=true;drawTask();$('sub').focus();post('keyboard')})]:[]),msg,end],t.name);$('sheet').scrollTop=y;
   if(f&&typed){$('sub').value=typed}if(f&&on)$('sub').focus();
 }
@@ -592,26 +598,28 @@ const sorted=()=>S.projects.slice().sort((a,b)=>a.order-b.order||a.name.localeCo
 const atOf=e=>e.at||(m=>m?new Date().setHours(m[1]%12+(m[3]==='pm'?12:0),+m[2],0,0):0)(/^(\d+):(\d+) (am|pm)$/.exec(e.time)), timed=e=>/^\d/.test(e.time);
 const rank=t=>(m=>/urgent|immediate|critical|asap|highest|\bp0\b/.test(m)?-1:/lowest|low|minor|\bp[3-9]\b/.test(m)?3:/high|\bp1\b/.test(m)?0:/medium|normal|\bp2\b/.test(m)?1:2)((t.priority||'').toLowerCase());
 const put=()=>{try{const x=JSON.parse(localStorage.put||'{}');return x.day===iso(new Date())?x.ids:[]}catch(e){return[]}};
+const sitting=(at,end)=>{end=end>at?end:0;const missed=gone(at,end);return{at,end,missed,rank:missed?3:!end?1:at-Date.now()<=9e5?0:6}};
 function first(){
   const now=Date.now(), today=iso(new Date()), off=put(), l=[];
-  for(const e of S.events)if(e.day===today&&!e.done&&timed(e)){const m=(atOf(e)-now)/6e4;if(m>-10)l.push({e,id:e.id,rank:m<=15?0:5,at:atOf(e)})}
-  for(const t of S.db.tasks?open():[])if(!isDone(t)&&isNow(t)&&!S.tasks.some(p=>p.id===t.parent&&!isDone(p)&&isNow(p)))l.push({t,id:t.id,rank:late(t)?4:!dayOf(t)?3:timeOf(t)?1:2,at:timeOf(t)?+new Date(t.due):rank(t)});
+  for(const e of S.events)if(e.day===today&&!e.done&&timed(e)){const at=atOf(e), m=(at-now)/6e4, t=ofE(e);if(t){if(!isDone(t))l.push({e,t,...sitting(at,e.end||0),id:e.id})}else if(m>-10)l.push({e,id:e.id,rank:m<=15?0:6,at})}
+  for(const t of S.db.tasks?open():[])if(!isDone(t)&&isNow(t)&&!aside(t)&&!S.tasks.some(p=>p.id===t.parent&&!isDone(p)&&isNow(p)&&!aside(p)))l.push(timeOf(t)&&!late(t)?{t,...sitting(+new Date(t.due),endOf(t)),id:t.id}:{t,id:t.id,rank:late(t)?5:!dayOf(t)?4:2,at:rank(t)});
   return l.sort((a,b)=>off.indexOf(a.id)-off.indexOf(b.id)||a.rank-b.rank||a.at-b.at)[0];
 }
 function notNow(id){const l=put().filter(x=>x!==id);l.push(id);localStorage.put=JSON.stringify({day:iso(new Date()),ids:l});post('later',{ids:l});draw()}
 function hero(k,name,about,open,...acts){const h=el('div','hero'),t=el('h1'),a=el('div','acts');if(open)t.append(but('',name,open));else t.textContent=name;a.append(...acts);h.append(el('p','k',k),t);if(about)h.append(el('p','',about));if(acts.length)h.append(a);return h}
 function heroNow(x){
-  if(x.t){const t=x.t, p=S.projects.find(p=>t.projects.includes(p.id)), at=timeOf(t), about=(late(t)?'Overdue since '+say(dayOf(t)):at?(new Date(t.due)<new Date()?'Was due at ':'Before ')+at:dayOf(t)?'Due today':'In progress')+(p?', for '+p.name:'');
-    return hero('Now',t.name,about,()=>openTask(t.id),but('big','Done',()=>post('finish',{task:t.id,done:true})),but('big calm','Not now',()=>notNow(t.id)))}
-  const e=x.e, m=Math.round((atOf(e)-Date.now())/6e4);
-  return hero(m>15?'Next':m>0?'In '+m+(m>1?' minutes':' minute'):'Now',e.name,e.time,()=>post('see',{id:e.id}),but('big','Done',()=>post('attend',{event:e.id,day:e.day,done:true})),but('big calm','Not now',()=>notNow(e.id)));
+  const near=at=>{const m=Math.round((at-Date.now())/6e4);return m>15?'Next':m>0?'In '+m+(m>1?' minutes':' minute'):'Now'};
+  if(x.t){const t=x.t, p=S.projects.find(p=>t.projects.includes(p.id)), at=timeOf(t), h=n=>hour(new Date(n)), about=x.missed?p?'For '+p.name:'':x.end?h(x.at)+' to '+h(x.end)+(p?', for '+p.name:''):x.e?h(x.at)+(p?', for '+p.name:''):(late(t)?'Overdue since '+say(dayOf(t)):at?(new Date(t.due)<new Date()?'Was due at ':'Before ')+at:dayOf(t)?'Due today':'In progress')+(p?', for '+p.name:'');
+    return hero(x.missed?'Missed at '+h(x.at):x.end?near(x.at):'Now',(x.e||t).name,about,()=>openTask(t.id),but('big','Done',()=>x.e?post('attend',{event:x.e.id,day:x.e.day,done:true}):post('finish',{task:t.id,done:true})),but('big calm','Not now',()=>notNow(x.id)))}
+  const e=x.e;
+  return hero(near(atOf(e)),e.name,e.time,()=>post('see',{id:e.id}),but('big','Done',()=>post('attend',{event:e.id,day:e.day,done:true})),but('big calm','Not now',()=>notNow(e.id)));
 }
 const pages={
   today(){
     const setup=S.notion&&S.db.looked&&!S.db.tasks&&!S.db.projects?[next(link('Choose your databases',()=>push('notion')))]:!S.notion?[next(link('Connect Notion',()=>push('notion')))]:[];
     if(setup.length&&!S.events.length)return setup;
     if(S.notion&&!S.db.looked)return[plain('Loading…','','soft')];
-    const now=iso(new Date()), x=first(), l=S.db.tasks?open().filter(isNow):[], over=l.filter(t=>late(t)&&t.id!==x?.id), ev=S.events.filter(e=>e.day===now), done=[...l.filter(isDone),...ev.filter(e=>e.done)];
+    const now=iso(new Date()), x=first(), l=S.db.tasks?open().filter(t=>isNow(t)&&(isDone(t)||!aside(t))):[], over=l.filter(t=>late(t)&&t.id!==x?.id), ev=S.events.filter(e=>e.day===now), done=[...l.filter(isDone),...ev.filter(e=>e.done)];
     const b=el('div','brief');b.append(...paras().flatMap(p=>[p,' ']));if(S.brief.paras.length){const m=but('more','More',()=>push('brief'));m.setAttribute('aria-label','The whole brief');b.append(m)}
     // Then the rest of the day: what has a time in its order, and the others after it.
     const kids=t=>l.filter(c=>c.parent===t.id&&c.id!==t.id).flatMap(c=>[c,...kids(c)]), roots=l.filter(t=>!late(t)&&!isDone(t)&&t.id!==x?.id&&(!t.parent||!l.some(p=>p.id===t.parent)));
@@ -622,7 +630,7 @@ const pages={
       ...setup,...(!setup.length&&(!S.calendar||!S.inbox)?[head('Quick thoughts'),next(link('Finish setting up',()=>push('first')))]:[])]},
   // All of today, with what is overdue.
   all(){
-    const l=S.db.tasks?open().filter(isNow).sort(byDay):[], over=l.filter(late), now=l.filter(t=>!late(t)), ev=S.events.filter(e=>e.day===iso(new Date()));
+    const l=S.db.tasks?open().filter(t=>isNow(t)&&(isDone(t)||!aside(t))).sort(byDay):[], over=l.filter(late), now=l.filter(t=>!late(t)), ev=S.events.filter(e=>e.day===iso(new Date()));
     return[...(over.length?[head('Overdue',over.length,'hot'),...tree(over,true)]:[]),head('Today'),...(now.length?tree(now,true):[plain('Nothing due today','','soft')]),...(ev.length?[head('Events'),...ev.map(e=>event(e))]:[])]},
   brief(){const d=el('div','long');d.append(...paras());return[quiet(full()),d]},
   habits(){

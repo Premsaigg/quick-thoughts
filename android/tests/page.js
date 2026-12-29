@@ -16,6 +16,24 @@ const kb=async(p,on)=>{await p.setViewportSize({width:360,height:on?440:740});aw
 const job=(name,fn,o)=>jobs.push((async()=>{const p=await mk(o);try{await fn(p);assert.deepEqual(p.errs,[]);assert(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&document.documentElement.scrollWidth<=innerWidth))}catch(e){e.message=name+': '+e.message;throw e}finally{await p.context().close()}})());
 const rec=[{id:'r1',type:'journal',created:iso(0)+'T09:05:00',text:'Tset from phone'},{id:'r2',type:'thought',created:'2026-12-20T19:52:45',text:'Fartlek beats intervals for me\nsecond line'},{id:'m',type:'journal',created:iso(-1)+'T10:00:00',text:'Written at the desk\nand its second line\nand a third',mac:true},{id:'z',type:'dream',created:'2026-12-01T10:00:00',text:'Flying'}];
 
+// a session in the calendar that belongs to a task, and a task with a start and an end
+const sessions=p=>p.evaluate(({st,day,next})=>{const at=(d,h,m=0)=>+new Date(d+'T00:00:00')+h*36e5+m*6e4;qt.show({...st,tasks:[{...st.tasks[5],id:'k',name:'Fix the shelf at home',due:day,projects:['p2']},{...st.tasks[5],id:'w',name:'Paint the door',due:new Date(at(day,17,30)).toISOString(),end:new Date(at(day,18,30)).toISOString(),projects:[]},{...st.tasks[5],id:'z',name:'Water the plants',due:day,projects:[]}],brief:{paras:[]},
+  events:[{id:'cal-1',name:'Shelf 1: cut the boards',day,time:'9:00 am',at:at(day,9),end:at(day,10),task:'k',done:false},{id:'cal-3',name:'Call with Ravi',day,time:'9:30 am',at:at(day,9,30),done:false},{id:'cal-2',name:'Shelf 2: sand and paint',day,time:'7:00 pm',at:at(day,19),end:at(day,20),task:'k',done:false},{id:'cal-4',name:'Shelf 3: put it up',day:next,time:'7:00 pm',at:at(next,19),end:at(next,20),task:'k',done:false}]})},{st,day:iso(0),next:iso(1)});
+const missed=async(p,n)=>{
+  const hd=()=>p.locator('.hero').innerText().then(t=>t.split('\n').filter(Boolean).slice(0,3).join('|')), rows=()=>p.locator('#body .row').allInnerTexts().then(l=>l.map(t=>t.replace(/\s*\n\s*/g,' ').trim()).join('|'));
+  await p.clock.setFixedTime(new Date(iso(0)+'T14:10:00'));await sessions(p);await p.click('#tabT');await p.waitForTimeout(300);await p.locator('.hero').getByText('Not now').click();await shot(p,n);
+  assert.equal(await hd(),'Missed at 9:00 am|Shelf 1: cut the boards|For Home shelf');assert.equal(await rows(),'Call with Ravi 9:30 am|Paint the door 5:30 pm|Shelf 2: sand and paint 7:00 pm|Water the plants');
+  // Done ticks the session alone; its name opens the task, and from there the calendar
+  await p.locator('.hero').getByText('Done').click();assert.deepEqual(await last(p),{do:'attend',event:'cal-1',day:iso(0),done:true});
+  await p.locator('.hero h1 button').click();await shot(p,n+'task');assert.equal(await p.locator('#sheet h1').innerText(),'Fix the shelf at home');await p.locator('#sheet').getByText('Open in calendar').click();assert.deepEqual(await last(p),{do:'see',id:'cal-1'});await p.evaluate(()=>shut());
+  // both missed: the second one says so in its row; another day keeps the time and the end
+  await p.clock.setFixedTime(new Date(iso(0)+'T18:40:00'));await p.evaluate(()=>draw());assert((await rows()).includes('Paint the door Missed 5:30 pm'));await shot(p,n+'late');await row(p,'Paint the door').locator('.n').click();await p.locator('#sheet .chip',{hasText:'Tomorrow'}).click();{const i=await item(p), t=v=>new Date(v).toTimeString().slice(0,5);assert.deepEqual([i.kind,i.day.slice(0,10),t(i.day),t(i.end)],['due',iso(1),'17:30','18:30'])}
+  // about to start, then running
+  await p.clock.setFixedTime(new Date(iso(0)+'T18:50:00'));await p.evaluate(()=>draw());assert.equal(await hd(),'In 10 minutes|Shelf 2: sand and paint|7:00 pm to 8:00 pm, for Home shelf');
+  await p.locator('#seg button').nth(1).click();assert((await rows()).includes('Shelf 3: put it up 7:00 pm'));await shot(p,n+'soon');
+};
+job('sessions, dark',p=>missed(p,'miss'),{colorScheme:'dark'});
+job('sessions, light',p=>missed(p,'lmiss'));
 job('writing',async p=>{
   // the words have the page: the tabs go while the keyboard is open
   assert.equal(await p.evaluate(()=>document.activeElement.id),'note');assert.equal((await last(p)).do,'keyboard');await kb(p,true);assert(!await p.locator('nav').isVisible());assert(await p.evaluate(()=>note.getBoundingClientRect().height/innerHeight>.6));

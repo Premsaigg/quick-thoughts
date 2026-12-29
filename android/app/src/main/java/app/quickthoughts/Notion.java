@@ -117,7 +117,7 @@ final class Notion {
     JSONObject due = value(page, tasks.optString("due")).optJSONObject("date");
     String name = plain(value(page, tasks.getString("title")).optJSONArray("title")).trim(), kind = tasks.getString("kind");
     String st = kind.equals("checkbox") ? value(page, tasks.getString("status")).optBoolean("checkbox") ? "Done" : "Not started" : option(page, tasks.getString("status"), kind);
-    return o("id", page.getString("id"), "name", name.isEmpty() ? "Untitled" : name, "due", due == null ? "" : due.optString("start"),
+    return o("id", page.getString("id"), "name", name.isEmpty() ? "Untitled" : name, "due", due == null ? "" : due.optString("start"), "end", due == null || due.isNull("end") || due.optString("start").length() < 11 ? "" : due.optString("end"),
         "status", st, "doing", Schema.has(tasks.optJSONArray("doing"), st), "priority", option(page, tasks.optString("priority"), tasks.optString("priorityKind")),
         "projects", links(page, tasks.optString("project")), "parent", links(page, tasks.optString("parent")).optString(0), "minutes", value(page, tasks.optString("minutes")).optInt("number"), "edited", page.optString("last_edited_time"));
   }
@@ -260,10 +260,13 @@ final class Notion {
       StringBuilder t = new StringBuilder();
       for (int i = 0; i < end; i++) t.append(rich.getJSONObject(i).optString("plain_text"));
       String all = t.toString().trim(), before = all.substring(0, Math.max(0, all.length() - rich.getJSONObject(end - 1).optString("plain_text").trim().length())).trim();
-      if (!to.isEmpty() && before.endsWith("→")) all = before.substring(0, before.length() - 1).trim(); else to = "";
+      // One that became an event links to the calendar, which has no page here.
+      JSONObject tail = rich.getJSONObject(end - 1);
+      boolean led = end > 1 && before.endsWith("→") && (!to.isEmpty() || !tail.isNull("href"));
+      if (led) all = before.substring(0, before.length() - 1).trim(); else to = "";
       java.util.regex.Matcher m = JOT.matcher(all);
       boolean is = m.find();
-      out.put(o("day", day, "type", is && m.group(1) != null ? m.group(1).trim() : "", "time", is ? m.group(2) : "", "text", is ? m.group(3).trim() : all, "to", to, "id", b.optString("id"), "kind", b.optString("type"), "name", to.isEmpty() ? "" : rich.getJSONObject(end - 1).optString("plain_text").trim()));
+      out.put(o("day", day, "type", is && m.group(1) != null ? m.group(1).trim() : "", "time", is ? m.group(2) : "", "text", is ? m.group(3).trim() : all, "to", to, "id", b.optString("id"), "kind", b.optString("type"), "name", !led ? "" : tail.optString("plain_text").trim()));
       if (is && "Unsure".equals(m.group(1)) && b.optBoolean("has_children") && asked++ < 5) { List<JSONObject> under = children(b.getString("id"), 1); if (!under.isEmpty()) out.getJSONObject(out.length() - 1).put("ask", words(under.get(0)).trim()); }
     }
     return out;
@@ -391,8 +394,9 @@ final class Notion {
   void setEvent(String event, String to) throws IOException, Refused, JSONException {
     call("PATCH", "pages/" + event, o("properties", o(events.getString("status"), status(events, to))));
   }
-  void setDue(String task, String day) throws IOException, Refused, JSONException {
-    call("PATCH", "pages/" + task, o("properties", o(tasks.getString("due"), o("date", day.isEmpty() ? JSONObject.NULL : o("start", day)))));
+  /** end: when a task with a time is planned to be over, or "". */
+  void setDue(String task, String day, String end) throws IOException, Refused, JSONException {
+    call("PATCH", "pages/" + task, o("properties", o(tasks.getString("due"), o("date", day.isEmpty() ? JSONObject.NULL : end.isEmpty() ? o("start", day) : o("start", day, "end", end)))));
   }
 
   /** Makes a task. After a lost connection (again), it first looks for the one it may have made. */

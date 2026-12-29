@@ -108,6 +108,8 @@ You don't have to make these two. Open **Habits** in the app and tap **Make the 
 
 An event that is in Notion and in your phone's calendar, with the same name and day, shows once. The app never changes your phone's calendar: a tick on an event from there stays in the app.
 
+An event whose description links to one of your tasks in Notion counts as time set aside for that task. It opens the task, can be started late, and is ticked by itself.
+
 ```
 Projects                        Tasks
 └─ Paint the kitchen   ◄─────   ├─ Choose the colour
