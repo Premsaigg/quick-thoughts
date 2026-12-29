@@ -146,8 +146,8 @@ function strip() {
   size(screen.nw + 2 * wing, screen.nh + (over && !bare ? 6 : 0));
 }
 // ---- A focus session: time for one task ----
-// timer: {task, event, name, project, from, len, spent, since, to, text}. since is 0 while it stands still, and to is set once it is over.
-// It is kept with everything else, so quitting the app does not lose it.
+// timer: {task, event, name, project, plan, from, len, spent, since, to, text}. since is 0 while it stands still, and to is set once it is over.
+// It is kept with everything else, so quitting the app does not lose it. plan: [start, end] that the time was set aside for, if any.
 const MIN = 60000, spent = (at = Date.now()) => Math.min(timer.len, timer.spent + (timer.since ? Math.max(0, at - timer.since) : 0)), left = () => Math.ceil((timer.len - spent()) / 1000), watch = () => Math.floor(left() / 60) + ':' + pad(left() % 60);
 const keepTimer = t => core.set('timer', timer = t);
 setInterval(() => {
@@ -160,10 +160,10 @@ setInterval(() => {
 function finishAt(at) { timer.spent = spent(at); timer.since = 0; timer.to = at; keepTimer(timer); }
 /** x: a task, or one of its times today, which is ticked in place of the task when it is done. */
 function focusOn(x, minutes = S.minutes) {
-  const t = x.t || x, e = x.e;
+  const t = x.t || x, e = x.e, own = x.at ? [x] : sits().filter(s => s.t.id === t.id && !s.done), plan = own.length === 1 ? [own[0].at, own[0].end || 0] : timeOf(t.due || '') ? [+timeOf(t.due), +timeOf(t.end || '') || 0] : null;
   if (timer) { if (!timer.to) finishAt(Date.now()); record(timer.text); }
   native('allow', { what: 'alerts' });
-  const at = Date.now(); keepTimer({ task: t.id, ...(e ? { event: { id: e.id, day: e.day } } : {}), name: x.name, project: (t.projects || [])[0] || '', from: at, len: minutes * MIN, spent: 0, since: at });
+  const at = Date.now(); keepTimer({ task: t.id, ...(e ? { event: { id: e.id, day: e.day } } : {}), name: x.name, project: (t.projects || [])[0] || '', ...(plan ? { plan } : {}), from: at, len: minutes * MIN, spent: 0, since: at });
   if (mode !== 'closed') close();
 }
 function pause() { timer.spent = spent(); timer.since = timer.since ? 0 : Date.now(); keepTimer(timer); }
@@ -171,7 +171,7 @@ function longer() { timer.len += 5 * MIN; keepTimer(timer); }
 /** Stops it, and asks what got done. Less than a minute is a slip, and leaves nothing behind. */
 function stop() { if (!timer) return; if (!timer.to) finishAt(Date.now()); if (timer.spent < MIN) keepTimer(null); else open('end'); }
 /** Gives the session to Notion, with one line about it or none. */
-function record(text = '') { const t = timer; keepTimer(null); if (t.spent >= MIN) core.session({ task: t.task, name: t.name, project: t.project, from: t.from, to: t.to, minutes: Math.round(t.spent / MIN), text }); }
+function record(text = '') { const t = timer; keepTimer(null); if (t.spent >= MIN) core.session({ task: t.task, name: t.name, project: t.project, plan: t.plan, from: t.from, to: t.to, minutes: Math.round(t.spent / MIN), text }); }
 /** how: done (ticks the task), more (goes on with it), later, or drop (keeps nothing). */
 async function settle(how) {
   if (listening) await hush();
@@ -179,7 +179,7 @@ async function settle(how) {
   if (mode === 'end') close();
   if (how === 'drop') keepTimer(null); else record(text);
   if (how === 'done') t.event ? core.attend(t.event.id, t.event.day, true) : core.finish(t.task, true);
-  if (how === 'more') focusOn({ t: { id: t.task, projects: [t.project] }, e: t.event, name: t.name });
+  if (how === 'more') focusOn({ t: { id: t.task, projects: [t.project] }, e: t.event, name: t.name, at: t.plan?.[0], end: t.plan?.[1] });
   if (how !== 'drop' && how !== 'more') setTimeout(() => { if (saves === at) say('Kept until it can be sent.', 'pen'); }, 1500);
 }
 /** The clock moves by itself, so that nothing under the pointer is drawn again each second. */

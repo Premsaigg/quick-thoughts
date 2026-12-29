@@ -102,10 +102,10 @@ class Core {
     for (const e of this.events()) if (e.task === id && (done ? !e.done : this.s.ticks[e.id + '/' + e.day]?.by === id)) this.attend(e.id, e.day, done, id);
   }
   /** Focus time on a task: its minutes go to the task, and one line to its project's notes, or to the task's own page if it has none. */
-  session({ task, name, project, from, to, minutes, text = '' }) {
+  session({ task, name, project, plan, from, to, minutes, text = '' }) {
     const day = this.today(), f = this.s.focus;
     this.s.focus = { day, minutes: (f?.day === day ? f.minutes : 0) + minutes };
-    return this.add({ kind: 'session', task, name, project: project || '', projectName: this.s.projects.find(p => p.id === project)?.name || '', from, to, minutes, text: text.trim().replace(/\s*\n\s*/g, ' ') });
+    return this.add({ kind: 'session', task, name, project: project || '', projectName: this.s.projects.find(p => p.id === project)?.name || '', ...(plan ? { plan } : {}), from, to, minutes, text: text.trim().replace(/\s*\n\s*/g, ' ') });
   }
   /** Moves a project to one of the stages, if its database has a status for it. */
   stage(id, stage) { const to = this.use('projects').stages?.[stage]; if (to) this.add({ kind: 'stage', task: id, status: to }); }
@@ -260,8 +260,10 @@ class Core {
       try { s.jots = await n.jots(s.picks.notes, this.today()); } catch (e) { }
     }
     if (i.kind === 'session') {
-      const a = new Date(i.from), b = new Date(i.to), half = d => clock(d).slice(-2), since = half(a) === half(b) ? clock(a).slice(0, -3) : clock(a);
-      if (!i.noted) await n.addNote(i.project || i.task, `${a.getDate()} ${MONTHS[a.getMonth()].slice(0, 3)} ${a.getFullYear()}, ${since} to ${clock(b)}`, span(i.minutes) + (i.project ? ' on ' + i.name : '') + (i.text ? ': ' + i.text : ''), false, again);
+      const a = new Date(i.from), b = new Date(i.to), half = d => clock(d).slice(-2), range = (a, b) => (half(a) === half(b) ? clock(a).slice(0, -3) : clock(a)) + ' to ' + clock(b), date = d => d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3);
+      // The time that was set aside for it stands beside the time it took.
+      const [p, q] = (i.plan || []).map(t => t && new Date(t)), plan = p ? ', planned ' + (iso(p) === iso(a) ? '' : date(p) + ', ') + (q ? range(p, q) : clock(p)) : '';
+      if (!i.noted) await n.addNote(i.project || i.task, `${date(a)} ${a.getFullYear()}, ${range(a, b)}`, span(i.minutes) + (i.project ? ' on ' + i.name : '') + plan + (i.text ? ': ' + i.text : ''), false, again);
       i.noted = true;
       if (this.use('tasks').minutes) {
         // The new sum is kept before it is sent, so that a lost answer never counts the minutes twice.
@@ -438,7 +440,7 @@ class Core {
     const l = Day.events(this.s.events, this.mac.events.filter(e => !this.s.away.includes(e.calendar)), this.s.ticks, this.today()), status = !!this.use('events').status;
     // The latest tick counts, whichever device it was made on. For the last day of an event in Notion, its status there does.
     for (const e of l) { const k = markOf(e), a = this.s.marks[k], b = this.marks[k], m = !a || b?.[1] > a[1] ? b : a; if (m && !(status && e.last && !e.id.startsWith('cal-'))) e.done = !!m[0]; }
-    for (const e of l) if (e.pages) e.task = e.pages.map(p => this.s.tasks.find(t => t.id.replace(/-/g, '') === p)?.id).find(Boolean) || '';
+    for (const e of l) if (e.pages && e.time !== Day.WHOLE) e.task = e.pages.map(p => this.s.tasks.find(t => t.id.replace(/-/g, '') === p)?.id).find(Boolean) || '';
     return l;
   }
   projects() { const linked = !!this.use('tasks').project, now = new Date(); return this.s.projects.map(p => ({ ...p, look: Day.look(p, this.s.tasks, linked, this.s.finished, now) })); }

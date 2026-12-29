@@ -119,6 +119,10 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
   await c.session({ task: 't1', name: 'Call the bank', project: '', from: s1, to: s2, minutes: 25, text: 'Got the form\n' }); await c.line; eq([c.s.queue.length, pages.t1.properties.Minutes.number, disk.blocks[0]], [0, 25, ['blocks/t1/children', 'Notes|27 Dec 2026, 10:05 to 10:30 am 25 min: Got the form']]);
   net = false; await c.session({ task: 't1', name: 'Call the bank', project: 'made2', from: s1 + 72e5, to: s2 + 72e5, minutes: 25 }); await c.line; eq([c.s.tasks.find(t => t.id === 't1').minutes, c.view().focused], [50, 50]);
   net = true; await c.refresh(); eq([c.s.queue.length, pages.t1.properties.Minutes.number, c.s.tasks.find(t => t.id === 't1').minutes, disk.blocks.pop()[1]], [0, 50, 50, 'Notes|27 Dec 2026, 12:05 to 12:30 pm 25 min on Call the bank']);
+  // the time that was planned stands beside the time it took, with its day if that was another one
+  { const go = async (plan, x = {}) => { await c.session({ task: 't1', name: 'Call the bank', project: 'made2', from: s1 + 72e5, to: s2 + 72e5, minutes: 25, plan, ...x }); await c.line; return disk.blocks.pop()[1].split('pm ').slice(1).join('pm '); }, was = pages.t1.properties.Minutes.number, n = c.s.focus.minutes, m = c.s.tasks.find(t => t.id === 't1').minutes;
+    eq([await go([s1 + 36e5, s1 + 72e5], { text: 'Got the form' }), await go([s1 - 864e5, 0]), await go(null)], ['25 min on Call the bank, planned 11:05 am to 12:05 pm: Got the form', '25 min on Call the bank, planned 26 Dec, 10:05 am', '25 min on Call the bank']);
+    pages.t1.properties.Minutes.number = was; c.s.focus.minutes = n; c.s.tasks.find(t => t.id === 't1').minutes = m; }
   // the evening nudge comes only when more of today's tasks are open than done
   { const t = (h, m) => { const x = new Date(); x.setHours(h, m, 0, 0); return x; }; c.set('alerts', { wrap: '21:00' }); c.s.rung = {};
     await c.ring(t(20, 59)); eq(disk.alerts, undefined); await c.ring(t(22, 30)); eq([disk.alerts, c.view().wrap], [undefined, null]); // one open, one done
