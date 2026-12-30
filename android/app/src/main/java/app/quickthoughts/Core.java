@@ -161,11 +161,11 @@ final class Core {
   /** by: the task that ticked it, if the person ticked that. */
   private void attend(String id, String day, boolean done, String by) {
     try {
-      String to = "";
+      String to = "", of = "";
       synchronized (this) {
         JSONObject ticks = s.getJSONObject("ticks"), marks = s.getJSONObject("marks"), was = ticks.optJSONObject(id + "/" + day), e = by(list("events"), id), db = use("events");
         boolean last = false;
-        for (JSONObject r : events()) if (r.optString("id").equals(id) && r.optString("day").equals(day)) { last = r.optBoolean("last"); marks.put(mark(r), new JSONArray().put(done ? 1 : 0).put(System.currentTimeMillis())); }
+        for (JSONObject r : events()) if (r.optString("id").equals(id) && r.optString("day").equals(day)) { last = r.optBoolean("last"); of = r.optString("task"); marks.put(mark(r), new JSONArray().put(done ? 1 : 0).put(System.currentTimeMillis())); }
         if (done) ticks.put(id + "/" + day, new JSONObject().put("was", e == null || e.optString("state").equals("done") ? "" : e.optString("status")).put("by", by)); else ticks.remove(id + "/" + day);
         s.put("rewrite", true); // the Mac reads the ticks in the captures file
         for (JSONObject l : new JSONObject[]{ticks, marks}) for (Iterator<String> k = l.keys(); k.hasNext(); ) if (k.next().replaceAll(".*/", "").compareTo(LocalDate.now().minusDays(60).toString()) < 0) k.remove();
@@ -176,6 +176,8 @@ final class Core {
         }
         keep();
       }
+      // A task with an open part is not finished. What was ticked along with it comes back too.
+      if (!done && by.isEmpty() && !of.isEmpty()) finish(of, false);
       if (!to.isEmpty()) add(new JSONObject().put("kind", "event").put("task", id).put("status", to)); else { tell(); SyncJob.now(ctx); WORK.execute(this::flush); }
     } catch (JSONException e) { throw new IllegalStateException(e); }
   }
@@ -548,7 +550,7 @@ final class Core {
   /** Databases change, so the app looks again after a day, and after an hour while there is no events database, brief or page for notes yet. */
   private synchronized boolean known() {
     JSONObject p = s.optJSONObject("picks");
-    return s.optInt("schema") == 6 && System.currentTimeMillis() - s.optLong("looked") < (p.has("events") && p.has("brief") && p.has("notes") && p.has("habits") ? 24 : 1) * 3600 * 1000L;
+    return s.optInt("schema") == 7 && System.currentTimeMillis() - s.optLong("looked") < (p.has("events") && p.has("brief") && p.has("notes") && p.has("habits") ? 24 : 1) * 3600 * 1000L;
   }
   /** Asks Notion which databases the key can open. The first time, it picks the ones plainly meant. */
   private void look(Notion n) throws IOException, Notion.Refused, JSONException {
@@ -565,7 +567,7 @@ final class Core {
         JSONObject was = by(list("bases"), s.getJSONObject("picks").optString(k));
         if (was != null && by(b, was.getString("id")) == null) b.put(was);
       }
-      s.put("bases", b).put("briefs", briefs).put("notePages", pages).put("schema", 6);
+      s.put("bases", b).put("briefs", briefs).put("notePages", pages).put("schema", 7);
       List<JSONObject> l = new ArrayList<>();
       for (int i = 0; i < b.length(); i++) l.add(b.getJSONObject(i));
       JSONObject picks = s.getJSONObject("picks");

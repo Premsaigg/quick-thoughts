@@ -28,7 +28,7 @@ final class Day {
   static List<JSONObject> day(JSONArray tasks, List<JSONObject> events, JSONArray projects, List<String> later, long now, ZoneId z, long soon) {
     LocalDate today = Instant.ofEpochMilli(now).atZone(z).toLocalDate();
     List<JSONObject> open = new ArrayList<>(), done = new ArrayList<>();
-    // A task whose own times are still to come in the calendar stands there, and not a second time as itself.
+    // A task whose own times are still to come, in the calendar or as sub-tasks, stands there, and not a second time as itself.
     Set<String> here = new HashSet<>(), aside = new HashSet<>();
     Map<String, JSONObject> by = new HashMap<>();
     for (int i = 0; i < tasks.length(); i++) by.put(tasks.optJSONObject(i).optString("id"), tasks.optJSONObject(i));
@@ -36,6 +36,11 @@ final class Day {
       JSONObject t = by.get(e.optString("task"));
       LocalDate d = t == null ? null : of(t.optString("due"), z);
       if (t != null && !e.optBoolean("done") && (d == null || !d.isBefore(today)) && (e.optString("day").equals(today.toString()) || !today.equals(d))) aside.add(t.optString("id"));
+    }
+    for (int i = 0; i < tasks.length(); i++) {
+      JSONObject c = tasks.optJSONObject(i), t = by.get(c.optString("parent"));
+      LocalDate at = of(c.optString("due"), z), d = t == null ? null : of(t.optString("due"), z);
+      if (t != null && c.optString("doneOn").isEmpty() && time(c.optString("due"), z) != null && !at.isBefore(today) && (d == null || !d.isBefore(today)) && (at.equals(today) || !today.equals(d))) aside.add(t.optString("id"));
     }
     for (int i = 0; i < tasks.length(); i++) if (tasks.optJSONObject(i).optString("doneOn").isEmpty() && due(tasks.optJSONObject(i), today, z) && !aside.contains(tasks.optJSONObject(i).optString("id"))) here.add(tasks.optJSONObject(i).optString("id"));
     for (int i = 0; i < tasks.length(); i++) {

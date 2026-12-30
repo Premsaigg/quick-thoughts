@@ -33,6 +33,7 @@ class Core {
     if (!this.s.five) { this.s.five = true; this.s.looked &&= 1; this.s.alerts.wrap ??= '21:00'; delete this.s.alerts.brief; delete this.s.alerts.closing; }
     // Version 2.1 reads the lists of habits.
     if (!this.s.seven) { this.s.seven = true; this.s.looked &&= 1; } // the link of an event was not read before
+    if (!this.s.eight) { this.s.eight = true; this.s.looked &&= 1; } // so that a field for sub-tasks which was added since is found at once
     if (!this.s.six) { this.s.six = true; this.s.looked &&= 1; }
     // Each Mac has a file of its own, so that two of them never write over each other.
     this.s.file ||= Object.keys(s).length ? FILE : FILE.replace('.', ' ' + Math.floor(Math.random() * 0x10000 + 0x10000).toString(16).slice(1) + '.');
@@ -119,6 +120,8 @@ class Core {
     for (const l of [ticks, marks]) for (const k of Object.keys(l)) if (k.replace(/.*\//, '') < old) delete l[k];
     this.s.rewrite = true; // the phone reads the ticks in this Mac's file
     this.keep();
+    // A task with an open part is not finished. What was ticked along with it comes back too.
+    if (!done && !by && r?.task && this.s.tasks.find(t => t.id === r.task)?.doneOn) this.finish(r.task, false);
     const to = e && last && u.status ? done ? u.done : was?.was || u.doing[0] || u.first : '';
     if (to) this.add({ kind: 'event', task: id, status: to }); else this.sent();
   }

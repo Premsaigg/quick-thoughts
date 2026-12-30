@@ -377,8 +377,9 @@ function tickRow(name,on,tick,open,side,cls=''){
 }
 // An event in the calendar that links to a task is time set aside for it: ticked by itself, and it opens the task.
 const ofE=e=>e.task?S.tasks.find(t=>t.id===e.task):null, gone=(at,end)=>Date.now()>=(end>at?end:at+18e5), endOf=t=>t.end?+new Date(t.end):0;
-const aside=t=>!late(t)&&S.events.some(e=>e.task===t.id&&!e.done&&(e.day===iso(new Date())||dayOf(t)!==iso(new Date())));
-const event=(e,time=e.day===iso(new Date())?e.time:say(e.day))=>{const t=ofE(e), done=e.done||!!t&&isDone(t), miss=t&&!done&&e.at&&e.day===iso(new Date())&&timed(e)&&gone(e.at,e.end), r=tickRow(e.name,done,()=>post('attend',{event:e.id,day:e.day,done:!e.done}),t?()=>openTask(t.id):()=>post('see',{id:e.id}),miss?'Missed '+time:time);if(miss)r.lastChild.className='hot';r.dataset.id=e.id;return r};
+// So is a sub-task with a time of its own.
+const aside=t=>{const n=iso(new Date()), on=d=>d===n||dayOf(t)!==n;return!late(t)&&(S.events.some(e=>e.task===t.id&&!e.done&&on(e.day))||S.tasks.some(c=>c.parent===t.id&&!isDone(c)&&timeOf(c)&&!late(c)&&on(dayOf(c))))};
+const event=(e,time=e.day===iso(new Date())?e.time:say(e.day))=>{const t=ofE(e), done=e.done||!!t&&isDone(t), miss=t&&!done&&e.at&&e.day===iso(new Date())&&timed(e)&&gone(e.at,e.end), r=tickRow(e.name,done,()=>post('attend',{event:e.id,day:e.day,done:!done}),t?()=>openPart(e):()=>post('see',{id:e.id}),miss?'Missed '+time:time);if(miss)r.lastChild.className='hot';r.dataset.id=e.id;return r};
 // Outside its project, a task also says which one it is part of. Under a heading with its day, the day is left out.
 function task(t,under=false,of='',dated=true){
   const r=tickRow(t.name,isDone(t),()=>post('finish',{task:t.id,done:!isDone(t)}),()=>openTask(t.id));
@@ -552,8 +553,15 @@ function drawChange(){
 // Another day keeps the time of a task, and how long it is planned to take.
 const stamp=d=>{const z=-d.getTimezoneOffset(), p=n=>String(Math.floor(n)).padStart(2,'0');return iso(d)+'T'+p(d.getHours())+':'+p(d.getMinutes())+':00'+(z<0?'-':'+')+p(Math.abs(z)/60)+':'+p(Math.abs(z)%60)};
 function moved(t,day){const at=timeOf(t)?new Date(t.due):null, end=endOf(t);if(!at||day.length!==10)return{day};const to=new Date(day+'T'+String(at.getHours()).padStart(2,'0')+':'+String(at.getMinutes()).padStart(2,'0')+':00');return{day:stamp(to),...(end>+at?{end:stamp(new Date(+to+(end-at)))}:{})}}
+const openPart=e=>openTask('part/'+e.id+'/'+e.day);
+// One of the times in the calendar that belong to a task. Done is for this one alone; the whole task stands under it.
+function drawPart(e,t){
+  const over=e.done||isDone(t), done=but('big',over?'Not done':'Done',()=>{post('attend',{event:e.id,day:e.day,done:!over});shut()}), end=el('div','acts');done.style.flex=1;end.append(done);
+  sheet([el('h1','',e.name),quiet((e.day===iso(new Date())?'Today':say(e.day))+(timed(e)?' at '+e.time:'')),head('Part of'),task(t),next(link('Open in calendar',()=>post('see',{id:e.id}))),end],e.name);
+}
 function openTask(id){more.task=id;more.sub=false;drawTask()}
 function drawTask(){
+  const e=S.events.find(e=>'part/'+e.id+'/'+e.day===more.task), of=e&&ofE(e);if(of)return drawPart(e,of);
   const t=S.tasks.find(t=>t.id===more.task);if(!t){if(more.task)shut();return}
   const typed=$('sub')?.value, on=document.activeElement?.id==='sub', p=S.projects.find(p=>t.projects.includes(p.id)), d=dayOf(t), l=S.tasks.filter(c=>c.parent===t.id), at=timeOf(t);
   const about=[p?.name,d?(late(t)?'overdue since ':'due ')+say(d).replace(/^T/,'t').replace(/^(tue|thu)/,m=>m[0].toUpperCase()+m.slice(1))+(at?' at '+at:''):t.doing?'in progress':''].filter(Boolean).join(', '), set=v=>{post('add',{item:{kind:'due',task:t.id,...moved(t,v)}});shut()}, sat=S.events.find(e=>e.task===t.id&&!e.done);
@@ -613,7 +621,7 @@ function hero(k,name,about,open,...acts){const h=el('div','hero'),t=el('h1'),a=e
 function heroNow(x){
   const near=(at,soon=15)=>{const m=Math.round((at-Date.now())/6e4);return m>soon?'Next':m>0?m===60?'In an hour':'In '+m+(m>1?' minutes':' minute'):'Now'};
   if(x.t){const t=x.t, p=S.projects.find(p=>t.projects.includes(p.id)), at=timeOf(t), h=n=>hour(new Date(n)), about=x.missed?p?'For '+p.name:'':x.end?h(x.at)+' to '+h(x.end)+(p?', for '+p.name:''):x.e?h(x.at)+(p?', for '+p.name:''):(late(t)?'Overdue since '+say(dayOf(t)):at?(new Date(t.due)<new Date()?'Was due at ':'Before ')+at:dayOf(t)?'Due today':'In progress')+(p?', for '+p.name:'');
-    return hero(x.missed?'Missed at '+h(x.at):x.end?near(x.at,x.e?lead():15):'Now',(x.e||t).name,about,()=>openTask(t.id),but('big','Done',()=>x.e?post('attend',{event:x.e.id,day:x.e.day,done:true}):post('finish',{task:t.id,done:true})),but('big calm','Not now',()=>notNow(x.id)))}
+    return hero(x.missed?'Missed at '+h(x.at):x.end?near(x.at,x.e?lead():15):'Now',(x.e||t).name,about,()=>x.e?openPart(x.e):openTask(t.id),but('big','Done',()=>x.e?post('attend',{event:x.e.id,day:x.e.day,done:true}):post('finish',{task:t.id,done:true})),but('big calm','Not now',()=>notNow(x.id)))}
   const e=x.e;
   return hero(near(atOf(e),lead()),e.name,whenAt(e),()=>post('see',{id:e.id}),but('big','Done',()=>post('attend',{event:e.id,day:e.day,done:true})),but('big calm','Not now',()=>notNow(e.id)));
 }

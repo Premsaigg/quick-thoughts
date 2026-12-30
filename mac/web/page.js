@@ -297,8 +297,8 @@ const see = id => native('open', id.startsWith('cal-') ? { event: id.slice(4) } 
 const nameOf = t => S.projects.find(p => (t.projects || []).includes(p.id))?.name || '', timed = e => e.time !== Day.WHOLE, until = e => Math.round((e.at - Date.now()) / MIN);
 const isLate = t => Day.late(t, today()), put = () => core.s.put?.day === today() ? core.s.put.ids : [];
 const sits = () => Day.sittings(S.tasks, S.events, today()), timed_ = t => dayOf(t.due) === today() && !!timeOf(t.due);
-/** A task whose own times are still to come in the calendar stands there, and not a second time among the others. */
-const aside = t => !isLate(t) && S.events.some(e => e.task === t.id && !e.done && (e.day === today() || dayOf(t.due) !== today())), plain_ = () => S.events.filter(e => !(e.task && e.day === today()));
+/** A task whose own times are still to come, in the calendar or as sub-tasks, stands there, and not a second time among the others. */
+const aside = t => { const on = d => d === today() || dayOf(t.due) !== today(); return !isLate(t) && (S.events.some(e => e.task === t.id && !e.done && on(e.day)) || S.tasks.some(c => c.parent === t.id && !c.doneOn && timeOf(c.due) && !isLate(c) && on(dayOf(c.due)))); }, plain_ = () => S.events.filter(e => !(e.task && e.day === today()));
 const span_ = x => clock(new Date(x.at)) + (x.end ? ' to ' + clock(new Date(x.end)) : ''), miss = l => l.filter(x => x.missed).length;
 /** The one thing now: a call or a time set aside that is about to start, then a task with a time, one that is due, one that was missed today, one in progress, one that is overdue, and what comes later. "Not now" puts one behind the others for the day. The same order as on the phone. */
 /** From how many minutes before an event it comes first: a quarter of an hour, or as long as its reminder. */
@@ -307,7 +307,7 @@ function first() {
   const off = put(), l = [];
   for (const x of sits()) if (!x.done) l.push({ ...x, sit: true, rank: x.missed ? 2.5 : x.end ? until(x) <= (x.e ? lead_() : 15) ? 0 : 5 : 1 });
   for (const e of plain_()) if (e.day === today() && !e.done && timed(e) && until(e) > -10) l.push({ e, id: e.id, rank: until(e) <= lead_() ? 0 : 5, at: e.at });
-  for (const t of S.tasks) if (!t.doneOn && isNow(t) && !timed_(t) && !aside(t) && !S.tasks.some(p => p.id === t.parent && !p.doneOn && isNow(p))) l.push({ t, id: t.id, rank: isLate(t) ? 4 : !dayOf(t.due) ? 3 : 2, at: Schema.rank(t.priority || '') });
+  for (const t of S.tasks) if (!t.doneOn && isNow(t) && !timed_(t) && !aside(t) && !S.tasks.some(p => p.id === t.parent && !p.doneOn && isNow(p) && !aside(p))) l.push({ t, id: t.id, rank: isLate(t) ? 4 : !dayOf(t.due) ? 3 : 2, at: Schema.rank(t.priority || '') });
   return l.sort((a, b) => off.indexOf(a.id) - off.indexOf(b.id) || a.rank - b.rank || a.at - b.at)[0];
 }
 const later = id => () => core.set('put', { day: today(), ids: [...put().filter(x => x !== id), id] });
@@ -315,7 +315,7 @@ const about = t => { const d = dayOf(t.due), at = timeOf(t.due), of = nameOf(t);
 /** Starts a focus session of one of the three lengths, for a task or one of its times. */
 function start(t) { const g = box('start', ...S.times.map((m, i) => { const b = button(i === 1 ? 'on' : '', undefined, () => focusOn(t, m)); if (i === 1) { b.innerHTML = ICON.play; b.append(m + ' min'); } else b.textContent = m; b.setAttribute('aria-label', 'Start ' + m + ' minutes'); return b; })); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Start a focus session'); return g; }
 const foot = (...kids) => box('foot', ...kids), lead = (name, text) => { const s = el('span', 'n'); s.append(el('b', '', name), ' ', text); return s; };
-const showTask = (id, c = 'today') => { go(c); openTask = id; draw(); };
+const showTask = (id, c = 'today') => { go(c); openTask = id; draw(); }, part = e => { openTask = 'part/' + e.id + '/' + e.day; draw(); };
 
 function opening() {
   if (timer && !timer.to) return session();
@@ -339,7 +339,7 @@ function opening() {
   if (x.missed) d.append(next[0] ? lead('Then', next[0].name + ', ' + clock(new Date(next[0].at))) : el('span', 'n', rest ? 'Then ' + l.filter(t => !isLate(t))[0].name : 'Nothing else today'));
   else if (next.length) d.append(...[{ name: 'Now', cls: 'on' }, ...next.slice(0, 4)].map(s => box('seg ' + s.cls, el('i'), el('span', '', s.at ? clock(new Date(s.at)).replace(/:00| [ap]m/g, '') + ', ' + s.name : s.name))));
   else d.append(el('span', 'n', rest ? 'Then ' + l.filter(t => !isLate(t))[0].name : 'Nothing else today'));
-  return [hero(x.missed ? 'Missed at ' + clock(new Date(x.at)) : x.end ? soon(until(x)) : 'Now', x.name || t.name, x.missed ? of && 'For ' + of : x.end ? span_(x) + (of ? ', for ' + of : '') : about(t), () => showTask(t.id), pill('Not now', later(x.id), true), pill('Done', finish, true), start(x.sit ? x : t)), foot(d, link)];
+  return [hero(x.missed ? 'Missed at ' + clock(new Date(x.at)) : x.end ? soon(until(x)) : 'Now', x.name || t.name, x.missed ? of && 'For ' + of : x.end ? span_(x) + (of ? ', for ' + of : '') : about(t), () => { if (x.e) { go('today'); part(x.e); } else showTask(t.id); }, pill('Not now', later(x.id), true), pill('Done', finish, true), start(x.sit ? x : t)), foot(d, link)];
 }
 const halves = (a, b) => { const x = clock(new Date(a)), y = clock(new Date(b)); return (x.slice(-2) === y.slice(-2) ? x.slice(0, -3) : x) + ' to ' + y; };
 function session() {
@@ -366,6 +366,13 @@ function task(t, side = '', kid = false) {
   if (side) r.append(el('small', isLate(t) ? 'hot' : '', side));
   return r;
 }
+/** One of the times in the calendar that belong to a task. Done is for this one alone; the whole task stands beside it. */
+function partView(e, t) {
+  const over = e.done || !!t.doneOn, x = sits().find(s => s.id === e.id), shut = () => { openTask = ''; };
+  const left = box('col', head(e.day === today() ? e.time : near(e.day) + ', ' + e.time), el('h2', '', e.name),
+    box('acts', ...(over ? [pill('Not done', () => core.attend(e.id, e.day, false), true)] : [start(x || t), pill('Done', () => { shut(); core.attend(e.id, e.day, true); draw(); }, true)]), pill('Open in Calendar', () => see(e.id), true)));
+  return [box('two', left, box('col sc', box('line', head('Part of'), act('Back', () => { shut(); draw(); })), task(t)))];
+}
 /** One task by itself: its day, a focus session, and its sub-tasks. */
 function taskView(t) {
   const setDay = d => { openTask = ''; move(t, d); }, d = dayOf(t.due), mon = plus(today(), (8 - new Date().getDay()) % 7 || 7), days = [['Today', today()], ['Tomorrow', plus(today(), 1)], ...(mon === plus(today(), 1) ? [] : [['Monday', mon]])], kids = S.tasks.filter(c => c.parent === t.id && live(c)), set_ = S.events.find(e => e.task === t.id && !e.done) || S.events.find(e => e.task === t.id);
@@ -381,7 +388,7 @@ function run(r) {
   if (!r.id && !t && !e && !p) return document.createTextNode(r.t);
   const b = el('span', t ? t.doneOn ? 'did' : Day.late(t, today()) ? 'late' : '' : e?.done ? 'did' : r.id === 'overdue' ? 'late' : '', r.t);
   b.setAttribute('role', 'button'); b.tabIndex = 0; b.onkeydown = k => { if (k.key === 'Enter') b.click(); };
-  b.onclick = () => { if (t) { openTask = t.id; draw(); } else if (p) toProject(p.id); else if (r.id === 'overdue') { more.brief = false; draw(); } else if (e?.task) { openTask = e.task; draw(); } else see(e ? e.id : r.id); };
+  b.onclick = () => { if (t) { openTask = t.id; draw(); } else if (p) toProject(p.id); else if (r.id === 'overdue') { more.brief = false; draw(); } else if (e?.task) part(e); else see(e ? e.id : r.id); };
   return b;
 }
 const brief = () => { const d = el('div', 'br'); d.append(...S.brief.map(p => { const x = el('p'); x.append(...p.map(run)); return x; })); return d; };
@@ -396,7 +403,7 @@ function dayLine(ev, sits) {
   const mark = () => { marked = true; const m = box('at', el('i'), el('span', '', clock(new Date()).slice(0, -3))); m.setAttribute('role', 'img'); m.setAttribute('aria-label', 'The time now, ' + clock(new Date())); return m; };
   for (const i of l) {
     if (!marked && i.at > t0) d.append(mark());
-    const { s, e } = i, b = box('blk ' + (i.over ? 'did' : e ? 'ev' : s.missed ? 'miss' : x?.id === s.id ? 'on' : ''), whole(i.name, () => { if (e) see(e.id); else { openTask = s.t.id; draw(); } }), tickBox(i.name, i.over, () => { const y = e || s.e; if (y) core.attend(y.id, y.day, !i.over); else core.finish(s.t.id, !i.over); }));
+    const { s, e } = i, b = box('blk ' + (i.over ? 'did' : e ? 'ev' : s.missed ? 'miss' : x?.id === s.id ? 'on' : ''), whole(i.name, () => { if (e) see(e.id); else if (s.e) part(s.e); else { openTask = s.t.id; draw(); } }), tickBox(i.name, i.over, () => { const y = e || s.e; if (y) core.attend(y.id, y.day, !i.over); else core.finish(s.t.id, !i.over); }));
     // A call can be joined from ten minutes before it begins.
     b.append(e?.join && !i.over && t0 > i.at - 6e5 ? button('join', 'Join', () => { native('open', { url: e.join }); close(); }) : el('small', '', i.over ? 'Done' : e ? 'Event' : s.missed ? 'Missed' : nameOf(s.t) || 'Task'));
     if (s && !i.over) b.append(icon('play', 'Start the focus timer for ' + i.name, () => focusOn(s), 'play'));
@@ -567,7 +574,7 @@ function coming(tasks) {
   const l = [], t0 = today(), one = (day, at, name, side, cls, open) => l.push({ day, at, name, side, cls, open });
   for (const t of tasks) if (dayOf(t.due) > t0) one(dayOf(t.due), +timeOf(t.due) || 0, t.name, [timeOf(t.due) && clock(timeOf(t.due)), nameOf(t)].filter(Boolean).join(', '), t.doneOn ? 'did' : '', () => { openTask = t.id; draw(); });
   // A birthday is only worth knowing on the day.
-  for (const e of S.events) if (e.day > t0 && !/\bbirthday\b/i.test(e.name)) { const t = e.task && S.tasks.find(t => t.id === e.task); one(e.day, e.at, e.name, [e.time, t && nameOf(t)].filter(Boolean).join(', '), e.done ? 'did' : t ? '' : 'ev', () => { if (t) { openTask = t.id; draw(); } else see(e.id); }); }
+  for (const e of S.events) if (e.day > t0 && !/\bbirthday\b/i.test(e.name)) { const t = e.task && S.tasks.find(t => t.id === e.task); one(e.day, e.at, e.name, [e.time, t && nameOf(t)].filter(Boolean).join(', '), e.done ? 'did' : t ? '' : 'ev', () => { if (t) part(e); else see(e.id); }); }
   for (const e of S.others) { const by = dayOf(e.by), start = dayOf(e.start), f = () => see(e.id); if (by > t0 && (e.state === 'maybe' || !e.status)) one(by, 0, e.name, 'Sign-up closes', 'hot', f); if (start > plus(t0, Day.AHEAD) && e.state === 'open') one(start, 0, e.name, '', 'ev', f); }
   return l.sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.at - b.at);
 }
@@ -645,8 +652,8 @@ function sides() {
 }
 function pageOf() {
   if (mode === 'settings') return [box('sc set', ...pages[page].draw())];
-  const t = openTask && S.tasks.find(t => t.id === openTask);
-  if (t) return taskView(t);
+  const e = S.events.find(e => 'part/' + e.id + '/' + e.day === openTask), t = openTask && S.tasks.find(t => t.id === (e ? e.task : openTask));
+  if (t) return e ? partView(e, t) : taskView(t);
   if (card === 'capture') return sub.capture === '#note' ? views.notes() : views.folder();
   if (card === 'projects') return views.project();
   return views[sub.today]();
