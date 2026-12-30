@@ -67,6 +67,7 @@ textarea:focus,input:focus{outline:0}::placeholder{color:var(--s);opacity:1}
 .row .n{flex:1;align-self:stretch;min-height:48px;padding:12px 0;display:flex;flex-direction:column;justify-content:center}.row .n>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.whole .n>span{display:block!important;white-space:pre-line;user-select:text}
 .n small{font-size:14px;line-height:20px;color:var(--s);margin-top:2px}
 .row>small{flex:none;font-size:14px;color:var(--s);white-space:nowrap}.row>small.of{flex:0 1 auto;max-width:36%;overflow:hidden;text-overflow:ellipsis}.row>small.hot{color:var(--hot)}.row>svg{color:var(--s)}
+.place{background:var(--g);border-radius:18px;margin:4px -8px 2px;padding:2px 8px 12px}.place .row,.place+.row{border:0}.place .chip{min-height:40px;padding:0 12px;font-size:14px;background:var(--v)}
 .row.hot .n{color:var(--hot)}.row.soft .n{color:var(--s)}.row.lk .n{color:var(--a);font-weight:500}
 .under{margin-left:32px}
 .tick{flex:none;width:44px;height:48px;margin:0 -12px;display:grid;place-items:center}
@@ -614,6 +615,14 @@ function heroNow(x){
   const e=x.e;
   return hero(near(atOf(e)),e.name,e.time,()=>post('see',{id:e.id}),but('big','Done',()=>post('attend',{event:e.id,day:e.day,done:true})),but('big calm','Not now',()=>notNow(e.id)));
 }
+// A task without a day, in Coming up: a tap opens it where it stands, to give it one.
+function place(r){
+  const id=r.dataset.id, t=S.tasks.find(t=>t.id===id), n=r.querySelector('.n')||r.querySelector('button:not([role=checkbox])');if(!S.db.due||isDone(t))return r;
+  if(more.place!==id){n.onclick=()=>{more.place=id;draw()};return r}
+  const now=new Date(), d2=plus(2), set=v=>{more.place='';post('add',{item:{kind:'due',task:id,day:v}});draw()}, c=el('div','chips small'), b=el('label','chip','Pick a day'), p=el('input'), w=el('div','place');
+  p.type='date';p.setAttribute('aria-label','Pick a day');p.onchange=()=>p.value&&set(p.value);b.append(p);
+  c.append(chip('Today',false,()=>set(iso(now))),chip('Tomorrow',false,()=>set(plus(1))),chip(new Date(d2+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}),false,()=>set(d2)),b);w.append(r,c);return w;
+}
 const pages={
   today(){
     const setup=S.notion&&S.db.looked&&!S.db.tasks&&!S.db.projects?[next(link('Choose your databases',()=>push('notion')))]:!S.notion?[next(link('Connect Notion',()=>push('notion')))]:[];
@@ -646,7 +655,7 @@ const pages={
     return[c,head('Five weeks'),days7(' old',''),...h.weeks.map((_,k)=>week(h,k,short(h.from[k]),'',' old')),Object.assign(el('div'),{style:'height:14px'}),next(link('How often',()=>change(h),'',h.often)),...(S.kept==='notion'&&!id.startsWith('new-')?[next(link('Open in Notion',()=>post('see',{id})))]:[])]},
   // This week by day, then what comes after it, then the tasks without a day.
   soon(){
-    const now=iso(new Date()), end=plus(6-dow()), days={}, later=[], put=(d,x)=>d<=end?(days[d]??=[]).push(x):later.push([d,x]), l=S.db.tasks?open().filter(t=>!isNow(t)):[], none=l.filter(t=>!dayOf(t)), out=[], all=S.db.tasks?open():[];
+    const now=iso(new Date()), end=plus(6-dow()), days={}, later=[], put=(d,x)=>d<=end?(days[d]??=[]).push(x):later.push([d,x]), l=S.db.tasks?open().filter(t=>!isNow(t)):[], none=l.filter(t=>!dayOf(t)&&!aside(t)), out=[], all=S.db.tasks?open():[];
     l.filter(t=>dayOf(t)).forEach(t=>put(dayOf(t),{t}));
     S.events.filter(e=>e.day>now).forEach(e=>put(e.day,{e}));
     for(const e of S.others||[]){
@@ -658,8 +667,8 @@ const pages={
     const strip=el('div','ds'), ev=S.events;for(let i=0;i<7;i++){const d=plus(i-dow()), n=Math.min(3,all.filter(t=>dayOf(t)===d&&!isDone(t)).length+(d>=now?ev.filter(e=>e.day===d&&!e.done).length:0)), b=but(d===now?'on':d<now?'past':'',null,()=>{if(d===now){turn(-1);return}$('d'+d)?.scrollIntoView({behavior:'smooth',block:'start'})},dayName(d)+(n?', '+n+(n>1?' things':' thing'):'')), u=el('i');for(let k=0;k<n;k++)u.append(el('u'));b.append(LET[i],el('b','',+d.slice(8)),u);strip.append(b)}
     const row=x=>x.name?link(x.name,x.fn,x.cls||''):event(x.e,x.e.time), nice=d=>Math.round((new Date(d)-new Date(now))/864e5)<14?new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}):say(d);
     for(const d of Object.keys(days).sort()){const x=days[d], hd=head(dayName(d));hd.id='d'+d;out.push(hd,...x.filter(x=>x.name).map(row),...x.filter(x=>x.e).map(row),...tree(x.filter(x=>x.t).map(x=>x.t),true,false))}
+    if(none.length){const l=tree(none,true), n=more.none||l.length<7?l.length:5;out.push(head('No day yet'),...l.slice(0,n).map(place),...(l.length>n?[next(link(l.length-n+' more',()=>{more.none=true;draw()}))]:[]))}
     if(later.length)out.push(head('After this week'),...later.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).map(([d,x])=>{if(!x.t)return x.e?event(x.e,nice(d)):link(x.name,x.fn,x.cls||'',nice(d));const r=task(x.t);if(r.lastChild.tagName==='SMALL')r.lastChild.textContent=nice(d);return r}));
-    if(none.length)out.push(head('No day yet'),...(more.none||none.length<4||!out.length?tree(none,true):[next(link(none.filter(t=>!isDone(t)).length+' tasks to place',()=>{more.none=true;draw()}))]));
     return[strip,...(out.length?out:[plain('Nothing planned yet','','soft')]),...(S.notion?S.db.tasks?[]:[missing('tasks')]:[next(link('Connect Notion',()=>push('notion')))])]},
   projects(){
     if(!S.notion||!S.db.projects&&(S.db.looked||!S.projects.length))return[missing('projects')];

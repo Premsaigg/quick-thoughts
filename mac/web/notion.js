@@ -207,14 +207,14 @@ class Notion {
     }
   }
 
-  /** Every open task: {id, name, due, end, status, doing, priority, projects, parent, minutes, edited}. due keeps the time if it has one, and end is when its time is over, if it says so. */
+  /** Every open task: {id, name, due, end, status, doing, priority, projects, parent, minutes, edited}. doing: in progress, in a list that has no days; one that has them says by its day what is for today. due keeps the time if it has one, and end is when its time is over, if it says so. */
   async tasks() {
     const u = this.tasks_, open = u.kind === 'checkbox' ? [{ property: u.status, checkbox: { equals: false } }] : u.closed.map(c => ({ property: u.status, [u.kind]: { does_not_equal: c } }));
     return (await this.query(u.id, open.length ? { and: open } : null, u.due ? [{ property: u.due, direction: 'ascending' }] : null, 500)).map(p => this.task(p));
   }
   task(page) {
     const u = this.tasks_, st = state(page, u);
-    return { id: page.id, name: titled(page, u) || 'Untitled', due: value(page, u.due).date?.start || '', end: timeOf(value(page, u.due).date?.end) ? value(page, u.due).date.end : '', status: st, doing: u.doing.includes(st), priority: value(page, u.priority)[u.priorityKind]?.name || '',
+    return { id: page.id, name: titled(page, u) || 'Untitled', due: value(page, u.due).date?.start || '', end: timeOf(value(page, u.due).date?.end) ? value(page, u.due).date.end : '', status: st, doing: !u.due && u.doing.includes(st), priority: value(page, u.priority)[u.priorityKind]?.name || '',
       projects: links(page, u.project), parent: links(page, u.parent)[0] || '', minutes: value(page, u.minutes).number || 0, edited: page.last_edited_time || '' };
   }
   /** Every project: {id, name, status, stage, old, order, edited}. */
@@ -497,7 +497,7 @@ function headingDay(block, today) {
 /** Decides what the Today card shows. */
 const Day = {
   AHEAD: 14, WHOLE: 'All day',
-  /** Tasks due today by priority, then ones in progress without a day. Ticked ones stay for the day, at the end. */
+  /** Tasks due today by priority, then ones in progress in a list without days. Ticked ones stay for the day, at the end. */
   tasks(all, today) {
     const by = (a, b) => Schema.rank(a.priority) - Schema.rank(b.priority), open = all.filter(t => !t.doneOn);
     return [...open.filter(t => dayOf(t.due) === today).sort(by), ...open.filter(t => !dayOf(t.due) && t.doing).sort(by), ...all.filter(t => t.doneOn === today)];

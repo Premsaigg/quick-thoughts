@@ -70,6 +70,11 @@ func test(_ p: Page) {
         await until("a click opens the board") { await js("mode") == "board" && p.panel.isKeyWindow }
         await until("it opens on the one thing now") { await js("document.querySelector('h1').innerText") == "Call the bank" }
         await shot("open"); await click("#tabs button:nth-child(2)"); await until("a click on Today shows the day") { await js("card") == "today" }; await shot("today")
+        // Four sessions with long names: each name stands whole on its card, in WebKit too
+        let names = "['Choose which ideas to keep for spring','Comment on the app review and pick a design','Start the plan for the garden','Set the priorities for the week']"
+        await until("long names stand whole on their cards") { await js("(core.mac.events = \(names).map((name, i) => ({ event: 'n' + i, name, begin: +new Date(today() + 'T0' + (6 + i) + ':00:00'), end: +new Date(today() + 'T0' + (6 + i) + ':50:00'), calendar: 'k', pages: ['a'] })), core.tell(), [...document.querySelectorAll('.slot .n span')].filter(e => e.innerText.length > 25 && e.clientHeight >= 36 && e.clientHeight % 18 === 0 && e.scrollHeight <= e.clientHeight && e.getBoundingClientRect().bottom <= e.closest('.blk').querySelector('small').getBoundingClientRect().top + 1).length)") == "4" }
+        await shot("names"); _ = await js("(core.mac.events = [], core.tell(), 1)")
+        await until("the sound at the end of a session is there") { await js("native('sound')") == "true" }
         await click("#tabs button:nth-child(1)"); await until("and one on Capture") { await js("card") == "capture" }
         await click("#side button:nth-child(2)"); await until("and one on a folder") { await js("sub.capture") == "journal" }
         await until("the phone's note is there") { await js("document.body.innerText.includes('Written on the phone')") == "true" }

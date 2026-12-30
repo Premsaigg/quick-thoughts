@@ -329,6 +329,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
             if a["sound"] as? Bool == true { n.sound = .default }
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: text("id"), content: n, trigger: nil))
             reply(true, nil)
+        case "sound": NSSound(named: "Glass")?.play(); reply(true, nil)
         case "focus": focus(on ?? false, soft: a["soft"] as? Bool ?? false, quiet: a["quiet"] as? Bool ?? false); reply(true, nil)
         case "shape":
             seen = NSSize(width: a["w"] as? Double ?? 176, height: a["h"] as? Double ?? 32)

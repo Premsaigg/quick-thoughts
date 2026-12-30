@@ -118,7 +118,7 @@ final class Notion {
     String name = plain(value(page, tasks.getString("title")).optJSONArray("title")).trim(), kind = tasks.getString("kind");
     String st = kind.equals("checkbox") ? value(page, tasks.getString("status")).optBoolean("checkbox") ? "Done" : "Not started" : option(page, tasks.getString("status"), kind);
     return o("id", page.getString("id"), "name", name.isEmpty() ? "Untitled" : name, "due", due == null ? "" : due.optString("start"), "end", due == null || due.isNull("end") || due.optString("start").length() < 11 ? "" : due.optString("end"),
-        "status", st, "doing", Schema.has(tasks.optJSONArray("doing"), st), "priority", option(page, tasks.optString("priority"), tasks.optString("priorityKind")),
+        "status", st, "doing", tasks.optString("due").isEmpty() && Schema.has(tasks.optJSONArray("doing"), st), "priority", option(page, tasks.optString("priority"), tasks.optString("priorityKind")),
         "projects", links(page, tasks.optString("project")), "parent", links(page, tasks.optString("parent")).optString(0), "minutes", value(page, tasks.optString("minutes")).optInt("number"), "edited", page.optString("last_edited_time"));
   }
 
