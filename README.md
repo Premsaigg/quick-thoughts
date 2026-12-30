@@ -19,7 +19,7 @@ If it's about your day, pick **Journal** and it joins today's daily note. If it'
 - **Habits:** the ring beside **Write or speak** shows how many are left today. Tap it to tick them off. The Habits page under Today shows your week, and five weeks of each habit. A habit can be for every day, for some days, or for a number of times a week. It can tick itself when you save a note in a folder. Once it needs no thought, call it **Second nature**, and it leaves the ring and the reminders.
 - **Projects:** a tab of its own, with each active project and its next task, then the planned ones. Open one to change its status, tick its tasks and add notes.
 - **Ideas:** under Projects, for ideas that aren't projects yet. Add notes to one, then make it a project or drop it.
-- **Notifications:** one in the morning with the brief and the day's habits, one in the evening to log the habits that are left, a reminder the day before a sign-up closes, and an evening nudge if you wrote nothing. Each is off until you turn it on.
+- **Notifications:** one 10 minutes, 30 minutes or an hour before an event, with its place, one in the morning with the brief and the day's habits, one in the evening to log the habits that are left, a reminder the day before a sign-up closes, and an evening nudge if you wrote nothing. Each is off until you turn it on.
 - **Colours:** choose the background, and the folders take shades that match it. You can also pick a colour for each folder yourself.
 - **Widgets:** write a note, finish the next thing and tick off habits from your home screen.
 - **Offline:** notes are kept on your phone until they can be sent.
@@ -107,6 +107,8 @@ You don't have to make these two. Open **Habits** in the app and tap **Make the 
 | Habit log | From | Select: Phone, Mac, By itself | Says where it was ticked |
 
 An event that is in Notion and in your phone's calendar, with the same name and day, shows once. The app never changes your phone's calendar: a tick on an event from there stays in the app.
+
+The reminder before an event covers every event with a time, from Notion and from the calendars you left switched on. Events that last all day, and those marked Interested or Skipped, get none. If your calendar app reminds you too, turn one of them off.
 
 An event whose description links to one of your tasks in Notion counts as time set aside for that task. It opens the task, can be started late, and is ticked by itself.
 
@@ -200,6 +202,7 @@ The Mac app sits at the notch, or in the middle of the menu bar on a Mac without
 - **Capture, Today and Projects** at the top hold the rest: a page to write on, your notes by folder, the day as a line of time, what is coming up with the tasks that have no day yet, your habits, and each project with its next task. The window closes when the pointer leaves, and keeps what you were writing.
 - **Drop** a link or some text on the notch, or select text in another app and choose **Services, Add to Quick thoughts**.
 - Beside the notch stands what is next today, or the focus timer, such as "12 of 25 min".
+- **Before an event**, if you turn it on under **Notifications**, the notch plays one sound, glows for a moment and counts down the minutes. An online event has a **Join** button.
 - **A focus session** belongs to a task. Start it from the opening view, with ▶ on a task, or from the menu bar. When its time is up, the app plays one sound and glows for a moment, and the timer goes on until you press **Done**, which ticks the task, or **Stop**. Then it asks what you got done. If the Mac wasn't touched for 15 minutes, that time is left out unless you say it counts. The minutes add up on the task in Notion, in a number field called **Minutes** (the app can add it for you, under **Connections**), and your line goes to the project's notes, or to the task's own page if it has no project.
 - **The evening wrap-up** comes only on a day when more of today's tasks are open than done. Close them, or move them to another day. Its time is under **Notifications**.
 - **The icon in the menu bar** opens the window, a line to write on, a focus session on one of today's tasks, and the settings.
@@ -220,6 +223,7 @@ It works with the phone app, or without it. Set up each one with the same Notion
 - **Folders:** the phone leads. Their names and order come over to the Mac by themselves.
 - **The Mac's notes on the phone:** pick the Mac's file once in the phone app, under **Connections**.
 - **Habits:** both show the same ticks, through Notion.
+- **The reminder before an event** has its own switch on each. If both are on, both remind you.
 - **The morning and evening reminders:** under **Notifications**, the Mac asks where they should come: on the Mac, on the phone, or on the one you're using. The last one needs the Mac's file on the phone, and the phone then waits five minutes to see if the Mac was first.
 
 ## Privacy

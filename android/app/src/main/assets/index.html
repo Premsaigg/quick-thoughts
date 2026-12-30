@@ -599,21 +599,23 @@ const sorted=()=>S.projects.slice().sort((a,b)=>a.order-b.order||a.name.localeCo
 const atOf=e=>e.at||(m=>m?new Date().setHours(m[1]%12+(m[3]==='pm'?12:0),+m[2],0,0):0)(/^(\d+):(\d+) (am|pm)$/.exec(e.time)), timed=e=>/^\d/.test(e.time);
 const rank=t=>(m=>/urgent|immediate|critical|asap|highest|\bp0\b/.test(m)?-1:/lowest|low|minor|\bp[3-9]\b/.test(m)?3:/high|\bp1\b/.test(m)?0:/medium|normal|\bp2\b/.test(m)?1:2)((t.priority||'').toLowerCase());
 const put=()=>{try{const x=JSON.parse(localStorage.put||'{}');return x.day===iso(new Date())?x.ids:[]}catch(e){return[]}};
-const sitting=(at,end)=>{end=end>at?end:0;const missed=gone(at,end);return{at,end,missed,rank:missed?3:!end?1:at-Date.now()<=9e5?0:6}};
+// From how long before an event it comes first: a quarter of an hour, or as long as its reminder.
+const lead=()=>Math.max(15,+S.alerts.event||0), whenAt=e=>e.time+(e.place?', '+e.place:'');
+const sitting=(at,end,soon=15)=>{end=end>at?end:0;const missed=gone(at,end);return{at,end,missed,rank:missed?3:!end?1:at-Date.now()<=soon*6e4?0:6}};
 function first(){
   const now=Date.now(), today=iso(new Date()), off=put(), l=[];
-  for(const e of S.events)if(e.day===today&&!e.done&&timed(e)){const at=atOf(e), m=(at-now)/6e4, t=ofE(e);if(t){if(!isDone(t))l.push({e,t,...sitting(at,e.end||0),id:e.id})}else if(m>-10)l.push({e,id:e.id,rank:m<=15?0:6,at})}
+  for(const e of S.events)if(e.day===today&&!e.done&&timed(e)){const at=atOf(e), m=(at-now)/6e4, t=ofE(e);if(t){if(!isDone(t))l.push({e,t,...sitting(at,e.end||0,lead()),id:e.id})}else if(m>-10)l.push({e,id:e.id,rank:m<=lead()?0:6,at})}
   for(const t of S.db.tasks?open():[])if(!isDone(t)&&isNow(t)&&!aside(t)&&!S.tasks.some(p=>p.id===t.parent&&!isDone(p)&&isNow(p)&&!aside(p)))l.push(timeOf(t)&&!late(t)?{t,...sitting(+new Date(t.due),endOf(t)),id:t.id}:{t,id:t.id,rank:late(t)?5:!dayOf(t)?4:2,at:rank(t)});
   return l.sort((a,b)=>off.indexOf(a.id)-off.indexOf(b.id)||a.rank-b.rank||a.at-b.at)[0];
 }
 function notNow(id){const l=put().filter(x=>x!==id);l.push(id);localStorage.put=JSON.stringify({day:iso(new Date()),ids:l});post('later',{ids:l});draw()}
 function hero(k,name,about,open,...acts){const h=el('div','hero'),t=el('h1'),a=el('div','acts');if(open)t.append(but('',name,open));else t.textContent=name;a.append(...acts);h.append(el('p','k',k),t);if(about)h.append(el('p','',about));if(acts.length)h.append(a);return h}
 function heroNow(x){
-  const near=at=>{const m=Math.round((at-Date.now())/6e4);return m>15?'Next':m>0?'In '+m+(m>1?' minutes':' minute'):'Now'};
+  const near=(at,soon=15)=>{const m=Math.round((at-Date.now())/6e4);return m>soon?'Next':m>0?m===60?'In an hour':'In '+m+(m>1?' minutes':' minute'):'Now'};
   if(x.t){const t=x.t, p=S.projects.find(p=>t.projects.includes(p.id)), at=timeOf(t), h=n=>hour(new Date(n)), about=x.missed?p?'For '+p.name:'':x.end?h(x.at)+' to '+h(x.end)+(p?', for '+p.name:''):x.e?h(x.at)+(p?', for '+p.name:''):(late(t)?'Overdue since '+say(dayOf(t)):at?(new Date(t.due)<new Date()?'Was due at ':'Before ')+at:dayOf(t)?'Due today':'In progress')+(p?', for '+p.name:'');
-    return hero(x.missed?'Missed at '+h(x.at):x.end?near(x.at):'Now',(x.e||t).name,about,()=>openTask(t.id),but('big','Done',()=>x.e?post('attend',{event:x.e.id,day:x.e.day,done:true}):post('finish',{task:t.id,done:true})),but('big calm','Not now',()=>notNow(x.id)))}
+    return hero(x.missed?'Missed at '+h(x.at):x.end?near(x.at,x.e?lead():15):'Now',(x.e||t).name,about,()=>openTask(t.id),but('big','Done',()=>x.e?post('attend',{event:x.e.id,day:x.e.day,done:true}):post('finish',{task:t.id,done:true})),but('big calm','Not now',()=>notNow(x.id)))}
   const e=x.e;
-  return hero(near(atOf(e)),e.name,e.time,()=>post('see',{id:e.id}),but('big','Done',()=>post('attend',{event:e.id,day:e.day,done:true})),but('big calm','Not now',()=>notNow(e.id)));
+  return hero(near(atOf(e),lead()),e.name,whenAt(e),()=>post('see',{id:e.id}),but('big','Done',()=>post('attend',{event:e.id,day:e.day,done:true})),but('big calm','Not now',()=>notNow(e.id)));
 }
 // A task without a day, in Coming up: a tap opens it where it stands, to give it one.
 function place(r){
@@ -701,7 +703,7 @@ const pages={
       step(3,S.calendar,'Your calendar','Shows your events. The app only reads them.',...(S.calendar?[]:[but('txt','Show my calendar',()=>post('calendar'))])),
       step(4,S.mac==='on','The Mac app','Shows what you wrote on your Mac here too. '+(S.inbox?'Pick its file “Phone captures Mac” in the same folder.':'First choose where notes go.'),...(S.mac!=='on'&&S.inbox?[but('txt','Choose its file',()=>post('mac'))]:[]))]},
   connect(){
-    const n=S.calendars.filter(c=>c.on).length, on=['brief','habits','closing','nudge'].filter(k=>S.alerts[k]).length, go1=(t,to,side)=>next(link(t,typeof to==='string'?()=>push(to):to,'',side));
+    const n=S.calendars.filter(c=>c.on).length, on=['event','brief','habits','closing','nudge'].filter(k=>S.alerts[k]).length, go1=(t,to,side)=>next(link(t,typeof to==='string'?()=>push(to):to,'',side));
     return[card(go1('Obsidian notes',()=>post('file'),S.inbox?'Connected':'Choose'),...(S.inbox?[go1('The Mac’s notes',()=>post('mac'),S.mac==='on'?'Connected':S.mac?'Choose again':'Choose')]:[]),go1('Notion','notion',S.notion?'Connected':'Connect'),S.calendar?go1('Calendars','calendars',n===S.calendars.length?'All':n?n+' of '+S.calendars.length:'None'):go1('Show my calendar',()=>post('calendar'))),
       card(go1('Folders','buttons',S.buttons.join(', ')),go1('Colours','colours',covers[S.colours.cover]),go1('Notifications','alerts',on?on+' on':'Off')),
       ...(S.inbox&&S.mac!=='on'?[quiet('With the Mac app, pick its file “Phone captures Mac” in the same folder. Its notes then show here too.')]:[]),
@@ -725,12 +727,13 @@ const pages={
       ...S.buttons.flatMap((n,i)=>row('b'+i,n,tint(i),looks[i],c=>set({},looks.map((x,k)=>k===i?c:x===c?looks[i]:x)))),
       ...['tasks','projects'].flatMap(k=>row(k,k==='tasks'?'Tasks and events':'Projects','c'+S.colours[k],S.colours[k],c=>set({[k]:c,...(S.colours[other[k]]===c?{[other[k]]:S.colours[k]}:{})})))),
       but('txt','Back to the first colours',()=>{more.dot=null;set({cover:0,tasks:3,projects:2},looks.map((_,i)=>i))})])]},
-  // Each notification is off until it is turned on. The two of the day also have a time.
+  // Each notification is off until it is turned on. The first has how long before, and the two of the day have a time.
   alerts(){
     const a=S.alerts, set=(what,at)=>{S.alerts={...a,[what]:at};post('alert',{what,at});draw()};
     const times=(k,first,t)=>{if(!a[k])return[];const d=el('div','chips small'), l=el('label','chip'), i=el('input'), own=!t.some(x=>x[1]===a[k]);l.textContent=own?clock(a[k]):'Pick';l.setAttribute('aria-pressed',own);i.type='time';i.value=a[k];i.setAttribute('aria-label','Pick a time');i.onchange=()=>i.value&&set(k,i.value);l.append(i);d.append(...t.map(([x,v])=>chip(x,a[k]===v,()=>set(k,v))),l);d.style.padding='2px 0 14px';return[d]};
     const two=(name,k,first,about,t)=>[flip(name,!!a[k],()=>set(k,a[k]?'':first),about),...times(k,first,t)];
-    return[card(...two('Morning','brief','07:00',S.kept?'The brief and today’s habits':'The brief',[['6:30','06:30'],['7:00','07:00'],['8:00','08:00']]),...two('Evening, to log habits','habits','20:30','Only if something is left',[['7:30','19:30'],['8:30','20:30'],['9:30','21:30']])),
+    const m=[['10 min','10'],['30 min','30'],['1 hour','60']], c=el('div','chips small');c.style.padding='2px 0 14px';c.append(...m.map(([x,v])=>chip(x,a.event===v,()=>set('event',v))));
+    return[card(flip('Before an event',!!a.event,()=>set('event',a.event?'':'30')),...(a.event?[c]:[])),card(...two('Morning','brief','07:00',S.kept?'The brief and today’s habits':'The brief',[['6:30','06:30'],['7:00','07:00'],['8:00','08:00']]),...two('Evening, to log habits','habits','20:30','Only if something is left',[['7:30','19:30'],['8:30','20:30'],['9:30','21:30']])),
       card(flip('Registration deadlines',!!a.closing,()=>set('closing',a.closing?'':'09:00'),'The day before one closes'),flip('Evening nudge to write',!!a.nudge,()=>set('nudge',a.nudge?'':'21:00'),'At 9:00 pm, if you wrote nothing'))]},
 };
 const covers=['Blue','Forest','Plum','Ink'], shades=['Yellow','Coral','Mint','Sky','Pink','Lilac','Teal','Sand'];

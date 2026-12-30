@@ -126,15 +126,30 @@ function next() {
   return l.filter(x => x.at >= t - 5 * 60000).sort((a, b) => a.at - b.at)[0];
 }
 
+/** The event that is about to begin, from its reminder until five minutes after it began. */
+const soon_ = () => core.lead() ? core.starts(Date.now() - 5 * MIN).find(e => e.starts - Date.now() <= core.lead()) : null;
+let ringing = null; // its reminder, for a moment also in front of the timer
+/** One sound and a glow. */
+function cue() { native('sound'); $('n').classList.add('cue'); clearTimeout(cue.t); cue.t = setTimeout(() => $('n').classList.remove('cue'), 5000); }
+function remind() {
+  const [e] = core.ahead(), c = soon_(), was = remind.was; remind.was = c ? c.key + Math.round((c.starts - Date.now()) / MIN) : '';
+  if (!e) { if (was !== remind.was && !timer) strip(); return; } // the minutes until it begins
+  ringing = e; back = false; cue(); setTimeout(() => { ringing = null; strip(); }, 10000);
+  if (mode === 'closed') strip(); else if (mode === 'board' && !card && !timer) draw();
+}
+
 function strip() {
   if (!S || mode !== 'closed') return;
   const L = $('left'), R = $('right'), put = (icon, t, r = []) => { const w = el('span', 't', t); L.replaceChildren(icon, w); R.replaceChildren(...r); }, mark = (k, c) => { const i = el('span'); i.innerHTML = ICON[k]; i.style.color = c; return i; }, dot = () => { const d = el('i', 'dot'); d.style.background = 'var(--strip,#b9b2e9)'; return d; };
   const small = (k, name, fn) => { const b = el('button'); b.innerHTML = ICON[k]; b.setAttribute('aria-label', name); b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
-  let bare = false; const n = S.next || over ? next() : null;
+  const inn = e => { const m = Math.round((e.starts - Date.now()) / MIN), c = el('span', 'clock past'); if (m > 0) c.append('in ', el('b', '', m), ' min'); else c.append(el('b', '', 'now')); return c; };
+  let bare = false; const n = S.next || over ? next() : null, ev = soon_();
   if (flash) put(mark(flash.icon, flash.icon === 'ok' ? '#5fd39a' : '#ffc83d'), flash.words, flash.side ? [el('span', '', flash.side)] : []);
+  else if (ringing) put(dot(), ringing.name, [inn(ringing)]);
   else if (timer?.to) put(mark('ok', '#5fd39a'), timer.name, [el('span', '', 'What got done?')]);
   else if (timer?.away) put(dot(), timer.name, [el('span', '', `Away ${gone()} min`)]);
   else if (timer) put(dot(), timer.name, [watch(), small(timer.since ? 'pause' : 'play', timer.since ? 'Pause' : 'Go on', pause), small('x', 'Stop the timer', stop)]);
+  else if (ev) put(dot(), ev.name, [inn(ev)]);
   else if (S.wrap) put(dot(), `${S.wrap.open.length} of ${S.wrap.open.length + S.wrap.done} still open`, [el('span', '', 'Close or move')]);
   else if (S.reminded && left_().length) put(dot(), 'Habits', [el('span', '', left_().length + ' left')]);
   else if (core.s.draft) put(mark('pen', '#ffc83d'), 'Draft', n ? [el('span', '', clock(new Date(n.at)))] : []);
@@ -155,6 +170,7 @@ const keepTimer = t => core.set('timer', timer = t), gone = () => Math.round((ti
 /** '12 of 25 min' */
 function watch(cls = '') { const c = el('span', 'clock ' + cls + (past() ? ' past' : '')); c.append(el('b', '', mins()), el('span', '', ` of ${timer.len / MIN} min`)); return c; }
 let left_at = 0, ticks = 0, drawn = '';
+setInterval(() => { if (S) remind(); }, 5000);
 setInterval(async () => {
   if (mode === 'board' && !card && !timer) minute();
   if (!timer) { left_at = 0; return; }
@@ -169,7 +185,7 @@ setInterval(async () => {
       if (idle >= AWAY) left_at ||= at - idle; else if (left_at) { back_(left_at, at - idle); left_at = 0; }
       if (ticks % 60 === 0) core.keep();
     }
-    if (!timer.cued && past()) { timer.cued = true; core.keep(); native('sound'); $('n').classList.add('cue'); setTimeout(() => $('n').classList.remove('cue'), 5000); }
+    if (!timer.cued && past()) { timer.cued = true; core.keep(); cue(); }
   } else left_at = 0;
   const now_ = [mins(), past(), !!timer.away].join(); if (now_ !== drawn) { drawn = now_; strip(); } ticking();
 }, 1000);
@@ -285,10 +301,12 @@ const sits = () => Day.sittings(S.tasks, S.events, today()), timed_ = t => dayOf
 const aside = t => !isLate(t) && S.events.some(e => e.task === t.id && !e.done && (e.day === today() || dayOf(t.due) !== today())), plain_ = () => S.events.filter(e => !(e.task && e.day === today()));
 const span_ = x => clock(new Date(x.at)) + (x.end ? ' to ' + clock(new Date(x.end)) : ''), miss = l => l.filter(x => x.missed).length;
 /** The one thing now: a call or a time set aside that is about to start, then a task with a time, one that is due, one that was missed today, one in progress, one that is overdue, and what comes later. "Not now" puts one behind the others for the day. The same order as on the phone. */
+/** From how many minutes before an event it comes first: a quarter of an hour, or as long as its reminder. */
+const lead_ = () => Math.max(15, core.lead() / MIN);
 function first() {
   const off = put(), l = [];
-  for (const x of sits()) if (!x.done) l.push({ ...x, sit: true, rank: x.missed ? 2.5 : x.end ? until(x) <= 15 ? 0 : 5 : 1 });
-  for (const e of plain_()) if (e.day === today() && !e.done && timed(e) && until(e) > -10) l.push({ e, id: e.id, rank: until(e) <= 15 ? 0 : 5, at: e.at });
+  for (const x of sits()) if (!x.done) l.push({ ...x, sit: true, rank: x.missed ? 2.5 : x.end ? until(x) <= (x.e ? lead_() : 15) ? 0 : 5 : 1 });
+  for (const e of plain_()) if (e.day === today() && !e.done && timed(e) && until(e) > -10) l.push({ e, id: e.id, rank: until(e) <= lead_() ? 0 : 5, at: e.at });
   for (const t of S.tasks) if (!t.doneOn && isNow(t) && !timed_(t) && !aside(t) && !S.tasks.some(p => p.id === t.parent && !p.doneOn && isNow(p))) l.push({ t, id: t.id, rank: isLate(t) ? 4 : !dayOf(t.due) ? 3 : 2, at: Schema.rank(t.priority || '') });
   return l.sort((a, b) => off.indexOf(a.id) - off.indexOf(b.id) || a.rank - b.rank || a.at - b.at)[0];
 }
@@ -311,10 +329,10 @@ function opening() {
       foot(n ? lead(near(n.day), n.name) : el('span', 'n', 'Nothing planned yet'), act('Coming up', () => go('today', 'soon')))];
   }
   const next = [...ev.filter(e => !e.done && timed(e) && e.id !== x.id && until(e) > -10).map(e => ({ name: e.name, at: e.at, cls: 'ev' })), ...left.filter(s => !s.missed).map(s => ({ name: s.name, at: s.at, cls: '' }))].sort((a, b) => a.at - b.at);
-  const soon = m => m > 60 ? 'Next' : m > 0 ? 'In ' + m + (m > 1 ? ' minutes' : ' minute') : 'Now';
+  const soon = m => m > 60 ? 'Next' : m === 60 ? 'In an hour' : m > 0 ? 'In ' + m + (m > 1 ? ' minutes' : ' minute') : 'Now';
   if (x.e && !x.sit) {
     const e = x.e, m = until(e), then = l.filter(t => !isLate(t)).sort((a, b) => (+timeOf(a.due) || 9e15) - (+timeOf(b.due) || 9e15))[0];
-    return [hero(soon(m), e.name, e.time, () => see(e.id), pill('Not now', later(e.id), true), ...(e.join && m <= 10 ? [pill('Done', () => core.attend(e.id, e.day, true), true), pill('Join', () => { native('open', { url: e.join }); close(); })] : [pill('Done', () => core.attend(e.id, e.day, true))])),
+    return [hero(soon(m), e.name, [e.time, e.place].filter(Boolean).join(', '), () => see(e.id), pill('Not now', later(e.id), true), ...(e.join && m <= Math.max(10, core.lead() / MIN) ? [pill('Done', () => core.attend(e.id, e.day, true), true), pill('Join', () => { native('open', { url: e.join }); close(); })] : [pill('Done', () => core.attend(e.id, e.day, true))])),
       foot(then ? lead('Then', then.name + (timeOf(then.due) ? (then.end ? ', ' : ', before ') + clock(timeOf(then.due)) : '')) : next[0] ? lead('Then', next[0].name + ', ' + clock(new Date(next[0].at))) : el('span', 'n', 'Nothing after it today'), link)];
   }
   const t = x.t, d = box('slim'), of = nameOf(t), finish = () => x.e ? core.attend(x.e.id, x.e.day, true) : core.finish(t.id, true);
@@ -585,8 +603,8 @@ const seg = (l, on, fn) => box('sg', ...l.map(([n, v]) => { const b = button('',
 const field = (ph, btn, fn, type = 'text') => { const f = el('form', 'f'), i = el('input'); i.type = type; i.placeholder = ph; i.setAttribute('aria-label', ph); i.autocomplete = 'off'; f.append(i, el('button', '', btn)); f.onsubmit = e => { e.preventDefault(); if (i.value.trim()) fn(i.value.trim(), i); }; return f; };
 const folders = l => { more.dup = new Set(l.map(n => n.trim().toLowerCase())).size < l.length; more.dup ? draw() : core.setButtons(l); };
 const hour = at => { const d = new Date(); const [h, m] = at.split(':'); d.setHours(h, m); return clock(d); };
-const alerts = () => [['brief', 'Morning', '07:00', S.kept ? 'the brief and today’s habits' : 'the brief'], ['habits', 'Evening, to log habits', '20:30', 'only if something is left'], ['closing', 'Registration deadlines', '09:00', 'the day before one closes'], ['nudge', 'Evening nudge to write', '21:00'], ['wrap', 'Evening wrap-up', '21:00']];
-const setAlert = (k, at) => { core.s.rewrite = true; core.set('alerts', { ...core.s.alerts, [k]: at }); if (at) native('allow', { what: 'alerts' }); };
+const alerts = () => [['event', 'Before an event', '30'], ['brief', 'Morning', '07:00', S.kept ? 'the brief and today’s habits' : 'the brief'], ['habits', 'Evening, to log habits', '20:30', 'only if something is left'], ['closing', 'Registration deadlines', '09:00', 'the day before one closes'], ['nudge', 'Evening nudge to write', '21:00'], ['wrap', 'Evening wrap-up', '21:00']];
+const setAlert = (k, at) => { core.s.rewrite = true; core.set('alerts', { ...core.s.alerts, [k]: at }); if (at && k !== 'event') native('allow', { what: 'alerts' }); };
 /** Three lengths, the middle one for a start with one click. */
 const times = () => box('times', ...S.times.map((m, i) => { const x = el('input'); x.type = 'number'; x.min = 1; x.max = 240; x.value = m; x.setAttribute('aria-label', ['Short', 'Usual', 'Long'][i] + ' focus time in minutes'); x.onchange = () => { const v = Math.round(+x.value); if (v >= 1 && v <= 240) core.set('times', S.times.map((t, k) => k === i ? v : t)); else x.value = m; }; return x; }), el('small', '', 'min'));
 const pages = {
@@ -604,7 +622,7 @@ const pages = {
     ...(S.buttons.length < 4 ? [field('New folder', 'Add', v => folders([...S.buttons, v]))] : []), ...(more.dup ? [el('p', 'tip hot', 'Another folder has that name.')] : []), say2('Obsidian’s add-on has a route for each folder, by its name. A new name needs one there too. Removing a folder keeps its notes.')] },
   colours: { name: 'Colours', draw: () => [head('Background'), box('cov', ...COLOURS.map((x, i) => { const b = button('', undefined, () => core.set('cover', i)), s = el('i'); s.style.background = x; b.append(s, COVERS[i]); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', S.cover === i); return b; })), row('Appearance', seg([['Auto', ''], ['Light', 'light'], ['Dark', 'dark']], S.theme, v => core.set('theme', v))), row('Sections', 'Match the background')] },
   calendars: { name: 'Calendars', draw: () => S.calendar ? [...S.calendars.map(c => flip(c.name, c.on, () => { core.set('away', c.on ? [...core.s.away, c.id] : core.s.away.filter(x => x !== c.id)); })), say2('Events from these stand under Today and Coming up. The app never changes your calendar.')] : [row('Show my calendar', '', allow, 'link'), say2(more.no ? 'Allow it under System Settings, Privacy & Security, Calendars.' : 'The app asks to read this Mac’s Calendar. It never changes it.')] },
-  alerts: { name: 'Notifications', draw: () => [...alerts().flatMap(([k, n, at, about]) => { const on = !!S.alerts[k], r = flip(n, on, () => setAlert(k, on ? '' : at), about); if (on) { const i = el('input', 'time'); i.type = 'time'; i.value = S.alerts[k]; i.setAttribute('aria-label', 'Time of ' + n); i.onchange = () => i.value && setAlert(k, i.value); r.lastChild.before(i); } return k === 'habits' ? [r, row('Remind me on', seg([['Mac', 'mac'], ['Phone', 'phone'], ['Whichever I am using', 'using']], S.remind, v => core.setRemind(v)))] : [r]; }), say2('Remind me on is for the first two. The wrap-up comes only when more of today’s tasks are open than done.')] },
+  alerts: { name: 'Notifications', draw: () => [...alerts().flatMap(([k, n, at, about]) => { const on = !!S.alerts[k], r = flip(n, on, () => setAlert(k, on ? '' : at), about); if (on && k === 'event') { r.classList.add('ahead'); r.lastChild.before(seg([['10 min', '10'], ['30 min', '30'], ['1 hour', '60']], S.alerts.event, v => setAlert('event', v))); } else if (on) { const i = el('input', 'time'); i.type = 'time'; i.value = S.alerts[k]; i.setAttribute('aria-label', 'Time of ' + n); i.onchange = () => i.value && setAlert(k, i.value); r.lastChild.before(i); } return k === 'habits' ? [r, row('Remind me on', seg([['Mac', 'mac'], ['Phone', 'phone'], ['Whichever I am using', 'using']], S.remind, v => core.setRemind(v)))] : [r]; }), say2('Remind me on is for the morning and the evening one. The wrap-up comes only when more of today’s tasks are open than done.')] },
 };
 const allow = async () => { const ok = await native('allow', { what: 'calendar' }); more.no = !ok; if (!ok) page = 'calendars'; await core.calendar(); };
 function pick(k) {

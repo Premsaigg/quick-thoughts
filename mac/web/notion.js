@@ -18,7 +18,7 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const Schema = (() => {
   const CLOSED = /\b(done|completed?|finished|closed|shipped|dropped|cancell?ed|archived?)\b/i, RESTING = /paused?|on hold|someday|dropped|cancell?ed|archived?/i,
     DOING = /progress|doing|active|started/i, IDEA = /^\W*ideas?\W*$/i, GONE = /dropped|cancell?ed|archived?|rejected/i,
-    MAYBE = /\b(interested|maybe|ideas?|wish ?list|tentative|consider(ing)?|to consider)\b/i, DEADLINE = /register|registration|rsvp|sign.?up|deadline|closes|\bdue\b|\bby\b/i;
+    MAYBE = /\b(interested|maybe|ideas?|wish ?list|tentative|consider(ing)?|to consider)\b/i, ONLINE = /^\W*(online|virtual|remote)\W*$/i, DEADLINE = /register|registration|rsvp|sign.?up|deadline|closes|\bdue\b|\bby\b/i;
   const same = (a, b) => !!a && a.replace(/-/g, '') === (b || '').replace(/-/g, '');
 
   /** Keeps what matters of one data source, as Notion's search returns it: {id, name, props: [{name, type, options, first, to}]}. */
@@ -32,7 +32,7 @@ const Schema = (() => {
         groups.forEach((g, i) => (g.option_ids || []).forEach(id => { group[id] = i === 0 ? 'todo' : i === groups.length - 1 ? 'closed' : 'doing'; }));
         k.options = (c.options || []).map(x => ({ name: x.name, group: group[x.id] || (/^\W*not /i.test(x.name) ? 'todo' : CLOSED.test(x.name) ? 'closed' : DOING.test(x.name) ? 'doing' : 'todo') }));
         if (c.default_option) k.first = c.default_option;
-      } else if (!['title', 'date', 'checkbox', 'number', 'rich_text'].includes(p.type)) continue;
+      } else if (!['title', 'date', 'checkbox', 'number', 'rich_text', 'url'].includes(p.type)) continue;
       props.push(k);
     }
     return { id: ds.id, name: plain(ds.title).trim() || 'Untitled', props };
@@ -48,6 +48,9 @@ const Schema = (() => {
         case 'due': return t !== 'date' ? 0 : /due|deadline/i.test(n) ? 9 : /\b(do|when|date|day)\b/i.test(n) ? 5 : 1;
         case 'date': return t !== 'date' || DEADLINE.test(n) ? 0 : /\b(event )?(date|when|day)\b/i.test(n) ? 9 : 5;
         case 'by': return t === 'date' && DEADLINE.test(n) ? 9 : 0;
+        case 'place': return worded(t) && /\b(venue|place|location|where|address)\b/i.test(n) ? 9 : 0;
+        case 'link': return t !== 'url' ? 0 : /link|url|join|meet|call/i.test(n) ? 9 : 5;
+        case 'format': return (t === 'select' || t === 'status') && p.options.some(x => ONLINE.test(x.name)) ? 9 : 0;
         case 'minutes': return t === 'number' && /\b(focus|minutes?|mins?)\b/i.test(n) && !/estimat|\best\b|plan/i.test(n) ? 9 : 0;
         case 'priority': return (t === 'select' || t === 'status') && /priority|importance|urgency/i.test(n) ? 9 : 0;
         case 'parent': return t === 'relation' && same(p.to, b.id) && /parent/i.test(n) ? 9 : 0;
@@ -80,10 +83,10 @@ const Schema = (() => {
     // An idea is not a project yet, so a new project never starts as one.
     let first = st?.first || todo.find(n => !IDEA.test(n)) || todo[0] || '';
     if (st?.type === 'checkbox') { done = 'Done'; first = 'Not started'; closed = [done]; }
-    const rel = b.props.filter(p => p.type === 'relation' && same(p.to, projects)), pr = chosen(b, 'priority'), name = p => p?.name || '';
+    const rel = b.props.filter(p => p.type === 'relation' && same(p.to, projects)), pr = chosen(b, 'priority'), pl = chosen(b, 'place'), fo = chosen(b, 'format'), name = p => p?.name || '';
     return { id: b.id, name: b.name, title: name(chosen(b, 'title')), status: name(st), kind: st?.type || '', closed, doing: group('doing'), order: (st?.options || []).map(x => x.name), done, first,
       due: name(chosen(b, 'due', picks.due)), priority: name(pr), priorityKind: pr?.type || '', project: name(rel.filter(p => /project/i.test(p.name)).pop() || rel[0]), parent: name(chosen(b, 'parent')), minutes: name(chosen(b, 'minutes')),
-      date: name(chosen(b, 'date')), by: name(chosen(b, 'by')), stages: stages(st, done, first) };
+      date: name(chosen(b, 'date')), by: name(chosen(b, 'by')), place: name(pl), placeKind: pl?.type || '', link: name(chosen(b, 'link')), format: name(fo), formatKind: fo?.type || '', stages: stages(st, done, first) };
   }
   /** The four stages of a project, an idea before them, and dropped, each with the status that the database has for it. One without a status is left out. */
   function stages(st, done, first) {
@@ -114,7 +117,9 @@ const Schema = (() => {
   }
   /** 0 is high. Unknown words stand between medium and low. */
   const rank = (p = '') => /urgent|immediate|critical|asap|highest|\bp0\b/i.test(p) ? -1 : /lowest|low|minor|\bp[3-9]\b/i.test(p) ? 3 : /high|\bp1\b/i.test(p) ? 0 : /medium|normal|\bp2\b/i.test(p) ? 1 : 2;
-  return { base, fit, forTasks, forEvents, forLog, habits, log, dropped, use, stage, event, old, guess, rank };
+  /** The link to join by: that of a video call, or of an event that says it is online. */
+  const join = (link, format) => /^https?:\/\//i.test(link) && (ONLINE.test(format) || /^https:\/\/(meet\.google\.com\/[a-z]|([a-z0-9-]+\.)?zoom\.us\/(j|my|w)\/|teams\.(microsoft|live)\.com\/(l\/)?meet|[a-z0-9-]+\.webex\.com\/)/i.test(link)) ? link : '';
+  return { join, base, fit, forTasks, forEvents, forLog, habits, log, dropped, use, stage, event, old, guess, rank };
 })();
 
 /**
@@ -240,14 +245,14 @@ class Notion {
     }
     return to;
   }
-  /** Events of the coming weeks, those still running, and those whose sign-up is still open: {id, name, start, end, status, state, by}. */
+  /** Events of the coming weeks, those still running, and those whose sign-up is still open: {id, name, start, end, status, state, by, place, join}. join is the link of one that is online. */
   async events(today) {
     const u = this.events_, on = (property, k, day) => ({ property, date: { [k]: day } });
     // Notion compares the first day of an event, so one that began up to a month ago is asked for too.
     const soon = { and: [on(u.date, 'on_or_after', plus(today, -31)), on(u.date, 'on_or_before', plus(today, 90))] };
     return (await this.query(u.id, u.by ? { or: [soon, on(u.by, 'on_or_after', today)] } : soon, [{ property: u.date, direction: 'ascending' }], 300)).map(p => {
       const d = value(p, u.date).date, is = u.kind ? state(p, u) : '';
-      return { id: p.id, name: titled(p, u) || 'Untitled', start: d?.start || '', end: d?.end || '', status: is, state: Schema.event(u, is), by: value(p, u.by).date?.start || '' };
+      return { id: p.id, name: titled(p, u) || 'Untitled', start: d?.start || '', end: d?.end || '', status: is, state: Schema.event(u, is), by: value(p, u.by).date?.start || '', place: said(p, u.place, u.placeKind), join: Schema.join(value(p, u.link).url || '', said(p, u.format, u.formatKind)) };
     });
   }
 
@@ -533,12 +538,13 @@ const Day = {
       const first = dayOf(e.start), end = timeOf(e.end);
       if (!first || e.state === 'maybe' || e.state === 'skip') continue;
       const r = row(e.id, e.name, first, end ? iso(new Date(end - 1000)) : dayOf(e.end), timeOf(e.start), e.state === 'done');
-      if (r) by.set(same(r), r);
+      if (r) { by.set(same(r), r); r.place = Day.place(e.place, e.join); if (e.join) r.join = e.join; }
     }
     for (const e of mac) {
       const from = new Date(e.begin), r = row('cal-' + e.event, e.name, iso(from), iso(new Date(Math.max(e.begin, e.end - 1))), e.allDay ? null : from, false);
       if (!r || seen.has(r.id)) continue; // one that repeats stands there for its next day only
       seen.add(r.id);
+      r.place = Day.place(e.place, e.join);
       if (e.join) r.join = e.join;
       if (e.pages?.length && !e.allDay && r.time !== Day.WHOLE) { r.pages = e.pages; r.end = e.end; }
       const twin = by.get(same(r));
@@ -546,9 +552,35 @@ const Day = {
       // Notion's one stays, and takes over what it has not.
       if (twin.id.startsWith('cal-')) continue;
       if (e.join) twin.join = e.join;
+      twin.place ||= r.place;
       if (twin.time === Day.WHOLE && !e.allDay) { twin.time = r.time; twin.at = r.at; }
     }
     return [...by.values()].sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.at - b.at || (a.name < b.name ? -1 : 1));
+  },
+  /**
+   * Every event that begins after now, in order, for the reminder before it: {key, id, name, day, time, starts, last, place}. Unlike the list above it has each time of one that repeats,
+   * and one that goes on past midnight has its start. One that is in Notion and in the calendar, with the same name and day, is there once, at Notion's time.
+   */
+  starts(notion, mac, ticks, now) {
+    const by = new Map(), there = new Set(), low = e => e.name.trim().toLowerCase();
+    const begin = (e, id, from, to) => {
+      const day = iso(from), key = low(e) + '/' + +from, one = !to || iso(new Date(+to - 1000)) <= day;
+      if (+from > now && !(id + '/' + day in ticks) && !by.has(key)) by.set(key, { key, id, name: e.name.trim(), day, time: one ? clock(from) : Day.WHOLE, starts: +from, last: one, place: Day.place(e.place, e.join) });
+    };
+    for (const e of notion) {
+      const from = timeOf(e.start), day = dayOf(e.start);
+      if (!day || e.state === 'maybe' || e.state === 'skip' || !from && e.state !== 'done') continue;
+      there.add(low(e) + '/' + day);
+      if (e.state !== 'done') begin(e, e.id, from, timeOf(e.end));
+    }
+    for (const e of mac) if (!e.allDay && !there.has(low(e) + '/' + iso(new Date(e.begin)))) begin(e, 'cal-' + e.event, new Date(e.begin), new Date(e.end));
+    return [...by.values()].sort((a, b) => a.starts - b.starts || (a.name < b.name ? -1 : 1));
+  },
+  /** The first words of a place that say something: no street, town or link after them. */
+  place(text, join) {
+    let out = '';
+    for (const s of (text || '').replace(/https?:\/\/\S+/g, '').split(/[,\n]/).map(s => s.trim()).filter(Boolean)) { out += (out && ', ') + s; if (out.replace(/[^\p{L}]/gu, '').length > 2) break; }
+    return out || (join ? 'online' : '');
   },
   /** Events whose sign-up closes on one of these days, and that the person has not signed up for. */
   closing: (notion, from, till) => notion.filter(e => { const by = dayOf(e.by); return by && by >= from && by <= till && (e.state === 'maybe' || !e.status); }).sort((a, b) => a.by < b.by ? -1 : 1),

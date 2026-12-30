@@ -213,7 +213,7 @@ public final class MainActivity extends Activity {
   @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) {
     boolean yes = g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED;
     if (q == MIC) { if (yes) speak(); else say("Allow the microphone in your phone's settings to speak a note."); }
-    if (q == CALENDAR) { if (!yes) core.message = "Allow the calendar in your phone's settings to see your events."; show(); Widgets.update(this); }
+    if (q == CALENDAR) { if (!yes) core.message = "Allow the calendar in your phone's settings to see your events."; show(); core.calendarChanged(); }
     if (q == ALERTS && !yes) { core.message = NO_ALERTS; show(); }
   }
 

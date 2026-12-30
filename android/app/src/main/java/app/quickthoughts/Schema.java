@@ -60,6 +60,7 @@ final class Schema {
         case "due" -> !t.equals("date") ? 0 : like(n, "due|deadline") ? 9 : like(n, "\\b(do|when|date|day)\\b") ? 5 : 1;
         case "date" -> !t.equals("date") ? 0 : like(n, DEADLINE) ? 0 : like(n, "\\b(event )?(date|when|day)\\b") ? 9 : 5;
         case "by" -> t.equals("date") && like(n, DEADLINE) ? 9 : 0;
+        case "place" -> words(t) && like(n, "\\b(venue|place|location|where|address)\\b") ? 9 : 0;
         case "minutes" -> t.equals("number") && like(n, "\\b(focus|minutes?|mins?)\\b") && !like(n, "estimat|\\best\\b|plan") ? 9 : 0;
         case "priority" -> (t.equals("select") || t.equals("status")) && like(n, "priority|importance|urgency") ? 9 : 0;
         case "parent" -> !t.equals("relation") || !same(p.optString("to"), base.optString("id")) ? 0 : like(n, "parent") ? 9 : 0;
@@ -121,11 +122,11 @@ final class Schema {
     for (JSONObject p : each(base.optJSONArray("props"))) if (p.optString("type").equals("relation") && same(p.optString("to"), projects) && (project.isEmpty() || like(p.optString("name"), "project"))) project = p.optString("name");
     JSONArray order = new JSONArray();
     if (st != null) for (JSONObject x : each(st.optJSONArray("options"))) order.put(x.optString("name"));
-    JSONObject pr = chosen(base, "priority", "");
+    JSONObject pr = chosen(base, "priority", ""), pl = chosen(base, "place", "");
     return o("id", base.getString("id"), "name", base.getString("name"), "title", name(chosen(base, "title", "")), "status", name(st), "kind", st == null ? "" : st.optString("type"),
         "closed", closed, "doing", group(st, "doing"), "order", order, "done", done, "first", first, "due", name(chosen(base, "due", picks.optString("due"))),
         "priority", name(pr), "priorityKind", pr == null ? "" : pr.optString("type"), "project", project, "parent", name(chosen(base, "parent", "")), "minutes", name(chosen(base, "minutes", "")),
-        "date", name(chosen(base, "date", "")), "by", name(chosen(base, "by", "")), "stages", stages(st, done, first));
+        "date", name(chosen(base, "date", "")), "by", name(chosen(base, "by", "")), "place", name(pl), "placeKind", pl == null ? "" : pl.optString("type"), "stages", stages(st, done, first));
   }
 
   /** The four stages of a project, an idea before them, and dropped, each with the status that the database has for it. One without a status is left out. */

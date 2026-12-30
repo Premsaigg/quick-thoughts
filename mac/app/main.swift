@@ -507,7 +507,7 @@ final class Days {
                 e.status != .canceled && (e.calendar.type != .birthday || Calendar.current.isDate(e.startDate, inSameDayAs: today))
             }
             reply(["allowed": true, "calendars": cals.map { ["id": $0.calendarIdentifier, "name": $0.title, "account": $0.source?.title ?? ""] },
-                "events": l.map { e in ["event": e.calendarItemIdentifier, "name": e.title ?? "", "begin": e.startDate.timeIntervalSince1970 * 1000, "end": e.endDate.timeIntervalSince1970 * 1000, "allDay": e.isAllDay, "calendar": e.calendar.calendarIdentifier, "join": Days.join([e.url?.absoluteString, e.location, e.notes]), "pages": Days.pages(e.notes)] as [String: Any] }], nil)
+                "events": l.map { e in ["event": e.calendarItemIdentifier, "name": e.title ?? "", "begin": e.startDate.timeIntervalSince1970 * 1000, "end": e.endDate.timeIntervalSince1970 * 1000, "allDay": e.isAllDay, "calendar": e.calendar.calendarIdentifier, "place": e.location ?? "", "join": Days.join([e.url?.absoluteString, e.location, e.notes]), "pages": Days.pages(e.notes)] as [String: Any] }], nil)
         }
     }
     /// The Notion pages that a description links to: an event that names a task there is time set aside for it. Nothing else of the description is read.

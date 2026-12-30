@@ -157,7 +157,7 @@ final class Notion {
     return to;
   }
 
-  /** Events of the coming weeks, those still running, and those whose sign-up is still open: {id, name, start, end, status, state, by}. */
+  /** Events of the coming weeks, those still running, and those whose sign-up is still open: {id, name, start, end, status, state, by, place}. */
   JSONArray events(java.time.LocalDate today) throws IOException, Refused, JSONException {
     String date = events.getString("date"), by = events.optString("by"), st = events.optString("status"), kind = events.optString("kind");
     // Notion compares the first day of an event, so one that began up to a month ago is asked for too.
@@ -169,7 +169,7 @@ final class Notion {
       String name = plain(value(p, events.getString("title")).optJSONArray("title")).trim();
       String is = kind.equals("checkbox") ? value(p, st).optBoolean("checkbox") ? "Done" : "Not started" : kind.isEmpty() ? "" : option(p, st, kind);
       out.put(o("id", p.getString("id"), "name", name.isEmpty() ? "Untitled" : name, "start", d == null ? "" : d.optString("start"), "end", d == null || d.isNull("end") ? "" : d.optString("end"),
-          "status", is, "state", Schema.event(events, is), "by", r == null ? "" : r.optString("start")));
+          "status", is, "state", Schema.event(events, is), "by", r == null ? "" : r.optString("start"), "place", said(p, events.optString("place"), events.optString("placeKind"))));
     }
     return out;
   }

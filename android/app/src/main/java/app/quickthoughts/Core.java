@@ -47,7 +47,7 @@ final class Core {
     }
     try {
       for (String k : new String[]{"queue", "entries", "tasks", "projects", "bases", "events", "briefs", "away", "jots", "notePages", "macs", "macNotes", "gone", "habits"}) if (!s.has(k)) s.put(k, new JSONArray());
-      for (String k : new String[]{"ticks", "finished", "alerts", "colours", "marks", "macMarks", "ticked"}) if (!s.has(k)) s.put(k, new JSONObject());
+      for (String k : new String[]{"ticks", "finished", "alerts", "colours", "marks", "macMarks", "ticked", "reminded"}) if (!s.has(k)) s.put(k, new JSONObject());
       // Up to version 4.0, the captures file did not say which folders there are.
       if (!s.has("foldersAt")) s.put("foldersAt", System.currentTimeMillis()).put("rewrite", true);
       if (!s.has("buttons")) s.put("buttons", new JSONArray().put("Journal").put("Thought"));
@@ -62,7 +62,7 @@ final class Core {
     try { o = file.startWrite(); o.write(s.toString().getBytes(StandardCharsets.UTF_8)); file.finishWrite(o); return true; }
     catch (IOException e) { if (o != null) file.failWrite(o); message = "Your phone could not store this. Is it full?"; return false; }
   }
-  private void tell() { changed.run(); Widgets.update(ctx); Alerts.still(ctx, this); }
+  private void tell() { changed.run(); Widgets.update(ctx); Alerts.still(ctx, this); Alerts.ahead(ctx, this); }
 
   private JSONArray list(String k) { return s.optJSONArray(k); }
   private static JSONObject by(JSONArray l, String id) { for (int i = 0; i < l.length(); i++) if (l.optJSONObject(i).optString("id").equals(id)) return l.optJSONObject(i); return null; }
@@ -683,11 +683,34 @@ final class Core {
 
   // ---- Notifications ----
 
-  /** When each one comes, as 07:00, or "" while it is off: brief, habits, closing or nudge. */
+  /** When each one comes, as 07:00, or "" while it is off: brief, habits, closing or nudge. For event it is the minutes before one begins. */
   synchronized String alert(String what) { return s.optJSONObject("alerts").optString(what); }
   void alert(String what, String at) {
-    synchronized (this) { try { s.getJSONObject("alerts").put(what, at.matches("\\d\\d:\\d\\d") ? at : ""); } catch (JSONException e) { throw new IllegalStateException(e); } keep(); }
+    synchronized (this) { try { s.getJSONObject("alerts").put(what, at.matches(what.equals("event") ? "10|30|60" : "\\d\\d:\\d\\d") ? at : ""); } catch (JSONException e) { throw new IllegalStateException(e); } keep(); }
     Alerts.set(ctx); tell();
+  }
+  /** How long before an event the reminder comes, or 0 while it is off. */
+  private long lead() { String m = alert("event"); return m.isEmpty() ? 0 : Long.parseLong(m) * 60000; }
+  /** The events ahead that had no reminder yet. */
+  private List<JSONObject> ahead(long now) {
+    JSONObject had = s.optJSONObject("reminded");
+    boolean status = !use("events").optString("status").isEmpty();
+    List<JSONObject> l = Day.starts(list("events"), phone(), s.optJSONObject("ticks"), now, ZoneId.systemDefault());
+    l.removeIf(e -> { JSONArray m = tick(e); return had.has(e.optString("key")) || m != null && m.optInt(0) == 1 && !(status && !e.optString("id").startsWith("cal-")); });
+    return l;
+  }
+  /** When the next reminder before an event is due, or 0. One that is due already comes at once. */
+  synchronized long nextAhead(long now) { long lead = lead(); if (lead > 0) for (JSONObject e : ahead(now)) return Math.max(now + 1000, e.optLong("starts") - lead); return 0; }
+  /** The events to remind of now. Each comes once, unless its time or name changes. */
+  synchronized List<JSONObject> remind(long now) {
+    List<JSONObject> l = new ArrayList<>();
+    long lead = lead();
+    if (lead == 0) return l;
+    JSONObject had = s.optJSONObject("reminded");
+    for (Iterator<String> k = had.keys(); k.hasNext(); ) if (had.optLong(k.next()) < now) k.remove();
+    for (JSONObject e : ahead(now)) if (e.optLong("starts") - lead <= now) { try { had.put(e.optString("key"), e.optLong("starts")); } catch (JSONException x) { throw new IllegalStateException(x); } l.add(e); }
+    keep();
+    return l;
   }
   /** Whether nothing was written since midnight, on the phone or on the Mac. */
   synchronized boolean quiet() { for (String k : new String[]{"entries", "macNotes"}) { JSONArray e = list(k); for (int i = 0; i < e.length(); i++) if (e.optJSONObject(i).optString("created").startsWith(LocalDate.now().toString())) return false; } return true; }
@@ -706,6 +729,7 @@ final class Core {
 
   // ---- Events ----
 
+  void calendarChanged() { tell(); }
   /** The phone's own calendars: {id, name, account, on}. */
   private JSONArray calendars() {
     JSONArray to = new JSONArray();
@@ -734,11 +758,11 @@ final class Core {
     Uri.Builder u = CalendarContract.Instances.CONTENT_URI.buildUpon();
     ContentUris.appendId(u, begin); ContentUris.appendId(u, end);
     String where = "visible=1 AND eventStatus IS NOT 2 AND selfAttendeeStatus IS NOT 2";
-    try (Cursor c = ctx.getContentResolver().query(u.build(), new String[]{"event_id", "title", "begin", "end", "allDay", "calendar_id", "description"}, where, null, "begin ASC")) {
+    try (Cursor c = ctx.getContentResolver().query(u.build(), new String[]{"event_id", "title", "begin", "end", "allDay", "calendar_id", "description", "eventLocation"}, where, null, "begin ASC")) {
       while (c != null && c.moveToNext()) {
         if (Schema.has(list("away"), c.getString(5))) continue;
         String t = c.getString(1);
-        to.put(new JSONObject().put("event", c.getString(0)).put("name", t == null || t.isEmpty() ? "Busy" : t).put("begin", c.getLong(2)).put("end", c.getLong(3)).put("allDay", c.getInt(4) == 1).put("pages", Day.pages(c.getString(6))));
+        to.put(new JSONObject().put("event", c.getString(0)).put("name", t == null || t.isEmpty() ? "Busy" : t).put("begin", c.getLong(2)).put("end", c.getLong(3)).put("allDay", c.getInt(4) == 1).put("pages", Day.pages(c.getString(6))).put("place", c.getString(7) == null ? "" : c.getString(7)));
       }
     } catch (Exception e) { Log.w("QuickThoughts", e); }
     return to;
@@ -750,12 +774,12 @@ final class Core {
     boolean status = !use("events").optString("status").isEmpty();
     // The latest tick counts, whichever device it was made on. For the last day of an event in Notion, its status there does.
     for (JSONObject e : l) {
-      JSONArray a = s.optJSONObject("marks").optJSONArray(mark(e)), b = s.optJSONObject("macMarks").optJSONArray(mark(e)), m = b != null && newer(b, a) ? b : a;
+      JSONArray m = tick(e);
       if (m != null && !(status && e.optBoolean("last") && !e.optString("id").startsWith("cal-"))) try { e.put("done", m.optInt(0) == 1); } catch (JSONException x) { throw new IllegalStateException(x); }
     }
     return l;
   }
-  /** The next event left today that has a time. */
+  private JSONArray tick(JSONObject e) { JSONArray a = s.optJSONObject("marks").optJSONArray(mark(e)), b = s.optJSONObject("macMarks").optJSONArray(mark(e)); return b != null && newer(b, a) ? b : a; }
   boolean calendar() { return ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED; }
   boolean connected() { synchronized (this) { return s.has("key"); } }
   /** Today for the widget; what comes first has now. */
@@ -763,9 +787,9 @@ final class Core {
     JSONObject put = s.optJSONObject("later");
     List<String> later = new ArrayList<>();
     if (put != null && put.optString("day").equals(LocalDate.now().toString())) for (int i = 0; i < put.optJSONArray("ids").length(); i++) later.add(put.optJSONArray("ids").optString(i));
-    return Day.day(use("tasks").has("id") ? list("tasks") : new JSONArray(), events(), list("projects"), later, System.currentTimeMillis(), ZoneId.systemDefault());
+    return Day.day(use("tasks").has("id") ? list("tasks") : new JSONArray(), events(), list("projects"), later, System.currentTimeMillis(), ZoneId.systemDefault(), Math.max(Day.SOON, lead()));
   }
-  synchronized long turn() { return Day.turn(events(), list("tasks"), ZoneId.systemDefault(), System.currentTimeMillis()); }
+  synchronized long turn() { return Day.turn(events(), list("tasks"), ZoneId.systemDefault(), System.currentTimeMillis(), Math.max(Day.SOON, lead())); }
   /** What the person put behind the others with "Not now", for today. */
   void later(JSONArray ids) {
     synchronized (this) { try { s.put("later", new JSONObject().put("day", LocalDate.now().toString()).put("ids", ids)); } catch (JSONException e) { throw new IllegalStateException(e); } keep(); }

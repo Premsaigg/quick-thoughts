@@ -23,7 +23,7 @@ class Core {
     try { raw = await this.native('load'); } catch (e) { await this.native('aside'); }
     // Never overwrite a file that can't be read: it may hold notes that are not saved yet.
     if (raw) try { s = JSON.parse(raw); } catch (e) { await this.native('aside'); }
-    this.s = Object.assign({ queue: [], entries: [], tasks: [], projects: [], bases: [], events: [], briefs: [], jots: [], notePages: [], away: [], ticks: {}, marks: {}, finished: {}, alerts: {}, picks: {}, buttons: ['Journal', 'Thought'], cover: 0, inbox: '', draft: '', next: true, hover: true, theme: '', habits: [], ticked: {}, remind: 'using', again: 0 }, s);
+    this.s = Object.assign({ queue: [], entries: [], tasks: [], projects: [], bases: [], events: [], briefs: [], jots: [], notePages: [], away: [], ticks: {}, marks: {}, finished: {}, alerts: {}, picks: {}, buttons: ['Journal', 'Thought'], cover: 0, inbox: '', draft: '', next: true, hover: true, theme: '', habits: [], ticked: {}, reminded: {}, remind: 'using', again: 0 }, s);
     // Up to 1.6 there was one length for a focus session.
     this.s.times ||= [15, this.s.minutes || 25, 50]; delete this.s.minutes;
     // The first version opened by a click alone.
@@ -32,6 +32,7 @@ class Core {
     // The brief and the sign-up reminders come on the phone, so here they start as off.
     if (!this.s.five) { this.s.five = true; this.s.looked &&= 1; this.s.alerts.wrap ??= '21:00'; delete this.s.alerts.brief; delete this.s.alerts.closing; }
     // Version 2.1 reads the lists of habits.
+    if (!this.s.seven) { this.s.seven = true; this.s.looked &&= 1; } // the link of an event was not read before
     if (!this.s.six) { this.s.six = true; this.s.looked &&= 1; }
     // Each Mac has a file of its own, so that two of them never write over each other.
     this.s.file ||= Object.keys(s).length ? FILE : FILE.replace('.', ' ' + Math.floor(Math.random() * 0x10000 + 0x10000).toString(16).slice(1) + '.');
@@ -436,10 +437,27 @@ class Core {
     this.tell();
   }
   set(k, v) { this.s[k] = v; this.keep(); this.tell(); }
+  mark(e) { const k = markOf(e), a = this.s.marks[k], b = this.marks[k]; return !a || b?.[1] > a[1] ? b : a; }
+  /** The events that begin after a time, without those that are ticked. */
+  starts(after = Date.now()) {
+    const status = !!this.use('events').status;
+    return Day.starts(this.s.events, this.mac.events.filter(e => !this.s.away.includes(e.calendar)), this.s.ticks, after).filter(e => !this.mark(e)?.[0] || status && !e.id.startsWith('cal-'));
+  }
+  /** How long before an event its reminder comes, or 0 while it is off. */
+  lead() { return (+this.s.alerts.event || 0) * 6e4; }
+  /** The events to remind of now. Each comes once, unless its time or name changes. */
+  ahead(now = Date.now()) {
+    const lead = this.lead(), had = this.s.reminded, l = lead ? this.starts(now).filter(e => e.starts - lead <= now && !had[e.key]) : [];
+    if (!l.length) return l;
+    for (const k of Object.keys(had)) if (had[k] < now) delete had[k];
+    for (const e of l) had[e.key] = e.starts;
+    this.keep();
+    return l;
+  }
   events() {
     const l = Day.events(this.s.events, this.mac.events.filter(e => !this.s.away.includes(e.calendar)), this.s.ticks, this.today()), status = !!this.use('events').status;
     // The latest tick counts, whichever device it was made on. For the last day of an event in Notion, its status there does.
-    for (const e of l) { const k = markOf(e), a = this.s.marks[k], b = this.marks[k], m = !a || b?.[1] > a[1] ? b : a; if (m && !(status && e.last && !e.id.startsWith('cal-'))) e.done = !!m[0]; }
+    for (const e of l) { const m = this.mark(e); if (m && !(status && e.last && !e.id.startsWith('cal-'))) e.done = !!m[0]; }
     for (const e of l) if (e.pages && e.time !== Day.WHOLE) e.task = e.pages.map(p => this.s.tasks.find(t => t.id.replace(/-/g, '') === p)?.id).find(Boolean) || '';
     return l;
   }
@@ -473,7 +491,7 @@ class Core {
     if (this.s.again && now >= this.s.again) { const same = iso(new Date(this.s.again)) === iso(now); this.s.again = 0; this.keep(); if (same && Habits.today(this.habits(), true).length) this.drop(); }
     const s = this.s, day = iso(now), min = now.getHours() * 60 + now.getMinutes(), rung = s.rung ||= {};
     for (const [what, at] of Object.entries(s.alerts)) {
-      if (!at || rung[what] === day) continue;
+      if (!at || what === 'event' || rung[what] === day) continue; // the one before an event is not at a time of day
       const [h, m] = at.split(':').map(Number), late = min - h * 60 - m;
       if (late < 0) continue;
       rung[what] = day; this.keep();
