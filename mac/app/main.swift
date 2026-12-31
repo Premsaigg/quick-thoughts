@@ -93,7 +93,7 @@ final class Bar: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ m: NSMenu) {
         m.removeAllItems()
         let add = { (title: String, call: String) in let i = NSMenuItem(title: title, action: #selector(self.chosen), keyEquivalent: ""); i.target = self; i.representedObject = call; m.addItem(i) }
-        add("Open", "press()"); add("Write or speak", "hot(-1)")
+        add("Open", "press()"); add("Write", "hot(-1)"); add("Speak", "talk()")
         let short = { (s: String) in s.count > 44 ? s.prefix(43) + "…" : s }
         if !timer.isEmpty { m.addItem(.separator()); add("Stop: " + short(timer), "stop()") }
         else if !tasks.isEmpty {
@@ -219,7 +219,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         UNUserNotificationCenter.current().delegate = self
         bar.tell = { [weak self] c in self?.tell(c) }
         NSApp.servicesProvider = self
-        keys.pressed = { [weak self] i in self?.tell("hot(\(i))") }
+        keys.pressed = { [weak self] i in self?.tell(i == Keys.talk - 1 ? "talk()" : "hot(\(i))") }
         voice.heard = { [weak self] t, end in self?.tell("heard(\(quoted(t)),\(end))") }
         voice.deaf = { [weak self] why in self?.tell("deaf(\(quoted(why)))") }
         panel.ignoresMouseEvents = true
@@ -355,7 +355,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         case "login":
             if let on { do { try on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() } catch { NSLog("login item: %@", error.localizedDescription) } }
             reply(SMAppService.mainApp.status == .enabled, nil)
-        case "keys": reply(keys.set(a["hot"] as? Int ?? 0, a["places"] as? Int ?? 0), nil)
+        case "keys": reply(keys.set(a["hot"] as? Int ?? 0, a["talk"] as? Int ?? 2, a["places"] as? Int ?? 0), nil)
         case "speak":
             if on == true { asking += 1; voice.start { self.asking -= 1; if self.open { self.focus(true) } }; reply(true, nil) } else { voice.stop { reply(true, nil) } }
         case "menu":
@@ -582,6 +582,7 @@ final class Keys {
     var pressed: (Int) -> Void = { _ in }
     private var set: [EventHotKeyRef] = []
     static let hot = [optionKey, controlKey | optionKey, shiftKey | optionKey, optionKey | cmdKey]
+    static let talk = 100 // the number of the shortcut for speaking
     static let digits = [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9]
     init() {
         var kind = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
@@ -592,10 +593,10 @@ final class Keys {
             return noErr
         }, 1, &kind, Unmanaged.passUnretained(self).toOpaque(), nil)
     }
-    /// The main shortcut, and one for each place. False if another app has the main one.
-    func set(_ hot: Int, _ places: Int) -> Bool {
+    /// The shortcuts for writing and for speaking, and one for each place. The first two answer false if another app has them.
+    func set(_ hot: Int, _ talk: Int, _ places: Int) -> [Bool] {
         set.forEach { UnregisterEventHotKey($0) }; set = []
-        let ok = add(kVK_Space, Keys.hot[min(max(0, hot), Keys.hot.count - 1)], 0)
+        let ok = [(hot, 0), (talk, Keys.talk)].map { add(kVK_Space, Keys.hot[min(max(0, $0.0), Keys.hot.count - 1)], $0.1) }
         for (i, k) in Keys.digits.prefix(max(0, places)).enumerated() { _ = add(k, controlKey | optionKey, i + 1) }
         return ok
     }

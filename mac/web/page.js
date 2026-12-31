@@ -615,7 +615,7 @@ const setAlert = (k, at) => { core.s.rewrite = true; core.set('alerts', { ...cor
 /** Three lengths, the middle one for a start with one click. */
 const times = () => box('times', ...S.times.map((m, i) => { const x = el('input'); x.type = 'number'; x.min = 1; x.max = 240; x.value = m; x.setAttribute('aria-label', ['Short', 'Usual', 'Long'][i] + ' focus time in minutes'); x.onchange = () => { const v = Math.round(+x.value); if (v >= 1 && v <= 240) core.set('times', S.times.map((t, k) => k === i ? v : t)); else x.value = m; }; return x; }), el('small', '', 'min'));
 const pages = {
-  mac: { name: 'This Mac', draw: () => [row('Open the line from any app', pickOf(KEYS.map((k, i) => [k, i]), core.s.hot || 0, v => { core.set('hot', v); keys(); })), ...(more.taken ? [el('p', 'tip hot', 'Another app uses this one. Pick another, or change it there.')] : []), say2(`⌃⌥1 to ⌃⌥${places().length} open it straight in a place: ${places().map(p => p.name).join(', ')}.`),
+  mac: { name: 'This Mac', draw: () => [...[['Write from any app', 'hot', core.s.hot || 0], ['Speak from any app', 'talk', talkKey()]].flatMap(([n, k, on], i) => [row(n, pickOf(KEYS.map((k, i) => [k, i]), on, v => setKey(k, v))), ...(taken[i] ? [el('p', 'tip hot', 'Another app uses this one. Pick another, or change it there.')] : [])]), say2(`⌃⌥1 to ⌃⌥${places().length} open it straight in a place: ${places().map(p => p.name).join(', ')}.`),
     row('Open with', seg([['Click', false], ['Hover', true]], S.hover, v => core.set('hover', v))), flip('Show what is next beside the notch', S.next, () => core.set('next', !S.next)), flip('Open when I log in', more.login, () => native('login', { on: !more.login }).then(on => { more.login = on; draw(); })), row('Focus times', times()), row('Quit Quick thoughts', '', () => native('quit'), 'link')] },
   connect: { name: 'Connections', draw() {
     if (more.pick) return pick(more.pick);
@@ -707,7 +707,7 @@ $('gear').innerHTML = ICON.gear; $('gear').onclick = () => { if (mode === 'setti
 const TABS = [['capture', 'Capture'], ['today', 'Today'], ['projects', 'Projects']];
 function tab(k) { if (mode === 'settings') more.done = true; if (mode === 'line') more.from = false; turn('board'); go(k, k === 'capture' ? 'write' : k === 'today' ? 'day' : undefined); line.focus(); }
 function gearOpen() { if (mode === 'closed') open('settings'); turn('settings'); if (edit) stopEdit(); page ||= 'mac'; more.pick = ''; draw(); native('login', {}).then(on => { more.login = on; draw(); }); }
-$('mic').innerHTML = $('talk').innerHTML = ICON.mic; $('talk').onclick = () => hush(); $('mic').onclick = () => { if (listening) hush(); else { if (/settings|wrap/.test(mode)) { more.done = true; mode = 'board'; } write(); speak(); } };
+$('mic').innerHTML = $('talk').innerHTML = ICON.mic; $('talk').onclick = () => hush(); $('mic').onclick = talk;
 /** A click on the text bar or the microphone gives the whole notch to writing. On a page it starts with what fits there. */
 function write() {
   if (mode !== 'board' || large()) return;
@@ -720,15 +720,25 @@ line.addEventListener('paste', e => link(e.clipboardData?.getData('text/plain') 
 $('strip').onmousedown = e => { if (e.button || e.target.closest('button')) return; e.preventDefault(); open('board'); };
 document.body.onmousedown = e => { if (e.target === document.body || e.target === document.documentElement) mode === 'closed' ? e.button || open('board') : close(); else if (mode !== 'closed' && e.target.closest('#in') && !e.target.closest('textarea,input,button,.br [role=button]')) e.preventDefault(); }; // the line keeps the keyboard
 let before = '';
+/** The microphone, and its shortcut from any app: opens the notch and listens, or stops listening and keeps the words. */
+function talk() {
+  if (listening) { hush(); return; }
+  if (/closed|left/.test(mode)) open('line'); else { if (/settings|wrap/.test(mode)) { more.done = true; mode = 'board'; } write(); }
+  speak();
+}
 function speak() { before = line.value ? line.value.replace(/\s*$/, ' ') : ''; heard = 0; listening = true; $('mic').classList.add('on'); draw(true); native('speak', { on: true }); }
 async function hush() { listening = false; $('mic').classList.remove('on'); draw(true); await native('speak', { on: false }); }
-async function keys() { const ok = await native('keys', { hot: core.s.hot || 0, places: places().length }); if (ok === false !== !!more.taken) { more.taken = ok === false; draw(); } }
+const talkKey = () => core.s.talk ?? (core.s.hot === 2 ? 0 : 2);
+/** Two shortcuts never share their keys: the other one takes those that are given up. */
+function setKey(k, v) { const l = { hot: core.s.hot || 0, talk: talkKey() }, o = k === 'hot' ? 'talk' : 'hot'; core.set(o, l[o] === v ? l[k] : l[o]); core.set(k, v); keys(); }
+let taken = [];
+async function keys() { const ok = await native('keys', { hot: core.s.hot || 0, talk: talkKey(), places: places().length }), t = (ok || []).map(x => !x); if (String(t) !== String(taken)) { taken = t; draw(); } }
 
 const qt = {
   ready: false,
   /** The notch, and the screen that it is on. */
   screen(s) { screen = s; const r = document.documentElement.style; r.setProperty('--nw', (s.real ? s.nw : 0) + 'px'); r.setProperty('--nh', (s.real ? s.nh : 0) + 'px'); r.setProperty('--th', Math.max(34, s.nh) + 'px'); was = [0, 0]; draw(); },
-  hover, close, escape,
+  hover, close, escape, talk,
   press() { if (mode === 'closed') open('board'); },
   hot(i) { if (mode !== 'closed' && (i < 0 || i === place && large())) close(); else if (mode === 'board') { if (large()) choose(i); else { place = i; write(); } } else open('line', { place: i }); },
   key: i => choose(i),

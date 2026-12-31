@@ -40,7 +40,7 @@ func test(_ p: Page) {
         await shot("closed")
 
         // The shortcut, as macOS delivers it
-        await until("the shortcuts are taken") { await js("!!more.taken") == "false" }
+        await until("the shortcuts are taken") { await js("String(taken)") == "false,false" }
         let finder = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first
         print("note: in front is", NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "none", "and active is", NSApp.isActive)
         await until("Finder is in front") {
@@ -64,6 +64,12 @@ func test(_ p: Page) {
         await wait(500); print("note: closed, in front is", front(), "and active is", NSApp.isActive)
         await until("and closes") { await js("mode") == "closed" && !p.panel.isKeyWindow }
         await shot("saved")
+        // The shortcut for speaking. The microphone itself is left out: a Mac without a person can't allow it.
+        _ = await js("(window.speak_ = speak, speak = () => { window.spoke = 1; }, 1)")
+        space.flags = [.maskAlternate, .maskShift]; space.post(tap: .cghidEventTap); await wait(800)
+        if await js("mode") == "closed" { print("note: the shortcut for speaking is called by hand"); p.keys.pressed(Keys.talk - 1) }
+        await until("the shortcut for speaking opens the line and listens") { let s = await js("String(window.spoke)"), m = await js("mode"); return s == "1" && m == "line" && p.panel.isKeyWindow }
+        _ = await js("(speak = speak_, close(), 1)"); await until("and the line closes again") { await js("mode") == "closed" }
 
         // The board
         await click("#strip")

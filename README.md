@@ -196,6 +196,7 @@ The Mac app sits at the notch, or in the middle of the menu bar on a Mac without
 ![The one thing to do now at the notch, with the day as a line under it, the habits to tick off, and the page of the whole day](docs/mac.png)
 
 - **⌥ Space** opens one line from any app. Write or speak, choose a place with ⌘1, ⌘2 and so on, and press Return.
+- **⇧⌥ Space** opens the same line and listens at once. Return saves what it heard; the shortcut again stops listening and keeps the words, to correct them first.
 - **⌃⌥1, ⌃⌥2 and so on** open the line straight in one place.
 - **Rest the pointer on the notch**, or click it, to see the one thing to do now. Mark it done, put it off, join the call, or start a focus session of 15, 25 or 50 minutes. You can change these times in the settings.
 - **Habits** has a line of its own at the foot. Click it, and the whole notch becomes the day's habits, to tick off with a click. In the evening it comes down by itself if some are left, and leaves the keyboard where it is.
@@ -213,7 +214,7 @@ The Mac app sits at the notch, or in the middle of the menu bar on a Mac without
 2. Open it. macOS stops it the first time, since the app isn't checked by Apple. If you trust it, go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**. Each new version needs this again.
 3. The settings open by themselves. Under **Connections**, choose the captures folder if the app hasn't found it, and paste your Notion token. When macOS asks if the app may use the key, choose **Always Allow**.
 
-If ⌥ Space already belongs to another app, choose other keys in the settings.
+If ⌥ Space or ⇧⌥ Space already belongs to another app, choose other keys in the settings.
 
 ### With the phone app
 
