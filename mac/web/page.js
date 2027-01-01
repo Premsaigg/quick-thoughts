@@ -676,7 +676,8 @@ function coming(tasks) {
   const l = [], t0 = today(), one = (day, at, name, side, cls, open, t) => l.push({ day, at, name, side, cls, open, t });
   for (const t of tasks) if (dayOf(t.due) > t0) one(dayOf(t.due), +timeOf(t.due) || 0, t.name, [timeOf(t.due) && clock(timeOf(t.due)), nameOf(t)].filter(Boolean).join(', '), t.doneOn ? 'did' : '', () => { openTask = t.id; draw(); }, t);
   // A birthday is only worth knowing on the day.
-  for (const e of S.events) if (e.day > t0 && !/\bbirthday\b/i.test(e.name)) { const t = e.task && S.tasks.find(t => t.id === e.task); one(e.day, e.at, e.name, [e.time, t && nameOf(t)].filter(Boolean).join(', '), e.done ? 'did' : t ? '' : 'ev', () => { if (t) part(e); else see(e.id); }); }
+  // One of several days stands on each of them; one that goes on for weeks only on the first.
+  for (const e of S.events) if (!/\bbirthday\b/i.test(e.name)) { const t = e.task && S.tasks.find(t => t.id === e.task), to = e.until && e.until <= plus(e.day, 9) ? e.until : e.day; for (let day = e.day; day <= to; day = plus(day, 1)) if (day > t0) one(day, day === e.day ? e.at : 0, e.name, [e.time, t && nameOf(t)].filter(Boolean).join(', '), e.done && day === e.day ? 'did' : t ? '' : 'ev', () => { if (t) part(e); else see(e.id); }); }
   for (const e of S.others) { const by = dayOf(e.by), start = dayOf(e.start), f = () => see(e.id); if (by > t0 && (e.state === 'maybe' || !e.status)) one(by, 0, e.name, 'Sign-up closes', 'hot', f); if (start > plus(t0, Day.AHEAD) && e.state === 'open') one(start, 0, e.name, '', 'ev', f); }
   return l.sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.at - b.at);
 }

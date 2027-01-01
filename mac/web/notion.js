@@ -532,7 +532,7 @@ const Day = {
       if (last < today || day > plus(today, Day.AHEAD)) return null;
       const ticked = id + '/' + day in ticks, timed = from && first === last;
       if (over && !ticked && !(day === today && last === today)) return null;
-      return { id, name, day, time: timed ? clock(from) : Day.WHOLE, at: timed ? +from : +new Date(day + 'T00:00:00'), last: day === last, done: over || ticked };
+      return { id, name, day, time: timed ? clock(from) : Day.WHOLE, at: timed ? +from : +new Date(day + 'T00:00:00'), last: day === last, until: last, done: over || ticked };
     };
     for (const e of notion) {
       const first = dayOf(e.start), end = timeOf(e.end);
@@ -652,6 +652,8 @@ function dated(words, now = new Date()) {
   const DAY = `(?:today|tonight|tomorrow|tmrw|(?:next |this |on )?(?:sunday|saturday|(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri)(?:day)?)|in \\d{1,2} (?:days?|weeks?)|next week|(?:on )?\\d{1,2}(?:st|nd|rd|th)? ${MON}(?: \\d{4})?|(?:on )?${MON} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?)`;
   const TIME = '(?:(?:at )?\\d{1,2}(?:[:.]\\d\\d)? ?[ap]\\.?m\\.?|(?:at )?\\d{1,2}:\\d\\d|at noon|noon)', PART = `(?:${DAY}(?:,? ${TIME})?|${TIME}(?:,? ${DAY})?)`;
   const m = all.match(new RegExp(`^([\\s\\S]*?\\S)[ ,]+(?:by |due )?(${PART})[.!]?$`, 'i')) || (r => r && [r[0], r[2], r[1]])(all.match(new RegExp(`^(${PART})[ ,:]+([\\s\\S]*\\S)$`, 'i')));
+  // "4th Jan to 9th is the fair" and "the fair, 4th to 9th Jan" speak of several days, and name no day to do it on.
+  if (m && (new RegExp(`^(?:to|till|until|through|[-–]) ?(?:the )?(?:\\d|${DAY}\\b)`, 'i').test(m[1]) || new RegExp(`(?:\\d(?:st|nd|rd|th)?|\\b${DAY}) ?(?:to|till|until|through|[-–])$`, 'i').test(m[1]))) return { text: all, due: '' };
   // "Buy tickets for Friday" names the day, and is not due on it.
   if (!m || /\b(for|from|since|until|till|before|after|about|of|the|next|every|last)$/i.test(m[1])) return { text: all, due: '' };
   const said = m[2].toLowerCase(), t = said.match(new RegExp(TIME, 'i'))?.[0] || '', d = said.replace(t, ' ').replace(/[ ,]+/g, ' ').replace(/^ ?on |^ ?this /, '').trim(), num = +(d.match(/\d+/) || [0])[0];
