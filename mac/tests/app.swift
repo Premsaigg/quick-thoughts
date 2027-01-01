@@ -74,19 +74,23 @@ func test(_ p: Page) {
         // The board
         await click("#strip")
         await until("a click opens the board") { await js("mode") == "board" && p.panel.isKeyWindow }
-        await until("it opens on the one thing now") { await js("document.querySelector('h1').innerText") == "Call the bank" }
-        await shot("open"); await click("#tabs button:nth-child(2)"); await until("a click on Today shows the day") { await js("card") == "today" }; await shot("today")
+        await until("it opens on the one thing now") { await js("document.querySelector('.fb .who b').innerText") == "Call the bank" }
+        await shot("open")
+        for (k, c) in [("f", "focus"), ("p", "projects"), ("c", "capture")] { key(k); await until("the key " + k + " opens " + c) { await js("card") == c }; await shot(c) }
+        await until("the field of Capture has the keyboard") { await js("document.activeElement.id") == "line" }
+        key("\u{1b}", 53); await until("Escape leaves the field") { await js("document.activeElement.id") != "line" }
+        key("t"); await until("the key t opens today") { await js("card") == "today" }; await shot("today")
         // Four sessions with long names: each name stands whole on its card, in WebKit too
         let names = "['Choose which ideas to keep for spring','Comment on the app review and pick a design','Start the plan for the garden','Set the priorities for the week']"
-        await until("long names stand whole on their cards") { await js("(core.mac.events = \(names).map((name, i) => ({ event: 'n' + i, name, begin: +new Date(today() + 'T0' + (6 + i) + ':00:00'), end: +new Date(today() + 'T0' + (6 + i) + ':50:00'), calendar: 'k', pages: ['a'] })), core.tell(), [...document.querySelectorAll('.slot .n span')].filter(e => e.innerText.length > 25 && e.clientHeight >= 36 && e.clientHeight % 18 === 0 && e.scrollHeight <= e.clientHeight && e.getBoundingClientRect().bottom <= e.closest('.blk').querySelector('small').getBoundingClientRect().top + 1).length)") == "4" }
+        await until("long names stand whole on their cards") { await js("(core.s.alerts.task = '', core.mac.events = \(names).map((name, i) => ({ event: 'n' + i, name, begin: +new Date(today() + 'T0' + (6 + i) + ':00:00'), end: +new Date(today() + 'T0' + (6 + i) + ':50:00'), calendar: 'k', pages: ['a'] })), core.tell(), [...document.querySelectorAll('.dy_ .it .n')].filter(e => { const t = e.firstChild.getBoundingClientRect(), r = e.getBoundingClientRect(); return e.innerText.length > 25 && t.height >= 30 && t.right <= r.right + 1 && t.bottom <= r.bottom + 1; }).length)") == "4" }
         await shot("names"); _ = await js("(core.mac.events = [], core.tell(), 1)")
         await until("the sound at the end of a session is there") { await js("(window.heard_ ??= (native('sound').then(v => { window.heard_ = v; }), 'waiting'))") == "true" }
         await click("#tabs button:nth-child(1)"); await until("and one on Capture") { await js("card") == "capture" }
-        await click("#side button:nth-child(2)"); await until("and one on a folder") { await js("sub.capture") == "journal" }
+        await click(".fil button:nth-child(2)"); await until("and one on a folder") { await js("sub.capture") == "journal" }
         await until("the phone's note is there") { await js("document.body.innerText.includes('Written on the phone')") == "true" }
         await shot("board")
         await click("#tabs button:nth-child(2)"); await until("back on Today") { await js("card") == "today" }
-        key("a", 0, .shift); await until("a letter") { let m = await js("mode"), t = await js("line.value"); return m == "line" && t.lowercased() == "a" }
+        await click("#state"); await until("a click on the bar gives the notch to writing") { await js("mode + document.activeElement.id") == "lineline" }; await shot("writing"); key("a", 0, .shift); await until("a letter") { let m = await js("mode"), t = await js("line.value"); return m == "line" && t.lowercased() == "a" }
         NSPasteboard.general.clearContents(); NSPasteboard.general.setString("pasted words", forType: .string)
         key("a", 0, .command); await wait(200); key("v", 9, .command)
         await until("command A and V work") { await js("line.value") == "pasted words" }
@@ -101,7 +105,7 @@ func test(_ p: Page) {
         choose("Call the bank")
         await until("the menu starts a session on a task") { await js("timer && timer.name") == "Call the bank" && !p.bar.timer.isEmpty }
         choose("Open")
-        await until("the menu opens the board, with the timer on it") { let m = await js("mode"), t = await js("document.querySelector('.hero').innerText"); return m == "board" && t.contains("Call the bank") && p.panel.isKeyWindow }
+        await until("the menu opens the board, with the timer on it") { let m = await js("mode"), t = await js("document.querySelector('.fb').innerText"); return m == "board" && t.contains("Call the bank") && p.panel.isKeyWindow }
         await shot("timer")
         _ = await js("(timer.since -= 5 * 60000, timer.from -= 5 * 60000, 1)")
         choose("Stop: Call the bank")
@@ -128,7 +132,7 @@ func test(_ p: Page) {
         _ = await js("(core.pick('habits', 'here'), core.add({ kind: 'habit', text: 'Read', often: 'Every day' }), 1)"); await until("a habit is there") { await js("left_().length") == "1" }
         _ = await js("(core.drop(), 1)"); await until("the reminder comes down") { let m = await js("mode"); return m == "left" && p.panel.isVisible }
         await wait(700); await shot("reminder"); print("note: reminder, in front is", front(), "and the keyboard is here:", p.panel.isKeyWindow); await until("and does not take the keyboard") { !p.panel.isKeyWindow && front() == "com.apple.finder" }
-        await click(".rem button:nth-child(2)"); await until("a click ticks the habit") { await js("left_().length") == "0" }; await until("and then it goes") { await js("mode") == "closed" }
+        await click(".rem button:nth-child(1)"); await until("a click ticks the habit") { await js("left_().length") == "0" }; await until("and then it goes") { await js("mode") == "closed" }
 
         // A real pointer, through the whole of macOS
         @MainActor func point(_ x: Double, _ y: Double, _ kinds: [CGEventType] = [.mouseMoved]) async { for k in kinds { CGEvent(mouseEventSource: nil, mouseType: k, mouseCursorPosition: CGPoint(x: x, y: y), mouseButton: .left)?.post(tap: .cghidEventTap); await wait(60) } }
@@ -169,7 +173,7 @@ func test(_ p: Page) {
         await point(x, 8); await point(300, 600); await wait(500)
         await until("brushing past does nothing") { await js("mode") == "closed" }
         await point(x, 8); await until("open once more") { await js("mode") == "board" }
-        await wait(400); await point(x, 60); for c in "Stay" { key(String(c)) }
+        await wait(400); await point(x, 60); await click("#line"); await until("a click on the field") { await js("document.activeElement.id") == "line" }; for c in "Stay" { key(String(c)) }
         await until("words on the line") { await js("line.value") == "Stay" }
         await point(x, 740)
         await until("leaving closes it, and keeps the draft") { let m = await js("mode"), d = await js("core.s.draft"); return m == "closed" && d == "Stay" }

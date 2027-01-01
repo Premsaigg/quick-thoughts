@@ -24,8 +24,8 @@ class Core {
     // Never overwrite a file that can't be read: it may hold notes that are not saved yet.
     if (raw) try { s = JSON.parse(raw); } catch (e) { await this.native('aside'); }
     this.s = Object.assign({ queue: [], entries: [], tasks: [], projects: [], bases: [], events: [], briefs: [], jots: [], notePages: [], away: [], ticks: {}, marks: {}, finished: {}, alerts: {}, picks: {}, buttons: ['Journal', 'Thought'], cover: 0, inbox: '', draft: '', next: true, hover: true, theme: '', habits: [], ticked: {}, reminded: {}, remind: 'using', again: 0 }, s);
-    // Up to 1.6 there was one length for a focus session.
-    this.s.times ||= [15, this.s.minutes || 25, 50]; delete this.s.minutes;
+    // Up to 2.5 a focus session had a length. Now it counts up, and asks every so many minutes whether to go on.
+    this.s.nudge ??= 30; delete this.s.minutes; delete this.s.times;
     // The first version opened by a click alone.
     if (!this.s.two) { this.s.two = true; this.s.hover = true; }
     // Version 1.5 reads a field for focus time, and has the evening nudge.
@@ -34,6 +34,8 @@ class Core {
     // Version 2.1 reads the lists of habits.
     if (!this.s.seven) { this.s.seven = true; this.s.looked &&= 1; } // the link of an event was not read before
     if (!this.s.eight) { this.s.eight = true; this.s.looked &&= 1; } // so that a field for sub-tasks which was added since is found at once
+    // Version 2.6 shows which project a project belongs to, and comes down at the time of a task.
+    if (!this.s.nine) { this.s.nine = true; this.s.looked &&= 1; this.s.alerts.task ??= 'on'; }
     if (!this.s.six) { this.s.six = true; this.s.looked &&= 1; }
     // Each Mac has a file of its own, so that two of them never write over each other.
     this.s.file ||= Object.keys(s).length ? FILE : FILE.replace('.', ' ' + Math.floor(Math.random() * 0x10000 + 0x10000).toString(16).slice(1) + '.');
@@ -103,10 +105,12 @@ class Core {
     // Its times in the calendar go with it.
     for (const e of this.events()) if (e.task === id && (done ? !e.done : this.s.ticks[e.id + '/' + e.day]?.by === id)) this.attend(e.id, e.day, done, id);
   }
-  /** Focus time on a task: its minutes go to the task, and one line to its project's notes, or to the task's own page if it has none. */
+  /** Focus time on a task: its minutes go to the task, and one line to its project's notes, or to the task's own page if it has none. Without a task it is only counted here. */
   session({ task, name, project, plan, from, to, minutes, text = '' }) {
-    const day = this.today(), f = this.s.focus;
-    this.s.focus = { day, minutes: (f?.day === day ? f.minutes : 0) + minutes };
+    const day = this.today(), f = this.s.focus?.day === day ? this.s.focus : null, of = task ? this.s.projects.find(p => p.id === project)?.name || name : 'Just focus', by = { ...f?.by };
+    by[of] = (by[of] || 0) + minutes;
+    this.s.focus = { day, minutes: (f?.minutes || 0) + minutes, by };
+    if (!task) { this.keep(); this.tell(); return; }
     return this.add({ kind: 'session', task, name, project: project || '', projectName: this.s.projects.find(p => p.id === project)?.name || '', ...(plan ? { plan } : {}), from, to, minutes, text: text.trim().replace(/\s*\n\s*/g, ' ') });
   }
   /** Moves a project to one of the stages, if its database has a status for it. */
@@ -457,6 +461,14 @@ class Core {
     this.keep();
     return l;
   }
+  /** The tasks whose time is now, from a list of times today. Each comes once, and up to ten minutes late. */
+  onTime(l, now = Date.now()) {
+    const had = this.s.reminded, key = x => `task/${x.id}/${x.at}`, out = this.s.alerts.task ? l.filter(x => !x.done && x.at <= now && now - x.at < 6e5 && !had[key(x)]) : [];
+    if (!out.length) return out;
+    for (const x of out) had[key(x)] = x.at + 36e5;
+    this.keep();
+    return out;
+  }
   events() {
     const l = Day.events(this.s.events, this.mac.events.filter(e => !this.s.away.includes(e.calendar)), this.s.ticks, this.today()), status = !!this.use('events').status;
     // The latest tick counts, whichever device it was made on. For the last day of an event in Notion, its status there does.
@@ -478,7 +490,7 @@ class Core {
   view() {
     const s = this.s, t = this.use('tasks'), p = this.use('projects'), name = (l, id) => l.find(x => x.id === id)?.name || '';
     return { buttons: s.buttons, queue: s.queue, recent: this.recent(), tasks: s.tasks, projects: this.projects(), events: this.events(), others: s.events, jots: s.jots, habits: this.habits(), kept: this.where(), reminded: s.rang?.habits === this.today(), remind: s.remind, brief: this.brief(), calendars: this.mac.calendars.map(c => ({ ...c, on: !s.away.includes(c.id) })), calendar: this.mac.allowed,
-      alerts: s.alerts, cover: s.cover, theme: s.theme, inbox: s.inbox, notion: this.key || !!(this.asking && s.looked), looked: !!s.looked, next: s.next, hover: s.hover, times: s.times, minutes: s.times[1], draft: s.draft, message: this.message, saved: this.saved, wrap: s.wrap === this.today() && this.left().open.length ? this.left() : null, led: !!s.led, focused: s.focus?.day === this.today() ? s.focus.minutes : 0, refreshing: this.refreshing,
+      alerts: s.alerts, cover: s.cover, theme: s.theme, inbox: s.inbox, notion: this.key || !!(this.asking && s.looked), looked: !!s.looked, next: s.next, hover: s.hover, nudge: s.nudge, draft: s.draft, message: this.message, saved: this.saved, wrap: s.wrap === this.today() && this.left().open.length ? this.left() : null, led: !!s.led, focused: s.focus?.day === this.today() ? s.focus.minutes : 0, focusBy: s.focus?.day === this.today() ? s.focus.by || {} : {}, refreshing: this.refreshing,
       db: { tasks: t.name || '', projects: p.name || '', events: this.use('events').name || '', brief: name(s.briefs, s.picks.brief), notes: name(s.notePages, s.picks.notes), habits: this.use('habits').name || '', habitLog: this.use('habitLog').name || '', minutes: t.minutes || '', due: !!t.due, sub: !!t.parent, stages: p.stages || {}, briefs: s.briefs, notePages: s.notePages,
         all: s.bases.map(b => ({ id: b.id, name: b.name, tasks: Schema.forTasks(b), events: Schema.forEvents(b), projects: true, habits: true, habitLog: Schema.forLog(b) })),
         parts: t.id ? ['status', 'due'].map(part => ({ part, value: t[part], options: Schema.fit(s.bases.find(b => b.id === t.id), part).map(x => x.name) })).filter(x => x.options.length > 1) : [] } };
@@ -494,7 +506,7 @@ class Core {
     if (this.s.again && now >= this.s.again) { const same = iso(new Date(this.s.again)) === iso(now); this.s.again = 0; this.keep(); if (same && Habits.today(this.habits(), true).length) this.drop(); }
     const s = this.s, day = iso(now), min = now.getHours() * 60 + now.getMinutes(), rung = s.rung ||= {};
     for (const [what, at] of Object.entries(s.alerts)) {
-      if (!at || what === 'event' || rung[what] === day) continue; // the one before an event is not at a time of day
+      if (!at || what === 'event' || what === 'task' || rung[what] === day) continue; // those for events and tasks have no time of day of their own
       const [h, m] = at.split(':').map(Number), late = min - h * 60 - m;
       if (late < 0) continue;
       rung[what] = day; this.keep();

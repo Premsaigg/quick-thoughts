@@ -222,10 +222,10 @@ class Notion {
     return { id: page.id, name: titled(page, u) || 'Untitled', due: value(page, u.due).date?.start || '', end: timeOf(value(page, u.due).date?.end) ? value(page, u.due).date.end : '', status: st, doing: !u.due && u.doing.includes(st), priority: value(page, u.priority)[u.priorityKind]?.name || '',
       projects: links(page, u.project), parent: links(page, u.parent)[0] || '', minutes: value(page, u.minutes).number || 0, edited: page.last_edited_time || '' };
   }
-  /** Every project: {id, name, status, stage, old, order, edited}. */
+  /** Every project: {id, name, parent, status, stage, old, order, edited}. parent is the project that it is a part of, or ''. */
   async projects() {
     const u = this.projects_, out = [];
-    for (const x of await this.query(u.id, null, null, 500)) { const name = titled(x, u); if (name) out.push(Notion.project(u, { id: x.id, name, edited: x.last_edited_time || '' }, state(x, u))); }
+    for (const x of await this.query(u.id, null, null, 500)) { const name = titled(x, u); if (name) out.push(Notion.project(u, { id: x.id, name, parent: links(x, u.parent)[0] || '', edited: x.last_edited_time || '' }, state(x, u))); }
     return out;
   }
   /** Gives a project its status, and what follows from it: stage, old (folded away) and order. */

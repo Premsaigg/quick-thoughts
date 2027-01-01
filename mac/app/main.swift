@@ -96,9 +96,9 @@ final class Bar: NSObject, NSMenuDelegate {
         add("Open", "press()"); add("Write", "hot(-1)"); add("Speak", "talk()")
         let short = { (s: String) in s.count > 44 ? s.prefix(43) + "…" : s }
         if !timer.isEmpty { m.addItem(.separator()); add("Stop: " + short(timer), "stop()") }
-        else if !tasks.isEmpty {
+        else {
             m.addItem(.separator())
-            let h = NSMenuItem(title: "Focus on", action: nil, keyEquivalent: ""); h.isEnabled = false; m.addItem(h)
+            let h = NSMenuItem(title: "Focus on", action: nil, keyEquivalent: ""); h.isEnabled = false; m.addItem(h); add("Just focus", "focus()")
             for t in tasks { add(short(t.name), "focus(\(quoted(t.id)))") }
         }
         m.addItem(.separator())
@@ -239,9 +239,14 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
 
     // ---- Where the window stands ----
 
-    /// Finds the notch. A screen without one gets a small shape in the middle of the menu bar.
+    /// The screen with the pointer on it, and the frame of the one that the window stands on now.
+    var used: NSScreen? { NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } }
+    var stands = NSRect.zero
+    /// Finds the notch on the screen in use. A screen without one gets a small shape in the middle of the menu bar.
     func look() {
-        guard let s = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.screens.first else { return }
+        let all = NSScreen.screens
+        guard let s = (open ? all.first { $0.frame == stands } : nil) ?? used ?? all.first(where: { $0.safeAreaInsets.top > 0 }) ?? all.first else { return }
+        stands = s.frame
         var nw = 180.0, nh = max(24, s.frame.maxY - s.visibleFrame.maxY), x = s.frame.midX, real = false
         if s.safeAreaInsets.top > 0, let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea { nw = r.minX - l.maxX; nh = s.safeAreaInsets.top; x = (l.maxX + r.minX) / 2; real = true }
         middle = NSPoint(x: x, y: s.frame.maxY)
@@ -260,6 +265,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
     /// The mouse on the shape, or gone from it. Outside the shape, the window lets every click through.
     func mouse() {
         guard ready else { return }
+        if !open, asking == 0, let s = used, s.frame != stands { look(); return } // it follows the pointer to another screen, which brings it here again
         if asking > 0 { panel.ignoresMouseEvents = true; return } // a question of macOS stands in front
         let slack = inside ? 8.0 : 2.0
         let on = NSRect(x: middle.x - seen.width / 2, y: middle.y - seen.height, width: seen.width, height: seen.height + 4).insetBy(dx: -slack, dy: -slack).contains(NSEvent.mouseLocation)
