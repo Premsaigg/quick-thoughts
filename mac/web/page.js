@@ -371,11 +371,11 @@ function small(i, time = i.time) {
 /** A name that stands whole, on as many lines as it needs. */
 const name_ = (name, fn) => { const b = button('n', undefined, fn); b.append(el('span', '', name)); return b; };
 const title_ = (name, fn, ...side) => { const b = fn ? button('k', undefined, fn) : el('span', 'k', name); if (fn) { b.append(name); const i = el('i'); i.innerHTML = ICON.right; b.append(i); } return box('line tt', b, el('span', 'n'), ...side); };
-const shortTime = i => i.missed ? 'Missed, ' + i.time.replace(':00', '') : i.time || 'Any time';
+const shortTime = i => i.time || 'Any time';
 /** Shows the day and the time in some words in another colour: into m goes v, with the part that dated() took out of it marked. False if it found none. */
 function marked(m, v) {
   const d = v.trim() ? dated(v) : { due: '' }, t = v.trimStart(), i = v.length - t.length, end = v.trimEnd().length; m.replaceChildren(); if (!d.due) return false;
-  const a = t.startsWith(d.text) ? i + d.text.length : i, b = t.startsWith(d.text) ? end : Math.max(i, end - d.text.length), x = el('b', '', v.slice(a, b)); m.append(v.slice(0, a), x, v.slice(b)); return true;
+  const a = t.startsWith(d.text) ? i + d.text.length : i, b = t.startsWith(d.text) ? end : Math.max(i, end - d.text.length), c = a + v.slice(a, b).search(/\S|$/); m.append(v.slice(0, c), el('b', '', v.slice(c, b)), v.slice(b)); return true;
 }
 /** A line to add something with. Return adds it, and the line stays for the next one. A day or a time in the words stands out as soon as it is understood. */
 let refocus = '';
@@ -491,12 +491,12 @@ function day_() {
 }
 /** The middle of the day: what runs, a call to join, or the one thing to start, which can wait or be done. */
 function nowCard() {
-  const c = (k, name, sub_, mid, ...low) => box('cd mid gl', el('small', 'k', k), name_(name, low.open || (() => { })), typeof sub_ === 'string' ? el('small', '', sub_) : sub_, el('span', 'n'), mid, el('span', 'n'), box('low' + (low.length > 1 ? '' : ' mono'), ...low)), t_ = (n, fn) => button('', n, fn);
-  if (timer && !timer.to) return c(timer.since ? 'Now' : 'Paused', timer.task ? timer.name : 'Just focus', watch(), goOn(68), t_('Stop', stop), ...(timer.task ? [t_('Done', () => tickOff(timer.task, true, timer.event))] : []));
+  const c = (open, k, name, sub_, mid, ...low) => box('cd mid gl', el('small', 'k', k), open ? name_(name, open) : el('b', 'n', name), typeof sub_ === 'string' ? el('small', '', sub_) : sub_, el('span', 'n'), mid, el('span', 'n'), box('low' + (low.length > 1 ? '' : ' mono'), ...low)), t_ = (n, fn) => button('', n, fn);
+  if (timer && !timer.to) return c(timer.task ? () => showTask(timer.task) : null, timer.since ? 'Now' : 'Paused', timer.task ? timer.name : 'Just focus', watch(), goOn(68), t_('Stop', stop), ...(timer.task ? [t_('Done', () => tickOff(timer.task, true, timer.event))] : []));
   const x = first();
-  if (!x) { const n = core.left().done; return c('Today', S.notion ? 'Nothing left to do' : 'Just focus', n ? 'You finished ' + many(n, 'thing').toLowerCase() : '', goOn(68, null)); }
-  if (x.e && !x.sit) { const e = x.e, m = until(e); return c(soon(m) || 'Next', e.name, [e.time, e.place].filter(Boolean).join(', '), e.join && m <= lead_() ? button('join', 'Join', () => { native('open', { url: e.join }); close(); }) : null, t_('Not now', later(e.id)), ...(e.join && m > 0 ? [] : [t_('Done', () => tickOff('', true, e))])); }
-  return c(x.missed ? 'Missed' : x.end ? soon(until(x)) || 'Next' : 'Now', x.name || x.t.name, [x.missed ? clock(new Date(x.at)) : aboutX(x), nameOf(x.t)].filter(Boolean).join(', '), goOn(68, x), t_('Not now', later(x.id)), t_('Done', () => tickOff(x.t.id, true, x.e)));
+  if (!x) { const n = core.left().done; return c(null, 'Today', S.notion ? 'Nothing left to do' : 'Just focus', n ? 'You finished ' + many(n, 'thing').toLowerCase() : '', goOn(68, null)); }
+  if (x.e && !x.sit) { const e = x.e, m = until(e); return c(() => see(e.id), soon(m) || 'Next', e.name, [e.time, e.place].filter(Boolean).join(', '), e.join && m <= lead_() ? button('join', 'Join', () => { native('open', { url: e.join }); close(); }) : null, t_('Not now', later(e.id)), ...(e.join && m > 0 ? [] : [t_('Done', () => tickOff('', true, e))])); }
+  return c(() => x.e ? part(x.e) : showTask(x.t.id), x.missed ? 'Missed' : x.end ? soon(until(x)) || 'Next' : 'Now', x.name || x.t.name, [x.missed ? clock(new Date(x.at)) : aboutX(x), nameOf(x.t)].filter(Boolean).join(', '), goOn(68, x), t_('Not now', later(x.id)), t_('Done', () => tickOff(x.t.id, true, x.e)));
 }
 // One piece of the brief. A name opens what it stands for: red if that is overdue, crossed out once it is done.
 function run(r) {

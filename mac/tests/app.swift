@@ -71,15 +71,18 @@ func test(_ p: Page) {
         await until("the shortcut for speaking opens the line and listens") { let s = await js("String(window.spoke)"), m = await js("mode"); return s == "1" && m == "line" && p.panel.isKeyWindow }
         _ = await js("(speak = speak_, close(), 1)"); await until("and the line closes again") { await js("mode") == "closed" }
 
+        // WebKit sizes some boxes in its own way, so each page is looked through for words without room
+        @MainActor func whole(_ page: String) async { await wait(250); let bad = await js("[...document.querySelectorAll('#n *')].filter(e => e.offsetParent && [...e.childNodes].some(c => c.nodeType === 3 && c.data.trim()) && !/SCRIPT|STYLE|OPTION/.test(e.tagName)).filter(e => { const g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(), r = e.getBoundingClientRect(); return r.width < 3 || getComputedStyle(e).display !== 'inline' && t.width > r.width + 1.5; }).map(e => e.innerText + ' in ' + e.parentNode.className).join(' | ')"); if bad.isEmpty { print("ok no word is cut on", page) } else { await shot("failed"); fail("cut on " + page + ": " + bad) } }
+
         // The board
         await click("#strip")
         await until("a click opens the board") { await js("mode") == "board" && p.panel.isKeyWindow }
         await until("it opens on the one thing now") { await js("document.querySelector('.fb .who b').innerText") == "Call the bank" }
-        await shot("open")
-        for (k, c) in [("f", "focus"), ("p", "projects"), ("c", "capture")] { key(k); await until("the key " + k + " opens " + c) { await js("card") == c }; await shot(c) }
+        await shot("open"); await whole("the first page"); await click(".who"); await until("a click on the name opens the tasks") { await js("String(document.querySelectorAll('.menu').length)") == "1" }; await shot("choose"); await whole("the list of tasks"); key("\u{1b}", 53); await until("and Escape closes them") { let n = await js("String(document.querySelectorAll('.menu').length)"), m = await js("mode"); return n == "0" && m == "board" }
+        for (k, c) in [("f", "focus"), ("p", "projects"), ("c", "capture")] { key(k); await until("the key " + k + " opens " + c) { await js("card") == c }; await shot(c); await whole(c) }
         await until("the field of Capture has the keyboard") { await js("document.activeElement.id") == "line" }
         key("\u{1b}", 53); await until("Escape leaves the field") { await js("document.activeElement.id") != "line" }
-        key("t"); await until("the key t opens today") { await js("card") == "today" }; await shot("today")
+        key("t"); await until("the key t opens today") { await js("card") == "today" }; await shot("today"); await whole("today"); for q in ["soon", "habits"] { _ = await js("(go('today', '\(q)'), 1)"); await wait(200); await shot(q); await whole(q) }; _ = await js("(go('today', 'day'), 1)")
         // Four sessions with long names: each name stands whole on its card, in WebKit too
         let names = "['Choose which ideas to keep for spring','Comment on the app review and pick a design','Start the plan for the garden','Set the priorities for the week']"
         await until("long names stand whole on their cards") { await js("(core.s.alerts.task = '', core.mac.events = \(names).map((name, i) => ({ event: 'n' + i, name, begin: +new Date(today() + 'T0' + (6 + i) + ':00:00'), end: +new Date(today() + 'T0' + (6 + i) + ':50:00'), calendar: 'k', pages: ['a'] })), core.tell(), [...document.querySelectorAll('.dy_ .it .n')].filter(e => { const t = e.firstChild.getBoundingClientRect(), r = e.getBoundingClientRect(); return e.innerText.length > 25 && t.height >= 30 && t.right <= r.right + 1 && t.bottom <= r.bottom + 1; }).length)") == "4" }
@@ -117,7 +120,7 @@ func test(_ p: Page) {
         await until("Return ends the session") { let m = await js("mode"), f = await js("core.s.focus.minutes"); return m == "closed" && f == "5" }
         choose("Settings…")
         await until("the settings open") { await js("mode") == "settings" }
-        await shot("settings")
+        await shot("settings"); await whole("the settings")
         // Another window takes the keyboard
         let w = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 200, height: 100), styleMask: [.titled], backing: .buffered, defer: false)
         w.isReleasedWhenClosed = false; NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil)
