@@ -193,20 +193,23 @@ If notes take long to arrive, look at **Transfer files only over Wi-Fi** in the 
 
 The Mac app sits at the notch, or in the middle of the menu bar on a Mac without one. It needs macOS 13 or later.
 
-![The one thing to do now at the notch, with the day as a line under it, the habits to tick off, and the page of the whole day](docs/mac.png)
+![The first page at the notch, with the focus bar, a place to write, the tasks and the habits, and under it the pages Today, Coming up and Projects](docs/mac.png)
 
 - **⌥ Space** opens one line from any app. Write or speak, choose a place with ⌘1, ⌘2 and so on, and press Return.
 - **⇧⌥ Space** opens the same line and listens at once. Return saves what it heard; the shortcut again stops listening and keeps the words, to correct them first.
 - **⌃⌥1, ⌃⌥2 and so on** open the line straight in one place.
-- **Rest the pointer on the notch**, or click it, to see the one thing to do now. Mark it done, put it off, join the call, or start a focus session of 15, 25 or 50 minutes. You can change these times in the settings.
-- **Habits** has a line of its own at the foot. Click it, and the whole notch becomes the day's habits, to tick off with a click. In the evening it comes down by itself if some are left, and leaves the keyboard where it is.
-- **Capture, Today and Projects** at the top hold the rest: a page to write on, your notes by folder, the day as a line of time, what is coming up with the tasks that have no day yet, your habits, and each project with its next task. The window closes when the pointer leaves, and keeps what you were writing.
+- **Rest the pointer on the notch**, or click it, to see the first page: what to focus on, a place to write, the tasks of today and the habits. Everything can be ticked or started right there.
+- **C, T, P and F** open Capture, Today, Projects and Focus while you are not writing. Esc goes back.
+- **Habits** can be ticked on the first page. Their own page shows the week and the month, and lets you tick a day that is over. In the evening a small window comes down by itself if some are left, and leaves the keyboard where it is.
+- **Capture** has a page to write on, with your notes beside it. **Today** has the day's summary, the thing to start, and the day in order. **Coming up** shows the week, with the tasks that have no day yet under it: drag one to a day to plan it. **Projects** goes from the project to its sub-projects, their tasks and the sub-tasks. The window closes when the pointer leaves, and keeps what you were writing.
+- **A day or a time in your words**, such as "tomorrow 5pm", changes colour as soon as it is understood, and the note becomes a task for that time.
 - **Drop** a link or some text on the notch, or select text in another app and choose **Services, Add to Quick thoughts**.
-- Beside the notch stands what is next today, or the focus timer, such as "12 of 25 min".
-- **Before an event**, if you turn it on under **Notifications**, the notch plays one sound, glows for a moment and counts down the minutes. An online event has a **Join** button.
-- **A focus session** belongs to a task. Start it from the opening view, with ▶ on a task, or from the menu bar. When its time is up, the app plays one sound and glows for a moment, and the timer goes on until you press **Done**, which ticks the task, or **Stop**. Then it asks what you got done. If the Mac wasn't touched for 15 minutes, that time is left out unless you say it counts. The minutes add up on the task in Notion, in a number field called **Minutes** (the app can add it for you, under **Connections**), and your line goes to the project's notes, or to the task's own page if it has no project.
+- Beside the notch stands what is next today, or the focus timer, such as "12 min".
+- **Before an event**, if you turn it on under **Notifications**, the app plays one sound and comes down from the notch with the minutes that are left. An online event has a **Join** button. **At the time of a task** it comes down too, unless you turn that off there.
+- **The focus timer** counts up from the moment you press ▶, on a task or on nothing in particular. Every 30 minutes, or as often as you choose under **Focus**, it asks whether to keep going. **Done** ticks the task, and **Stop** leaves it open and asks what you got done. If the Mac wasn't touched for 15 minutes, that time is left out unless you say it counts. The minutes add up on the task in Notion, in a number field called **Minutes** (the app can add it for you, under **Connections**), and your line goes to the project's notes, or to the task's own page if it has no project. Time without a task is only added up on the Mac.
 - **The evening wrap-up** comes only on a day when more of today's tasks are open than done. Close them, or move them to another day. Its time is under **Notifications**.
-- **The icon in the menu bar** opens the window, a line to write on, a focus session on one of today's tasks, and the settings.
+- **With two screens**, the window opens on the one that the pointer is on.
+- **The icon in the menu bar** opens the window, a line to write on, the focus timer, and the settings.
 
 ### Install it
 
