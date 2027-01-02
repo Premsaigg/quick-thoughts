@@ -327,6 +327,13 @@ class Notion {
     if (to) rich.push({ type: 'text', text: { content: name.slice(0, 1900), link: { url: 'https://www.notion.so/' + to.replace(/-/g, '') } } });
     return this.call('PATCH', 'blocks/' + block, { [kind || 'bulleted_list_item']: { rich_text: rich } });
   }
+  /** Changes the words of a general note. What stands before them, such as its time, and the link after them stay. */
+  async reword(block, was, words) {
+    const b = await this.call('GET', 'blocks/' + block), rich = b[b.type]?.rich_text || [], all = plain(rich), at = all.lastIndexOf(was);
+    if (at < 0) { if (all.includes(words)) return; throw new Refused(400, 'This note was changed in Notion, so its words there stay.'); }
+    const part = (from, to) => { const out = []; let k = 0; for (const r of rich) { const t = r.plain_text || '', a = Math.max(0, from - k), z = Math.min(t.length, to - k); k += t.length; if (a >= z) continue; out.push(r.type === 'text' ? { type: 'text', text: { content: t.slice(a, z), ...(r.text?.link ? { link: r.text.link } : {}) }, annotations: r.annotations } : { type: r.type, [r.type]: r[r.type], annotations: r.annotations }); } return out; };
+    return this.call('PATCH', 'blocks/' + block, { [b.type]: { rich_text: [...part(0, at), ...text(words), ...part(at + was.length, all.length)] } });
+  }
   async gone(method, path, body) { try { await this.call(method, path, body); } catch (e) { if (e.status !== 404) throw e; } }
   dropBlock(block) { return this.gone('DELETE', 'blocks/' + block); }
   /** Deletes what stands under a line, such as the daily run's question. */

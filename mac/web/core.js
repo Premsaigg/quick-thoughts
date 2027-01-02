@@ -60,7 +60,7 @@ class Core {
   // ---- What a person does ----
 
   /** kind: capture (with its folder's name as type), note (of a project), jot (a general note), task, project (or an idea), status, due, stage (of a project), event, session (focus time on a task),
-   *  sort (puts a general note somewhere else), unjot (deletes one), habit (a new one), habitset (how it goes on), habitgone or tick (a habit on a day). */
+   *  sort (puts a general note somewhere else), rejot (changes its words), unjot (deletes one), habit (a new one), habitset (how it goes on), habitgone or tick (a habit on a day). */
   async add(item) {
     const s = this.s, at = Date.now(), here = /^(habit|habitset|habitgone|tick)$/.test(item.kind) && this.where() === 'here';
     if (/^habit(set)?$/.test(item.kind)) item.often = Habits.oftenOf(item.often || '');
@@ -81,17 +81,19 @@ class Core {
     if (!ok) this.tell();
     return ok;
   }
-  /** Changes a saved capture. The captures file is written again, and Obsidian's add-on takes over the new text. */
+  /** Changes a saved capture. The captures file is written again, and Obsidian's add-on takes over the new text. One that the phone or another Mac wrote comes
+   *  into this Mac's file too, under the same id: of the two, the last change counts. */
   edit(id, text) {
-    const e = this.s.entries.find(e => e.id === id), q = this.s.queue.find(q => q.id === id);
-    if (!e || !text) return;
+    let e = this.s.entries.find(e => e.id === id); const q = this.s.queue.find(q => q.id === id), far = e ? null : this.phone.find(e => e.id === id);
+    if (!text || !e && !far) return;
+    if (far) { e = { id, type: far.type, created: far.created, text }; this.s.entries.push(e); }
     e.text = text; e.edited = Date.now(); if (q) q.text = text;
     this.s.rewrite = this.s.changed = true;
     this.sent();
   }
-  /** Deletes a saved capture from this Mac and the captures file, which then says so: Obsidian's add-on removes its copy, unless that was changed there. */
+  /** Deletes a saved capture, also one from another device, and says so in the captures file: Obsidian's add-on removes its copy, unless that was changed there. */
   erase(id) {
-    const e = this.s.entries.find(e => e.id === id);
+    const e = this.s.entries.find(e => e.id === id) || this.phone.find(e => e.id === id);
     if (!e) return;
     (this.s.gone ||= []).push({ id, type: e.type, created: e.created, at: Date.now() });
     this.s.queue = this.s.queue.filter(q => q.id !== id); this.s.entries = this.s.entries.filter(e => e.id !== id); this.s.rewrite = true;
@@ -191,7 +193,7 @@ class Core {
     const t = Schema.dropped(this.use('tasks'));
     if (was === 'Task') { if (t) await n.setStatus(old, t); }
     else if (was === 'Idea') { if (stages.dropped) await n.setStage(old, stages.dropped); }
-    else if (was !== 'Update' && this.s.projects.some(p => p.id === old)) await n.dropNote(old, text);
+    else if (was !== 'Update' && this.s.projects.some(p => p.id === old)) await n.dropNote(old, i.said || text);
   }
 
   /** Shows a waiting change in the lists before Notion has it. */
@@ -203,6 +205,7 @@ class Core {
     if (i.kind === 'task' && !s.tasks.some(t => t.id === 'new-' + i.id)) s.tasks.push({ id: 'new-' + i.id, name: i.text, due: i.day || '', status: '', priority: '', parent: i.parent || '', projects: i.project ? [i.project] : [] });
     if (i.kind === 'stage') { const p = s.projects.find(p => p.id === i.task); if (p) Notion.project(this.use('projects'), p, i.status); }
     if (i.kind === 'sort') { const j = s.jots.find(j => j.id === i.note); if (j) { j.type = this.sorted(i); j.to = i.made ?? (i.project || ''); j.name = i.projectName || ''; delete j.ask; } }
+    if (i.kind === 'rejot') { const j = s.jots.find(j => j.id === i.note); if (j) j.text = i.text; }
     if (i.kind === 'unjot') s.jots = s.jots.filter(j => j.id !== i.note);
     if (i.kind === 'habit' && !s.habits.some(h => h.id === 'new-' + i.id)) s.habits.push({ id: 'new-' + i.id, name: i.text, often: i.often || '', self: i.self || '', state: i.mode || 'active', made: i.made || this.today() });
     if (i.kind === 'habitset') { const h = s.habits.find(h => h.id === i.task); if (h) Object.assign(h, { often: i.often, self: i.self || '', state: i.mode }); }
@@ -228,7 +231,7 @@ class Core {
         this.s.queue = this.s.queue.filter(q => q.id !== i.id);
         await this.keep();
         this.message = ''; held.clear();
-        this.say({ note: 'Saved to ' + i.projectName + '.', task: 'Task saved.', project: i.stage === 'idea' ? 'Idea saved.' : 'Project saved.', jot: 'Note saved.', habit: 'Habit saved.', sort: i.into === 'note' ? 'Kept as a note.' : 'Moved to ' + this.sorted(i) + '.', session: span(i.minutes) + ' saved' + (i.projectName ? '\n' + i.projectName : '.') }[i.kind] || '');
+        this.say({ note: 'Saved to ' + i.projectName + '.', task: 'Task saved.', project: i.stage === 'idea' ? 'Idea saved.' : 'Project saved.', jot: 'Note saved.', rejot: 'Change saved.', habit: 'Habit saved.', sort: i.into === 'note' ? 'Kept as a note.' : 'Moved to ' + this.sorted(i) + '.', session: span(i.minutes) + ' saved' + (i.projectName ? '\n' + i.projectName : '.') }[i.kind] || '');
       } catch (e) {
         if (!(e instanceof Refused)) { if (!e.offline) console.error(e); if (e.offline) { left = true; this.tell(); break; } i.state = 'failed'; i.why = "Notion's answer was not understood."; }
         else { this.message = e.message; if (e.later || e.status === 401) { left = e.later; this.tell(); break; } i.state = 'failed'; i.why = e.message; }
@@ -251,6 +254,7 @@ class Core {
       if (s.timer?.task === was) s.timer.task = id;
     }
     if (i.kind === 'sort') await this.sort(n, i, again, zone);
+    if (i.kind === 'rejot') await n.reword(i.note, i.was, i.text);
     if (i.kind === 'unjot') await n.dropBlock(i.note);
     if (i.kind === 'habit') {
       const id = await n.newHabit({ often: i.often, self: i.self, state: i.mode || 'active' }, i.text, i.at, again), was = 'new-' + i.id;
@@ -315,15 +319,16 @@ class Core {
   /** What the phone, or another Mac, wrote in its own file in the same folder: notes, which are only shown here, ticks on events, and the phone's folders. */
   async look() {
     if (!this.s.inbox) return;
-    const files = await this.native('captures', { dir: this.s.inbox, not: this.s.file }).catch(() => []), out = new Map(), marks = {}; let setup = null;
+    const files = await this.native('captures', { dir: this.s.inbox, not: this.s.file }).catch(() => []), out = new Map(), lost = new Set(), marks = {}; let setup = null;
     for (const { name, text } of files) for (const line of text.split('\n')) {
       const mac = name.startsWith('Phone captures Mac'); let e;
       try { e = JSON.parse(line); } catch (x) { continue; }
-      if (e?.id && e.type && e.created && e.text) out.set(e.id, { id: '' + e.id, type: ('' + e.type).toLowerCase(), created: '' + e.created, text: '' + e.text, from: mac ? 'on another Mac' : 'on the phone' });
+      if (e?.id && e.type && e.created && e.text) { if (!(out.get('' + e.id)?.edited > (+e.edited || 0))) out.set('' + e.id, { id: '' + e.id, type: ('' + e.type).toLowerCase(), created: '' + e.created, text: '' + e.text, edited: +e.edited || 0, from: mac ? 'mac' : 'phone' }); }
+      else if (Array.isArray(e?.gone)) for (const g of e.gone) { if (g?.id) lost.add('' + g.id); }
       else if (e?.ticks) for (const [k, m] of Object.entries(e.ticks)) { if (Array.isArray(m) && !(marks[k]?.[1] >= m[1])) marks[k] = m; }
       else if (!mac && Array.isArray(e?.setup?.folders) && !(setup?.at >= e.setup.at)) setup = e.setup;
     }
-    if (files.length || !this.phone.length) { this.phone = [...out.values()]; this.marks = marks; }
+    if (files.length || !this.phone.length) { this.phone = [...out.values()]; this.lost = lost; this.marks = marks; }
     // The phone leads for the folders: this Mac takes them over, and keeps them for when the file can't be read.
     const l = (setup?.folders || []).map(n => ('' + n).trim()).filter(Boolean).slice(0, 4);
     if (l.length && !(this.s.led && l.join('\n') === this.s.buttons.join('\n'))) { this.s.buttons = l; this.s.led = true; this.keep(); }
@@ -391,7 +396,7 @@ class Core {
   /** What the app uses of the chosen database for tasks, projects, events, habits or habitLog. Empty if none is chosen. */
   use(what) { const p = this.s.picks, b = this.s.bases.find(b => b.id === p[what]); return !b ? {} : what === 'habits' ? Schema.habits(b) : what === 'habitLog' ? Schema.log(b, p.habits || '') : Schema.use(b, p.projects || '', what === 'tasks' ? p : {}); }
   /** Whether the database that a waiting change needs is known. */
-  ready(q) { return /^(habit|habitset|habitgone|tick)$/.test(q.kind) ? this.where() === 'notion' : { task: 'tasks', status: 'tasks', due: 'tasks', session: 'tasks', project: 'projects', stage: 'projects', note: 'projects', event: 'events' }[q.kind] ? !!this.use({ task: 'tasks', status: 'tasks', due: 'tasks', session: 'tasks', event: 'events' }[q.kind] || 'projects').id : /^(jot|sort|unjot)$/.test(q.kind) ? !!this.s.picks.notes : true; }
+  ready(q) { return /^(habit|habitset|habitgone|tick)$/.test(q.kind) ? this.where() === 'notion' : { task: 'tasks', status: 'tasks', due: 'tasks', session: 'tasks', project: 'projects', stage: 'projects', note: 'projects', event: 'events' }[q.kind] ? !!this.use({ task: 'tasks', status: 'tasks', due: 'tasks', session: 'tasks', event: 'events' }[q.kind] || 'projects').id : /^(jot|sort|rejot|unjot)$/.test(q.kind) ? !!this.s.picks.notes : true; }
   /** what: tasks, projects, events, brief, notes, habits or habitLog, with an id or '' for none ('here' keeps the habits on this Mac alone); or status or due, with a property's name. */
   pick(what, v) {
     const { s } = this, p = s.picks, here = this.where() === 'here'; p[what] = v;
@@ -480,7 +485,12 @@ class Core {
   /** Today's brief from Notion, or else the app's own. */
   brief() { const b = this.s.brief; return b && b.day === this.today() && b.paras.length ? b.paras : Brief.write(this.s.tasks, this.events(), this.s.events, this.projects(), this.today()); }
   /** The last 50 of each folder, from this Mac and the phone, the newest first. */
-  recent() { const n = {}; return [...this.s.entries, ...this.phone].sort((a, b) => a.created < b.created ? 1 : -1).filter(e => (n[e.type] = (n[e.type] || 0) + 1) <= 50); }
+  /** The latest captures of every device. One that stands in two files shows once, as it was changed last. */
+  recent() {
+    const n = {}, all = new Map(), off = new Set((this.s.gone || []).map(g => g.id));
+    for (const e of [...this.phone, ...this.s.entries]) if (!off.has(e.id) && !this.lost?.has(e.id) && !((all.get(e.id)?.edited || 0) > (e.edited || 0))) all.set(e.id, e);
+    return [...all.values()].sort((a, b) => a.created < b.created ? 1 : -1).filter(e => (n[e.type] = (n[e.type] || 0) + 1) <= 50);
+  }
   async notes(id) { const n = this.notion(); if (!n) return []; return n.notes(id); }
   /** What the evening nudge is about: today's tasks that are still open, and how many are done. */
   left() {

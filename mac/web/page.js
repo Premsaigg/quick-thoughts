@@ -39,7 +39,7 @@ async function save() {
   const text = line.value.trim();
   if (mode === 'end') { settle(); return; }
   if (!text) return;
-  if (edit) { core.edit(edit.id, text); stopEdit(); return; }
+  if (edit) { saveEdit(text); return; }
   const i = item(); delete i.noted;
   if (linked) core.set('links', now().name); // the next link opens in the same place
   linked = false; line.value = ''; day = null; core.set('draft', '');
@@ -59,7 +59,10 @@ const large = () => mode === 'line' || mode === 'board' && /^(capture)?$/.test(c
 /** A link that comes to an empty line goes where the last one went, until a person picks another place. */
 function link(t) { if (edit || !/board|line/.test(mode) || line.value.trim() || !/^https?:\/\/\S+$/.test(t.trim())) return; linked = true; const i = places().findIndex(p => p.name === core.s.links); if (place < 0 && i >= 0) place = i; }
 function choose(i) { if (edit || !/board|line/.test(mode) || i < 0 || i >= places().length) return; place = i; if (large()) typed(); else write(); line.focus(); }
-function stopEdit() { edit = null; more.sure = false; line.value = S.draft || ''; draw(); }
+/** Ends a change without keeping it. */
+function stopEdit() { delete held[edit.id]; edit = null; more.sure = more.other = false; more.into = null; line.value = S.draft || ''; draw(); }
+/** Leaves an entry for something else. Words that were changed and not saved are there again when it is opened. */
+const held = {}, differs = () => !!edit && line.value !== edit.text, hold = () => { if (!edit) return; if (differs()) held[edit.id] = line.value; else delete held[edit.id]; }, letGo = () => { if (!edit) return; hold(); edit = null; line.value = core.s.draft || ''; };
 
 // ---- Opening and closing ----
 function open(to, { place: p = -1, soft = false } = {}) {
@@ -67,7 +70,7 @@ function open(to, { place: p = -1, soft = false } = {}) {
   // A session that has ended asks first, then the time away, and then the evening nudge.
   if (to === 'board' && /closed|left/.test(mode)) { to = timer?.to ? 'end' : timer?.away ? 'left' : S.wrap ? 'wrap' : back ? 'settings' : to; if (to === 'left') fallen = { kind: 'away' }; }
   back = false;
-  if (/closed|left/.test(mode)) { flash = null; card = ''; page = ''; openTask = ''; picked = null; sub.capture = 'all'; sub.today = 'day'; more = {}; edit = null; line.value = core.s.draft || ''; if (!line.value) place = -1; linked = false; since = Date.now(); }
+  if (/closed|left/.test(mode)) { flash = null; card = ''; page = ''; openTask = ''; picked = null; sub.capture = 'all'; sub.today = 'day'; more = {}; letGo(); line.value = core.s.draft || ''; if (!line.value) place = -1; linked = false; since = Date.now(); }
   if (p >= 0) place = p;
   turn(to); draw(true); native('focus', { on: true, soft });
   // The letters C, T, P and F change the page, so the field waits for a click, unless it is what was asked for.
@@ -77,7 +80,7 @@ function open(to, { place: p = -1, soft = false } = {}) {
 let fresh = 0, since = 0, leaving;
 /** The end of a session has the line for itself. The draft waits until it is over. */
 function turn(to) {
-  if (to === 'end' && mode !== 'end') { if (edit) stopEdit(); core.set('draft', line.value.trim() ? line.value : ''); line.value = timer.text || ''; }
+  if (to === 'end' && mode !== 'end') { letGo(); core.set('draft', line.value.trim() ? line.value : ''); line.value = timer.text || ''; }
   if (to !== 'end' && mode === 'end') { if (timer?.to) { timer.text = line.value; core.keep(); } line.value = core.s.draft || ''; }
   mode = to;
 }
@@ -102,7 +105,7 @@ function escape() {
   if (mode === 'board' && at === line) { line.blur(); return; }
   if (mode === 'settings' && more.pick) { more.pick = ''; draw(); return; }
   if (mode === 'settings') { more.done = true; close(); return; }
-  if (mode === 'board' && (more.hab || more.habit || more.entry || more.st)) { if (more.hab) more.hab = null; else more.habit = more.entry = more.st = ''; more.sure = false; draw(); return; }
+  if (mode === 'board' && (more.hab || more.habit || more.st)) { if (more.hab) more.hab = null; else more.habit = more.st = ''; more.sure = false; draw(); return; }
   if (mode === 'board' && openTask) { openTask = ''; draw(); return; }
   if (mode === 'board' && card) { go(''); return; }
   close();
@@ -117,12 +120,12 @@ function hover(on) {
 /** Not in the middle of a word, a recording, a change to an entry, a card that is being moved, or a field that is being filled in. */
 function leave() {
   if (over || mode === 'closed') return;
-  const at = document.activeElement, busy = listening || edit || dragging || Date.now() - lastKey < 1500 || $('body').contains(at) && at.tagName === 'INPUT' && at.value;
+  const at = document.activeElement, busy = listening || differs() || dragging || Date.now() - lastKey < 1500 || $('body').contains(at) && at.tagName === 'INPUT' && at.value;
   if (busy) leaving = setTimeout(leave, 300); else close();
 }
 let lastKey = 0, dragging = false;
 /** To a page, and there to one of its parts. */
-function go(c, s) { if (edit) { edit = null; line.value = S.draft || ''; } card = c; if (s !== undefined) sub[c] = s; openTask = page = ''; more = { st: '' }; place = -1; draw(); if (c === 'projects' && chosen()) readNotes(chosen().id); }
+function go(c, s) { letGo(); card = c; if (s !== undefined) sub[c] = s; openTask = page = ''; more = { st: '' }; place = -1; draw(); if (c === 'projects' && chosen()) readNotes(chosen().id); }
 
 // ---- The strip beside the notch ----
 function say(words, icon = 'ok') { const [a, side = ''] = words.split('\n'); flash = { words: a, side, icon }; clearTimeout(say.t); say.t = setTimeout(() => { flash = null; mode === 'closed' ? strip() : large() && draw(true); }, 2600); mode === 'closed' ? strip() : large() && draw(true); }
@@ -482,41 +485,54 @@ function writing() {
 // ---- Capture: the text on the left, what was written on the right ----
 const timeKey = n => { const m = /^(\d+):(\d+) (am|pm)$/.exec(n.time); return n.day + 'T' + (m ? pad(m[1] % 12 + (m[3] === 'pm' ? 12 : 0)) + ':' + m[2] : '00:00'); };
 function capture() {
-  const low = edit ? [el('span', 'n quiet', core.nameOf(edit.type) + ', ' + when(edit)), pill('Cancel', stopEdit, true), pill('Save changes', save)] : [...puts(false), flash && !line.value ? el('small', '', flash.words) : null, mic(), (b => { b.disabled = !line.value.trim(); return b; })(pill('Save', save))];
+  if (edit) return [box('cards', box('cd wr', ...editing()), wrote())];
+  const low = [...puts(false), flash && !line.value ? el('small', '', flash.words) : null, mic(), (b => { b.disabled = !line.value.trim(); return b; })(pill('Save', save))];
   return [box('cards', box('cd wr', el('div', 'n'), box('line', ...low)), wrote())];
 }
 function wrote() {
   const known = t => S.buttons.some(b => b.toLowerCase() === t), first_ = S.buttons[0].toLowerCase(), f = sub.capture;
-  const all = [...S.recent.map(e => ({ id: e.id, e, type: known(e.type) ? e.type : first_, text: e.text, kind: core.nameOf(e.type), created: e.created })), ...jots().map((n, i) => ({ id: n.id || 'w' + i, n, type: '#note', text: n.text, kind: n.type && n.type !== 'Unsure' ? n.type : n.wait || (n.type ? 'Not sorted yet' : 'Note'), created: timeKey(n) }))].sort((a, b) => a.created < b.created ? 1 : -1), l = f === 'all' ? all : all.filter(x => x.type === f), x = all.find(x => x.id === more.entry), fails = refused();
-  const pick_ = (name, k) => { const b = button('', name, () => { sub.capture = k; more.entry = ''; place = -1; draw(); }); b.setAttribute('aria-pressed', f === k); return b; }, open_ = x => () => { more.entry = x.id; more.into = null; more.other = more.sure = false; draw(); };
-  if (x) return box('cd wro', x.n ? noteView(x.n) : entryView(x.e));
+  const all = [...S.recent.map(e => ({ id: e.id, e, type: known(e.type) ? e.type : first_, text: e.text, kind: core.nameOf(e.type), created: e.created })), ...jots().map((n, i) => ({ id: n.id || 'w' + i, n, type: '#note', text: n.text, kind: n.type && n.type !== 'Unsure' ? n.type : n.wait || (n.type ? 'Not sorted yet' : 'Note'), created: timeKey(n) }))].sort((a, b) => a.created < b.created ? 1 : -1), l = f === 'all' ? all : all.filter(x => x.type === f), fails = refused();
+  const pick_ = (name, k) => { const b = button('', name, () => { sub.capture = k; place = -1; draw(); }); b.setAttribute('aria-pressed', f === k); return b; };
   return box('wro', box('fil', pick_('All', 'all'), ...S.buttons.map(b => pick_(b, b.toLowerCase())), ...(S.db.notes || S.jots.length ? [pick_('Notes', '#note')] : [])), box('sc list fade', ...fails, ...(!S.inbox ? [connect('Choose where notes go')] : []),
-    ...l.map(x => { const b = button('en', undefined, x.n && !x.n.id ? () => { } : open_(x)); b.append(el('span', '', x.text.split('\n')[0]), el('small', '', x.kind + ', ' + (x.created.slice(0, 10) === today() ? /T00:00$/.test(x.created) ? 'today' : clock(new Date(x.created)) : near(x.created.slice(0, 10))))); if (x.n?.ask) b.append(el('small', 'ask', x.n.ask)); return b; }), ...(l.length || fails.length ? [] : [el('p', 'quiet', 'Nothing here yet')])));
+    ...l.map(x => { const b = button('en', undefined, x.n && !x.n.id ? () => { } : () => startEdit(x)); if (edit?.id === x.id) b.setAttribute('aria-current', 'true'); b.append(el('span', '', x.text.split('\n')[0]), el('small', '', x.kind + ', ' + (x.created.slice(0, 10) === today() ? /T00:00$/.test(x.created) ? 'today' : clock(new Date(x.created)) : near(x.created.slice(0, 10))))); if (x.n?.ask) b.append(el('small', 'ask', x.n.ask)); return b; }), ...(l.length || fails.length ? [] : [el('p', 'quiet', 'Nothing here yet')])));
 }
-const backTo = (fn = () => { more.entry = ''; more.sure = false; draw(); }) => icon('left', 'Back', fn, 'bk');
-function entryView(x) {
-  const acts = x.from ? [] : more.sure ? [pill('Delete it', () => { more.sure = false; more.entry = ''; core.erase(x.id); }), pill('Keep it', () => { more.sure = false; draw(); }, true)] : [pill('Change', () => startEdit(x)), pill('Delete', () => { more.sure = true; draw(); }, true)];
-  return box('col', box('line', backTo(), el('small', '', core.nameOf(x.type) + ', ' + dayName(x.created.slice(0, 10)) + ', ' + clock(new Date(x.created)) + (x.from ? ', ' + x.from : ''))), el('div', 'read sc', x.text), more.sure ? say2('If Obsidian has it already, its copy goes too, unless you changed it there.') : null, acts.length ? box('acts', ...acts) : null);
-}
+const backTo = fn => icon('left', 'Back', fn, 'bk');
 /** General notes, the newest on top. */
 const jots = () => [...S.queue.filter(q => q.kind === 'jot').reverse().map(q => ({ day: iso(new Date(q.at)), type: '', time: clock(new Date(q.at)), wait: 'Waiting', text: q.text, to: '' })), ...S.jots];
-/** Where a general note went, and a way to put it somewhere else. */
-function noteView(n) {
+/** An entry that was opened from the list: its words are in the field on the left, and the list stays. */
+function startEdit(x) {
+  if (edit?.id === x.id) { line.focus(); return; }
+  if (edit) hold(); else core.set('draft', line.value.trim() ? line.value : '');
+  edit = { id: x.id, text: x.text, kind: x.kind, created: x.created, n: x.n }; more.sure = more.other = false; more.into = null; line.value = held[x.id] ?? x.text;
+  draw(true); line.focus(); line.setSelectionRange(line.value.length, line.value.length); line.scrollTop = 0;
+}
+/** Around the field: what it is, for a general note also where it went, and Delete and Save changes. */
+function editing() {
+  const { n } = edit, s = n && sortOf(n), t = edit.created, time = /T00:00$/.test(t) ? '' : clock(new Date(t)), day_ = t.slice(0, 10), ok = pill('Save changes', save); ok.disabled = !line.value.trim() || !differs() && !s?.into;
+  const low = more.sure ? [pill('Delete it', () => { const { id } = edit; stopEdit(); if (n) core.add({ kind: 'unjot', note: id }); else core.erase(id); }, true), pill('Keep it', () => { more.sure = false; draw(); }, true), n ? null : el('small', 'n', 'Its copy in Obsidian goes too')]
+    : [act('Delete', () => { more.sure = true; draw(); }, 'hot'), el('span', 'n'), n?.to ? act('Open in Notion', () => see(n.to)) : null, ok];
+  return [box('line', el('small', 'n', [edit.kind, day_ !== today() && near(day_), time].filter(Boolean).join(', ')), act('Cancel', stopEdit, 'soft')), el('div', 'n'),
+    box('foot', n?.ask ? el('p', 'quiet', n.ask) : null, n ? head(more.other ? 'Which project' : s.was ? 'Sorted into' : 'Sort into') : null, n ? s.chips : null, box('line', ...low))];
+}
+/** Where a general note went, and the places that it can go to instead. into: the one that was picked, if it is another. */
+function sortOf(n) {
   const same = (a, b) => a.replace(/-/g, '') === b.replace(/-/g, ''), p = n.to && S.projects.find(p => same(p.id, n.to) && p.stage !== 'idea'), open = !n.type || n.type === 'Unsure';
   const was = n.type === 'Task' ? 'task' : n.type === 'Idea' ? 'idea' : n.type === 'Kept' ? 'note' : p ? p.id : open ? '' : 'other', to = more.into ?? was, mine = S.projects.find(p => p.id === to);
-  const put = v => () => { more.into = v; more.other = false; draw(); }, pickOne = more.other ? sorted().filter(p => !p.old && p.stage !== 'idea').map(p => chip(p.name, put(p.id), p === mine))
+  const put = v => () => { more.into = v; more.other = false; draw(); }, l = more.other ? sorted().filter(p => !p.old && p.stage !== 'idea').map(p => chip(p.name, put(p.id), p === mine))
     : [...(was === 'other' ? [chip(n.type, put('other'), to === 'other')] : []), ...(mine ? [chip(mine.name, () => { }, true)] : []), ...(S.db.projects ? [chip(mine ? 'Other project' : 'A project', () => { more.other = true; draw(); }, false)] : []), ...(S.db.tasks ? [chip('Task', put('task'), to === 'task')] : []), ...(S.db.stages.idea ? [chip('Idea', put('idea'), to === 'idea')] : []), chip('Only a note', put('note'), to === 'note')];
-  const keep = pill('Save', () => {
-    const t = dated(n.text), d = n.day && noon(n.day); more.note = '';
-    core.add({ kind: 'sort', note: n.id, block: n.kind || '', time: n.time, text: n.text, was: n.type, to: n.to, into: mine ? 'project' : to, ...(mine ? { project: mine.id, projectName: mine.name, when: [d && `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`, n.time].filter(Boolean).join(', ') } : {}), ...(to === 'task' && t.due && S.db.due ? { short: t.text, due: t.due } : {}) });
-  });
-  keep.disabled = !to || to === was || to === 'other';
-  return box('col', box('line', backTo(), el('small', '', [n.day && dayName(n.day), n.time].filter(Boolean).join(', '))), box('read sc', n.text, n.ask ? el('p', 'quiet', n.ask) : null), head(more.other ? 'Which project' : was ? 'Sorted into' : 'Sort into'), chips(pickOne),
-    box('acts', keep, n.to ? pill('Open in Notion', () => see(n.to), true) : null, act(more.sure ? 'Click again' : 'Delete', () => { if (more.sure) { more.entry = ''; more.sure = false; core.add({ kind: 'unjot', note: n.id }); } else { more.sure = true; draw(); } }, 'hot')));
+  return { was, mine, chips: chips(l), into: to && to !== was && to !== 'other' ? to : '' };
+}
+function saveEdit(text) {
+  const { id, n, text: was } = edit, { into, mine } = n ? sortOf(n) : {}, new_ = text !== was;
+  stopEdit();
+  if (!n) { if (new_) core.edit(id, text); return; }
+  if (new_) core.add({ kind: 'rejot', note: id, was, text });
+  if (!into) return;
+  const t = dated(text), d = n.day && noon(n.day);
+  core.add({ kind: 'sort', note: id, block: n.kind || '', time: n.time, text, ...(new_ ? { said: was } : {}), was: n.type, to: n.to, into: mine ? 'project' : into, ...(mine ? { project: mine.id, projectName: mine.name, when: [d && `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`, n.time].filter(Boolean).join(', ') } : {}), ...(into === 'task' && t.due && S.db.due ? { short: t.text, due: t.due } : {}) });
 }
 /** What was refused, with a way out. */
 const refused = () => S.queue.filter(q => q.state === 'failed').map(q => { const r = row(q.text || 'A change', '', null, 'tall'); r.firstChild.append(el('small', '', q.why || '')); r.append(pill('Save again', () => core.retry(q.id)), pill('Remove', () => core.remove(q.id), true)); return r; });
-function startEdit(e) { core.set('draft', line.value.trim() ? line.value : ''); edit = e; more.sure = false; line.value = e.text; draw(true); line.focus(); }
 const when = e => { const d = e.created.slice(0, 10); return d === today() ? clock(new Date(e.created)) : near(d); };
 
 // ---- Today: the brief, the one thing now, and the day ----
@@ -793,7 +809,7 @@ function draw(typing) {
   mirror();
   const bad = S.queue.filter(q => q.state === 'failed').length, m = $('msg'), t = S.message || (bad && !(card === 'capture' && mode === 'board') ? bad + ' not saved' : ''); m.hidden = !t || /left|end/.test(mode); m.replaceChildren(t); if (bad && !S.message) m.append(' ', button('', 'Show', () => { turn('board'); go('capture', 'all'); }));
   // A list that was scrolled stays where it was, and a field that is being written in keeps its words.
-  const key = mode + card + page + sub[card] + openTask + more.pick + more.entry + more.habit + !!more.hab + more.week + more.tab + (mode === 'left' ? fallen?.kind : ''), at = document.activeElement, mine = $('body').contains(at) && at.tagName === 'INPUT' && /text|password/.test(at.type) ? { name: at.getAttribute('aria-label'), v: at.value, a: at.selectionStart, b: at.selectionEnd } : null, same = draw.key === key;
+  const key = mode + card + page + sub[card] + openTask + more.pick + more.habit + !!more.hab + more.week + more.tab + (mode === 'left' ? fallen?.kind : ''), at = document.activeElement, mine = $('body').contains(at) && at.tagName === 'INPUT' && /text|password/.test(at.type) ? { name: at.getAttribute('aria-label'), v: at.value, a: at.selectionStart, b: at.selectionEnd } : null, same = draw.key === key;
   if (mine && same && composing) return;
   const keep = same ? [...$('body').querySelectorAll('.sc')].map(x => x.scrollTop) : [], menu = !!$('body').querySelector('.menu');
   $('head').replaceChildren(...(mode === 'end' ? ending() : []));
@@ -802,7 +818,7 @@ function draw(typing) {
   if (!same) { const a = $('body').querySelector('.dy_ .at'), l = a?.parentNode; if (l) l.scrollTop = a.offsetTop - l.offsetTop - 70; } // a full day starts at what is on now
   const name = refocus || mine?.name, i = name && [...$('body').querySelectorAll('input')].find(x => x.getAttribute('aria-label') === name); if (i && (refocus || same)) { if (mine && !refocus) { i.value = mine.v; i.dispatchEvent(new Event('input')); } i.focus(); if (mine && !refocus) try { i.setSelectionRange(mine.a, mine.b); } catch (e) { } } refocus = '';
   if (more.menu && !menu) $('body').querySelector('.menu input')?.focus();
-  draw.key = key;
+  draw.key = key; const ft = edit && $('body').querySelector('.foot'); $('ln').style.top = ft ? '56px' : ''; $('ln').style.bottom = ft ? ft.offsetHeight + 44 + 'px' : ''; // the field ends above what stands under it
   size(w, $('open').offsetHeight);
 }
 /** The same words behind the text field, with their day and time marked, while they will become a task. */
@@ -832,7 +848,7 @@ addEventListener('keydown', e => {
 $('gear').innerHTML = ICON.gear; $('gear').onclick = () => { if (mode === 'settings') { more.done = true; mode = 'board'; draw(); } else gearOpen(); };
 $('focus').insertAdjacentHTML('afterbegin', ICON.dial); $('focus').onclick = () => tab(mode === 'board' && card === 'focus' ? '' : 'focus');
 function tab(k) { if (mode === 'settings') more.done = true; if (mode === 'line') more.from = false; turn('board'); go(k, { capture: 'all', today: 'day' }[k]); if (k === 'capture') line.focus(); else line.blur(); }
-function gearOpen() { if (mode === 'closed') open('settings'); turn('settings'); if (edit) stopEdit(); page ||= 'mac'; more.pick = ''; draw(); native('login', {}).then(on => { more.login = on; draw(); }); }
+function gearOpen() { if (mode === 'closed') open('settings'); turn('settings'); letGo(); page ||= 'mac'; more.pick = ''; draw(); native('login', {}).then(on => { more.login = on; draw(); }); }
 $('mic').innerHTML = ICON.mic; $('mic').onclick = e => { e.stopPropagation(); talk(); };
 /** A click on the bar or the microphone gives the whole notch to writing. On a page it starts with what fits there. */
 function write() {
