@@ -710,7 +710,7 @@ function lift(r){
         if(now.some((x,i)=>x!==l[i])){now.map(x=>{const m=document.createComment('');x.before(m);return m}).forEach((m,i)=>m.replaceWith(l[i]));for(const x of l)if(x.kids?.length)x.after(...x.kids)}
         for(const x of rows){const c=to.find(c=>c.id===x.item.id), w=c?c.at?hour(new Date(c.at)):'Any time':was1.get(x)??'';if(small(x))small(x).textContent=w;else if(c)x.append(el('small','',w));x.classList.toggle('to',!!c);if(x===r)small(g).textContent=w}
       };
-      roll=setInterval(()=>{const q=list.getBoundingClientRect(), d=y<q.top+40?-5:y>q.bottom-70?5:0;if(d){const s=list.scrollTop;list.scrollTop+=d;if(s!==list.scrollTop)place()}},16);
+      roll=setInterval(()=>{const q=list.getBoundingClientRect(), d=y<q.top+40&&y<y0-9?-5:y>q.bottom-70&&y>y0+9?5:0;if(d){const s=list.scrollTop;list.scrollTop+=d;if(s!==list.scrollTop)place()}},16);
     }, wait=setTimeout(start,350);
     const mv=e=>{const t=e.touches[0];if(!g){if(Math.hypot(t.clientX-x0,t.clientY-y0)>10)off1();return}e.preventDefault();y=t.clientY;g.style.transform=`translateY(${y-y0}px)`;place()};
     const end=e=>{

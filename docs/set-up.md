@@ -1,0 +1,175 @@
+# Setting it up, in detail
+
+The short way is in the [README](../README.md#set-up-and-installation). This page has the rest: what each part needs, and how to change it.
+
+- [Obsidian](#how-a-note-reaches-obsidian)
+- [Notion](#how-to-set-up-notion)
+- [A brief written by Claude](#a-brief-written-by-claude)
+- [The Mac with the phone](#the-mac-with-the-phone)
+- [Privacy](#privacy)
+- [Build the apps yourself](#build-the-apps-yourself)
+
+## How a note reaches Obsidian
+
+The app writes one file, `Phone captures.txt`, to a Google Drive folder you pick. The file holds the notes of the last 90 days, and older ones stay on the phone. An Obsidian add-on on your computer reads that file and brings each note into your vault. If you edit or delete a note in the app, the add-on changes or removes its own copy, unless you have changed that copy in Obsidian. A removed note that had a file of its own goes to your computer's trash.
+
+Where a note goes depends on the folder you tapped in the app. In the add-on, each vault has its own **routes**. A route has:
+
+| Part | What it is | Example |
+| --- | --- | --- |
+| Button name | The name of the folder in the app | `Recipe` |
+| Drive subfolder | Optional. Text files (`.md`) that anything else saves in this subfolder of the captures folder are brought in too | `Recipes` |
+| Note folder | A folder in this vault, where each note becomes a file of its own. Leave it empty to add the note to the daily note, as the time with your text below it | `Cooking/Ideas` |
+
+For example, one vault can take `Journal` into its daily notes while another takes `Thought` and `Recipe` into two folders. If several routes of a vault go to its daily notes, each entry also gets a tag such as `#journal`. If no vault has a route for a folder, its notes wait in the file, and the add-on's settings offer to take them.
+
+The add-on can also list what is new in folders you choose, such as your writing or your book highlights. Under **Index folders** in its settings, name each folder and a heading. The daily note then shows the text of each new note under that heading. The text stays in its own note, so later changes show too. If a note has a heading "Highlights", only that part shows. Switch off **Show their text** to get only links.
+
+### What the add-on can reach
+
+- **Files outside your vault:** it reads the captures folder in Google Drive on your computer, because that is where the phone's notes arrive. It makes that folder and its subfolders only when you click **Make the folders**. It never changes or deletes a captured file.
+- **Your vault:** it makes new notes, adds to daily notes, and changes or removes only the entries and notes it wrote itself.
+- **Network:** none. Google Drive's own app does the syncing. There are no ads and no tracking.
+
+It needs Obsidian on a computer. The app and Google Drive are free to use, and Google Drive needs a Google account.
+
+## How to set up Notion
+
+The app works with a database for tasks, one for projects and one for events, and a page for notes. You can use all of them, or only one. This is a good structure if you're starting fresh:
+
+**Tasks**
+
+| Property | Type | Needed | What the app does with it |
+| --- | --- | --- | --- |
+| Task name | Title | Yes | Shows it |
+| Status | Status: Not started, In progress, Done | Yes | Lists open tasks, and sets it to Done when you tick one off |
+| Due date | Date | No | Sorts tasks into today, overdue and later |
+| Priority | Select: High, Medium, Low | No | Puts the important ones first |
+| Project | Relation to Projects | No | Shows a project's tasks on its page |
+| Parent task | Relation to Tasks itself | No | Shows sub-tasks under their task |
+| Minutes | Number | No | Adds up the time of the focus sessions from the Mac app |
+
+**Projects**
+
+| Property | Type | Needed | What the app does with it |
+| --- | --- | --- | --- |
+| Project name | Title | Yes | Shows it |
+| Status | Status: Idea, Planned, Active, Paused, Completed, Archived | No | Lists active projects first, folds away paused and finished ones, and keeps those on Idea under **Ideas**. **Make it a project** sets Planned, and **Drop** sets Archived |
+
+**Events**
+
+| Property | Type | Needed | What the app does with it |
+| --- | --- | --- | --- |
+| Event name | Title | Yes | Shows it |
+| Date | Date, with a time or an end if it has one | Yes | Shows the event today or in the coming two weeks, and later ones by date |
+| Status | Status: Interested, Registered, Attended, Skipped | No | Shows events you go to, leaves out Interested and Skipped, and sets it to Attended when you tick the event off |
+| Register by | Date | No | Reminds you the day before, while the event is still on Interested |
+
+**Habits** and **Habit log**
+
+You don't have to make these two. Open **Habits** in the app and tap **Make the lists in Notion**. The app puts them on a page called Habits, if its key can open one, or else beside your notes. You can also keep habits only on the device, or choose lists that you have.
+
+| List | Property | Type | What the app does with it |
+| --- | --- | --- | --- |
+| Habits | Name | Title | Shows it |
+| Habits | How often | Select or text, such as Every day, Weekdays, 3 a week or Mon Wed Fri | Plans the week. Anything else counts as every day |
+| Habits | Ticks itself | Select or text, such as With a Journal note | Ticks the habit when you save a note in that folder |
+| Habits | State | Select: Active, Second nature, Paused | Leaves the last two out of the ring and the reminders |
+| Habit log | Day | Date | One entry for each day on which you did a habit |
+| Habit log | Habit | Relation to Habits | Says which one |
+| Habit log | From | Select: Phone, Mac, By itself | Says where it was ticked |
+
+An event that is in Notion and in your phone's calendar, with the same name and day, shows once. The app never changes your phone's calendar: a tick on an event from there stays in the app.
+
+The reminder before an event covers every event with a time, from Notion and from the calendars you left switched on. Events that last all day, and those marked Interested or Skipped, get none. If your calendar app reminds you too, turn one of them off.
+
+An event whose description links to one of your tasks in Notion counts as time set aside for that task. It opens the task, can be started late, and is ticked by itself.
+
+```
+Projects                        Tasks
+└─ Paint the kitchen   ◄─────   ├─ Choose the colour
+   └─ Notes                     └─ Buy the paint
+      └─ your notes                └─ Measure the walls  (sub-task)
+```
+
+Notes you add to a project go inside its page, under a heading called "Notes", or else one with the word "Thoughts" or "Notes" in it. A page with neither gets a new heading. New projects use the database's default template if it has one.
+
+### The page for notes
+
+Make a page called **Notes**, and give the app's key access to it. If you have several pages with that name, choose one in the app's settings. If it isn't listed there yet, paste its link. The app adds a heading for each day, with the newest day on top, and a line for each note:
+
+```
+Sunday, 27 December 2026
+• 9:12 am Call the plumber on Tuesday
+
+Saturday, 26 December 2026
+• Idea · 8:40 pm A shelf for swapping books → A shelf for swapping books
+• Task · 1:30 pm Order running shoes → Order running shoes
+```
+
+The app writes only the time and your words. The type in front and the link at the end are for whoever sorts the notes later: you, or Claude in a daily task. A line without a type stands under **Not sorted yet** in the app. A tap on a sorted note shows where it went, opens that page, or puts the note somewhere else. For a type **Unsure**, the app shows the text of a nested bullet as a question.
+
+### If you already have databases
+
+Keep them. The names above are only examples, and extra properties do no harm. The app finds each part by its type:
+
+- **Status** can be a status property, a checkbox, or a select called status, state or stage that has an option such as Done.
+- **Due date** is a date, best with "due" or "deadline" in its name.
+- **Priority** is a select called priority, importance or urgency.
+- **Project** is any relation from tasks to the projects database.
+- **Ideas** are the projects on a status such as Idea. Without one, the app says so under Ideas.
+- **Events** need a date. Its status can use other words: the closed one that means attended, done or finished is set by a tick, and events on words like maybe or idea are left out.
+- **Register by** is a date with a word like register, RSVP, sign-up or deadline in its name.
+- **Sub-tasks** need a relation from tasks to themselves with "parent" in its name.
+
+If one database is plainly for tasks, one for projects and one for events, the app picks them. Otherwise you choose. If you have several dates or statuses, you can choose which one counts.
+
+## A brief written by Claude
+
+Without any setup, the app writes the brief from ready-made sentences. For one in better prose, let Claude, or anything else that can write to Notion, replace the text of one page each morning:
+
+1. Make a page called **Daily brief**, and give the app's key access to it.
+2. Schedule a daily task in Claude that has your Notion and calendar connectors, and ask it to replace the page's text. The first line is the date alone, such as `2026-12-31`. Two or three short paragraphs follow.
+3. In them, the name of a task, event or project is a link to its Notion page. The name of an event that is only in your calendar is in bold. The app makes both tappable, and crosses them out once they are done.
+
+The app shows the page only on the day in its first line. On any other day, it writes the brief itself.
+
+The same daily task can sort your notes before it writes. Ask it to look at the new lines on the Notes page, make tasks and events of the ones that are, put a type in front of each line, and add a link to what it made at the end. Tell it to keep your words as they are, and to ask when it isn't sure.
+
+## The Mac with the phone
+
+The Mac app works with the phone app, or without it. Set up each one with the same Notion token and the same captures folder; nothing else links them, and there is no account.
+
+- **Files:** each Mac writes its own file in the captures folder, `Phone captures Mac ….txt`. The Obsidian add-on reads all of them.
+- **Folders:** the phone leads. Their names and order come over to the Mac by themselves.
+- **Pages that are switched off:** each app has its own list, so the phone can show less than the Mac.
+- **The Mac's notes on the phone:** pick the Mac's file once in the phone app's settings. A note changed or deleted on either one is changed or deleted on both.
+- **Habits:** both show the same ticks, through Notion.
+- **The reminder before an event** has its own switch on each. If both are on, both remind you.
+- **The morning and evening reminders:** under **Notifications**, the Mac asks where they should come: on the Mac, on the phone, or on the one you're using. The last one needs the Mac's file on the phone, and the phone then waits five minutes to see if the Mac was first.
+
+## Privacy
+
+The app has no server of its own and no third-party libraries. It talks directly only to Notion, with your own key, which is encrypted by the phone's secure store. It reads your phone's calendars only if you allow it, and what it reads there stays on the phone, with one exception: when you tick a calendar event, its name, day and time go into the captures file, so that the Mac app shows the tick too. Notes for Obsidian go through the Google Drive app on your phone. Speech is turned into text by the phone's own speech service.
+
+The Mac app works the same way. It keeps the Notion key in the Mac's keychain, and turns speech into text on the Mac itself where macOS can, or else through Apple's service.
+
+## Build the apps yourself
+
+You don't have to: there is a ready-made install file in the [download](../download) folder. To build your own, you need a JDK 17, `zip`, and the Android SDK with platform 35 and build-tools 35.0.0.
+
+```sh
+cd android
+cp signing.properties.example signing.properties  # your own signing key
+ANDROID_HOME=/path/to/sdk CODE=1 NAME=1.0 bash build.sh quick-thoughts.apk
+```
+
+Raise `CODE` for each update, and keep the signing key: an update signed with another key won't install over the app. So your own build can't replace the ready-made one either: uninstall that first, which deletes the notes and settings kept in the app.
+
+For the Mac app, run `sh mac/build.sh` on a Mac with Xcode's command line tools. It puts the app in `mac/out`.
+
+### Tests
+
+`JSON_JAR=/path/to/json.jar bash android/tests/run.sh`. The script says what it needs.
+
+For the Mac app: `node mac/tests/core.js`, `node mac/tests/page.js` (with Playwright), and on a Mac `sh mac/build.sh test && sh mac/tests/app.sh`.
