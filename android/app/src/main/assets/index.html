@@ -4,10 +4,10 @@
 <style>
 @font-face{font-family:Inter;font-weight:100 900;src:url(inter-latin-wght-normal.woff2)}
 /* v: the page, g: cards, l: lines, s: quiet words, a: accent, tx: words, on: words on the accent, top: behind the tabs. c0 to c23: the folder colours. */
-:root{color-scheme:light dark;--sb:0px;--nb:0px;--v:#eaf0ff;--g:#fff;--l:#d3ddf7;--s:#56618a;--a:#1f4fd8;--tx:#101b3c;--on:#fff;--top:#1f4fd8;--hot:#b3200c;--hk:#fff;--dim:#b9caff;--key:#fff;--c0:#ffc83d;--c1:#ff7a59;--c2:#a9e2c4;--c3:#b9ccff;--c4:#ffb3cb;--c5:#d7c3ff;--c6:#86d9d9;--c7:#e9d9b9;--c8:#d9d3ff;--c9:#bbb0f8;--c10:#c9dcff;--c11:#a3c1fb;--c12:#bdeadb;--c13:#8bcfbd;--c14:#bde5ec;--c15:#8fc6d5;--c16:#ddd0fc;--c17:#baa9f3;--c18:#cdd6fd;--c19:#a5b7f5;--c20:#ded7eb;--c21:#bab0d4;--c22:#d3d9ee;--c23:#abb5da}
+:root{color-scheme:light dark;--pl:url(paper-0.png);--sb:0px;--nb:0px;--v:#eaf0ff;--g:#fff;--l:#d3ddf7;--s:#56618a;--a:#1f4fd8;--tx:#101b3c;--on:#fff;--top:#1f4fd8;--hot:#b3200c;--hk:#fff;--dim:#b9caff;--key:#fff;--c0:#ffc83d;--c1:#ff7a59;--c2:#a9e2c4;--c3:#b9ccff;--c4:#ffb3cb;--c5:#d7c3ff;--c6:#86d9d9;--c7:#e9d9b9;--c8:#d9d3ff;--c9:#bbb0f8;--c10:#c9dcff;--c11:#a3c1fb;--c12:#bdeadb;--c13:#8bcfbd;--c14:#bde5ec;--c15:#8fc6d5;--c16:#ddd0fc;--c17:#baa9f3;--c18:#cdd6fd;--c19:#a5b7f5;--c20:#ded7eb;--c21:#bab0d4;--c22:#d3d9ee;--c23:#abb5da}
 /* The other three backgrounds. */
-[data-cover="1"]{--v:#e7f3ec;--l:#d2e3da;--s:#4a6659;--a:#1c6647;--tx:#0d2319;--top:#1c6647;--dim:#b7d8c8}[data-cover="2"]{--v:#f5edf9;--l:#e3d6ea;--s:#6b5778;--a:#6a2f8f;--tx:#261033;--top:#6a2f8f;--dim:#dcc3ea}[data-cover="3"]{--v:#eceff5;--l:#d9dde6;--s:#565e74;--a:#2a3148;--tx:#141b2e;--top:#2a3148;--dim:#bcc5dc}
-@media(prefers-color-scheme:dark){:root{--v:#0e1739;--g:#1b2650;--l:#33407a;--s:#a9b4da;--a:#9db5ff;--tx:#eef1ff;--on:#0e1739;--top:#000;--hot:#ff8d75;--hk:#2a0a04;--dim:#c9d6ff;--c0:#d9a21f;--c1:#d9674a;--c2:#74b593;--c3:#8aa2e0;--c4:#d98aa3;--c5:#ac93dc;--c6:#5fabab;--c7:#b8a578;--c8:#b9b2e9;--c9:#8b7fd0;--c10:#abc0e7;--c11:#7595d2;--c12:#a7cec1;--c13:#6ea495;--c14:#a6cad0;--c15:#709da9;--c16:#c0b1e4;--c17:#8e7cc9;--c18:#aeb9e5;--c19:#798bcb;--c20:#c3bcd0;--c21:#9289aa;--c22:#b8bed4;--c23:#848daf}
+[data-cover="1"]{--pl:url(paper-1.png);--v:#e7f3ec;--l:#d2e3da;--s:#4a6659;--a:#1c6647;--tx:#0d2319;--top:#1c6647;--dim:#b7d8c8}[data-cover="2"]{--pl:url(paper-2.png);--v:#f5edf9;--l:#e3d6ea;--s:#6b5778;--a:#6a2f8f;--tx:#261033;--top:#6a2f8f;--dim:#dcc3ea}[data-cover="3"]{--pl:url(paper-3.png);--v:#eceff5;--l:#d9dde6;--s:#565e74;--a:#2a3148;--tx:#141b2e;--top:#2a3148;--dim:#bcc5dc}
+@media(prefers-color-scheme:dark){:root,:root[data-cover]{--pl:url(paper-dark.png)}:root{--v:#0e1739;--g:#1b2650;--l:#33407a;--s:#a9b4da;--a:#9db5ff;--tx:#eef1ff;--on:#0e1739;--top:#000;--hot:#ff8d75;--hk:#2a0a04;--dim:#c9d6ff;--c0:#d9a21f;--c1:#d9674a;--c2:#74b593;--c3:#8aa2e0;--c4:#d98aa3;--c5:#ac93dc;--c6:#5fabab;--c7:#b8a578;--c8:#b9b2e9;--c9:#8b7fd0;--c10:#abc0e7;--c11:#7595d2;--c12:#a7cec1;--c13:#6ea495;--c14:#a6cad0;--c15:#709da9;--c16:#c0b1e4;--c17:#8e7cc9;--c18:#aeb9e5;--c19:#798bcb;--c20:#c3bcd0;--c21:#9289aa;--c22:#b8bed4;--c23:#848daf}
 [data-cover="1"]{--v:#0b2419;--g:#143a29;--l:#275842;--s:#93bda8;--a:#8fd3b0;--tx:#eafaf1;--on:#0b2419;--dim:#bfe0cf}[data-cover="2"]{--v:#210e2c;--g:#371f47;--l:#573770;--s:#bd9ecf;--a:#d3a6ee;--tx:#f8effc;--on:#210e2c;--dim:#dcc3ea}[data-cover="3"]{--v:#141823;--g:#232938;--l:#3a4256;--s:#a2abc4;--a:#aebbdc;--tx:#eef1f8;--on:#141823;--dim:#c5cddf}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -124,6 +124,12 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid var(--a);outl
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-height:420px){nav{height:44px}.tool{height:52px;margin-bottom:var(--nb)}#note{padding-top:12px}.say,.foot{margin-bottom:calc(8px + var(--nb))}.foot .say{margin:0}.seg{margin:10px 20px}#low{max-height:30%}}
+.pg,.hero,.seg,.card,.habits,.one{background-image:var(--pl);background-size:128px 128px}
+/* The time now, and a task that is being taken to another place. */
+.nowl{display:flex;align-items:center;gap:10px;color:var(--hot);font-size:14px;font-weight:600;line-height:16px;padding:6px 0 2px}.nowl i{flex:1;height:2px;border-radius:1px;background:var(--hot)}.nowl+.row,.h+.nowl+.row{border:0}
+.lift{position:absolute;z-index:3;background:var(--g);border-radius:14px;box-shadow:0 10px 28px #0003;margin:0 -12px;padding:0 12px;border:0!important;pointer-events:none}.held{opacity:0}.row.to>small{color:var(--a);font-weight:600;max-width:none}
+#sort{flex:none;padding:0 24px 6px;max-height:50%;overflow-y:auto}#sort .h{margin:0 0 8px;align-items:center}#sort .h button{min-height:32px;font-weight:500}#sort .quiet{margin:0 0 12px}.keys #sort{display:none}
+.in{margin-left:16px}.in .n{font-weight:400}.part .row:first-child .n{font-weight:600}
 </style></head><body><main>
 <nav role="tablist"><button role="tab" id="tabC" aria-selected="true"><span>Capture</span></button><button role="tab" id="tabT" aria-selected="false"><span>Today</span></button><button role="tab" id="tabP" aria-selected="false"><span>Projects</span></button><button id="set" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></nav>
 <div id="track"><div id="slide">
@@ -133,7 +139,7 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid var(--a);outl
 <textarea id="note" spellcheck="true" aria-label="Your thought"></textarea><div id="live" hidden></div>
 <p class="msg" id="msg" role="alert"></p>
 <div id="low"><div id="carry" hidden></div><div id="list" aria-label="Not saved yet" hidden></div><button id="last" aria-label="What you wrote before" hidden></button><div class="chips small" id="when" hidden></div></div>
-<div class="tool" id="tool"></div>
+<div id="sort" hidden></div><div class="tool" id="tool"></div>
 </div>
 <div class="pg up" id="wrote" hidden>
 <div class="top"><button class="ib" data-back aria-label="Back"></button><h2>What you wrote</h2></div>
@@ -167,6 +173,9 @@ const hold=b=>{b.onpointerdown=b.onmousedown=e=>e.preventDefault();return b}; //
 const pad=x=>String(x).padStart(2,'0'), iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()), plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
 let S={buttons:['Journal','Thought'],looks:[0,1],db:{all:[],parts:[]},queue:[],tasks:[],projects:[],events:[],others:[],jots:[],brief:{paras:[]},calendars:[],alerts:{},habits:[],kept:"",colours:{cover:0,tasks:3,projects:2}}, view='capture', stack=['today'], cur=null, kind='', listening=false, canSpeak=false, edit=null, sharing=null, notes={}, more={}, wasSaved='', wasCapture=false, seen=false;
 
+// ---- Pages and sections that a person switched off: capture, notes, today, brief, soon, habits, projects ----
+const IN={notes:'capture',brief:'today',soon:'today',habits:'today'}, isOn=k=>!(S.off||[]).includes(k)&&(!IN[k]||isOn(IN[k])), views=()=>{const l=['capture','today','projects'].filter(isOn);return l.length?l:['capture']};
+
 // ---- Folders, colours and kinds ----
 const full=()=>new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).replace(/^(\w+) /,'$1, ');
 // A saved note keeps the name of its folder in small letters; the folder may be gone by now.
@@ -175,12 +184,12 @@ const key=n=>n.toLowerCase(), nameOf=t=>S.buttons.find(n=>key(n)===t)||(t?t[0].t
 const tint=i=>S.colours.own?'c'+((S.looks||[])[i]??i):'c'+(8+S.colours.cover*4+i), T=()=>S.colours.own?'c'+S.colours.tasks:'', P=()=>S.colours.own?'c'+S.colours.projects:'';
 // What a new thing can become: a folder, or something for Notion. The # keeps a folder called "Note" apart.
 const folders=()=>S.buttons.map((n,i)=>({k:key(n),t:n,c:tint(i)}));
-const others=()=>[...(S.notion?[{k:'#note',t:'Note',c:T()}]:[]),...(S.notion&&S.db.tasks?[{k:'#task',t:'Task',c:T()}]:[]),...(S.notion&&S.db.projects?[{k:'#project',t:'Project',c:P()},...(S.db.stages?.idea?[{k:'#idea',t:'Idea',c:P()}]:[])]:[])];
+const others=()=>[...(S.notion&&(isOn('notes')||at()?.project)?[{k:'#note',t:'Note',c:T()}]:[]),...(S.notion&&S.db.tasks?[{k:'#task',t:'Task',c:T()}]:[]),...(S.notion&&S.db.projects&&isOn('projects')?[{k:'#project',t:'Project',c:P()},...(S.db.stages?.idea?[{k:'#idea',t:'Idea',c:P()}]:[])]:[])];
 // On Capture everything is a folder or a note: the daily run makes tasks and ideas of the notes.
-const kinds=()=>[...folders(),...others().filter(x=>x.k==='#note')];
-const shelves=()=>[...S.buttons.map(key),...(S.notion?['#note']:[])];
+const kinds=()=>[...folders(),...others().filter(x=>x.k==='#note'&&isOn('notes'))];
+const shelves=()=>[...S.buttons.map(key),...(S.notion&&isOn('notes')?['#note']:[])];
 // A day or a time in a note makes it a task at once.
-const isTask=(text,o={})=>S.notion&&S.db.tasks&&S.db.due&&!o.project&&!o.keep&&!/\n/.test(text.trim())&&text.trim().length<=200&&!!dated(text).due;
+const isTask=(text,o={})=>S.notion&&isOn('today')&&S.db.tasks&&S.db.due&&!o.project&&!o.keep&&!/\n/.test(text.trim())&&text.trim().length<=200&&!!dated(text).due;
 const chip=(t,on,fn,c='')=>{const b=but('chip '+c,t,fn);b.setAttribute('aria-pressed',!!on);return b};
 const picks=(l,now,fn)=>{const d=el('div','kinds');d.append(...l.map(x=>{const b=hold(chip(x.t,x.k===now,()=>fn(x.k),x.c));b.dataset.k=x.k;return b}));requestAnimationFrame(()=>{const b=d.querySelector('[aria-pressed=true]');if(b&&d.isConnected)d.scrollLeft=Math.max(0,b.offsetLeft-d.offsetLeft-(d.clientWidth-b.offsetWidth)/2)});return d};
 const seg=(at,l)=>at.replaceChildren(...l.map(([t,on,fn,c=''])=>{const b=but(c,t,fn);b.setAttribute('aria-pressed',!!on);return b}));
@@ -215,12 +224,12 @@ function bar(){
   const has=written(), live=listening&&ear==='note', reading=!!cur&&!edit;
   $('writer').hidden=reading||!!sharing;$('wrote').hidden=!reading;$('sharer').hidden=!sharing;$('old').hidden=!edit;
   $('writer').classList.toggle('look',!has&&!keys()&&!live&&!edit);
-  if(edit)$('date').textContent=nameOf(edit.type)+', '+when(edit);
+  if(edit)$('date').textContent=edit.n?[!edit.n.type||asked(edit.n)?'Not sorted yet':edit.n.type,edit.created&&dayName(edit.created).replace(/^(To|Yes)/,m=>m.toLowerCase())].filter(Boolean).join(', '):nameOf(edit.type)+', '+when(edit);drawSort();
   note.placeholder=canSpeak?'What’s on your mind?':'What’s on your mind? Write, or use your keyboard’s microphone.';
   note.hidden=live;$('live').hidden=!live;
   const mic=hold(ib('mic','mic',live?'Stop':'Speak',()=>post(live?'stop':'speak')));mic.id='mic';mic.setAttribute('aria-pressed',live);mic.hidden=!canSpeak;if(!live)mic.addEventListener('click',()=>ear='note',true);
-  const go=(t,fn)=>{const b=but('big',t,fn);b.id='go';b.disabled=!has;return b}, gap=el('span');gap.style.flex=1;
-  $('tool').replaceChildren(mic,...(edit?[hold(ib('mic','share','Share',share,22)),hold(ib('mic bad','bin','Delete',()=>ask(),22)),gap,go('Save changes',save)]
+  const go=(t,fn)=>{const b=but('big',t,fn);b.id='go';b.disabled=edit?.n?!changed():!has;return b}, gap=el('span');gap.style.flex=1;
+  $('tool').replaceChildren(mic,...(edit?[...(edit.n?[]:[hold(ib('mic','share','Share',share,22))]),hold(ib('mic bad','bin','Delete',()=>ask(),22)),gap,go('Save changes',save)]
     :[picks(kinds(),kind,k=>{kind=k;task1={};bar()}),...(has?[go('Save',save)]:[])]));
   if(edit&&$('tool').scrollWidth>$('tool').clientWidth)$('go').textContent='Save'; // large letters
   const l=latest(), t=l.filter(e=>e.created.slice(0,10)===iso(new Date())).length, x=l[0], idle=!edit&&!has&&!keys()&&!live;
@@ -230,7 +239,7 @@ function bar(){
   when1();list();was=has;
 }
 // The latest notes of every kind, the newest first.
-const latest=()=>[...(S.recent||[]),...S.queue.filter(i=>i.kind==='jot').map(i=>{const d=new Date(i.at);return{type:'#note',text:i.text,created:iso(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}}),...S.jots.filter(j=>j.day).map(j=>({type:'#note',text:j.text,created:j.day+'T'+h24(j.time)}))].sort((a,b)=>a.created<b.created?1:-1);
+const latest=()=>[...(S.recent||[]),...!isOn('notes')?[]:S.queue.filter(i=>i.kind==='jot').map(i=>{const d=new Date(i.at);return{type:'#note',text:i.text,created:iso(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}}),...(isOn('notes')?S.jots:[]).filter(j=>j.day).map(j=>({type:'#note',text:j.text,created:j.day+'T'+h24(j.time)}))].sort((a,b)=>a.created<b.created?1:-1);
 const h24=t=>{const m=/^(\d+):(\d+) (am|pm)$/.exec(t);return m?pad(m[1]%12+(m[3]==='pm'?12:0))+':'+m[2]:'00:00'};
 function when1(){
   const on=kind==='#note'&&!edit&&isTask(note.value);$('when').hidden=!on;if(!on)return;
@@ -247,7 +256,7 @@ $('last').onclick=()=>{const t=latest()[0]?.type;enter(shelves().includes(t)?t:k
 const fresh=mic=>{const k=cur;enter(null);if(kinds().some(x=>x.k===k))kind=k;ear='note';bar();if(mic)post('speak');else{note.focus();post('keyboard')}};
 $('entry').onclick=()=>fresh();$('entryMic').onclick=()=>fresh(true);
 note.value=localStorage.draft||'';
-note.oninput=()=>{if(!edit)localStorage.draft=note.value;if(written()!==was)bar();else when1()};
+note.oninput=()=>{if(!edit)localStorage.draft=note.value;if(written()!==was)bar();else if(edit?.n)$('go').disabled=!changed();else when1()};
 const add=t=>{t=t.trim();if(!t)return;const i=ear==='new'&&$('new')||note;i.value+=(i.value&&!/\s$/.test(i.value)?' ':'')+t;i.oninput();i.scrollTop=i.scrollHeight};
 // The words so far, with those that are still being heard in a quiet colour.
 function live(){const at=$(ear==='new'?'live2':'live'), i=ear==='new'?$('new'):note;if(!at||!i)return;at.replaceChildren(i.value+(i.value&&!/\s$/.test(i.value)?' ':''),el('span','',heard[ear]||(i.value?'':'Listening…')));at.scrollTop=at.scrollHeight}
@@ -257,7 +266,7 @@ let skip=false;
 function hush(){if(!listening)return;add(heard[ear]);heard[ear]='';skip=true;post('stop')}
 function save(){
   hush();const text=words();if(!text)return;
-  if(edit){if(text!==edit.text)post('edit',{id:edit.id,text});note.blur();leave();return}
+  if(edit){if(edit.n&&!changed())return;keepEdit(text);note.blur();leave();return}
   const no=send(kind,text,task1);$('msg').textContent=no;if(no)return;
   if(kind[0]==='#')kind='';task1={};delete localStorage.carry;note.value='';localStorage.draft='';note.blur();bar();
 }
@@ -265,13 +274,12 @@ function save(){
 const when=e=>{const d=new Date(e.created);return e.created.slice(0,10)===iso(new Date())?hour(d):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}, hour=d=>d.toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true});
 // Notes from a folder that is gone stand in the first one, with its name.
 function past(){
-  if(!cur)return;$('folders').hidden=shelves().length<2;seg($('folders'),[...folders(),...(S.notion?[{k:'#note',t:'Notes',c:''}]:[])].map(x=>[x.t,x.k===cur,()=>enter(x.k),x.c]));$('entry').textContent=cur==='#note'?'New note':'New entry';
+  if(!cur)return;$('folders').hidden=shelves().length<2;seg($('folders'),[...folders(),...(shelves().includes('#note')?[{k:'#note',t:'Notes',c:''}]:[])].map(x=>[x.t,x.k===cur,()=>enter(x.k),x.c]));$('entry').textContent=cur==='#note'?'New note':'New entry';
   if(cur==='#note'){$('saved').replaceChildren(...jots());return}
   const first=key(S.buttons[0])===cur, here=t=>S.buttons.some(n=>key(n)===t), l=(S.recent||[]).filter(e=>e.type===cur||first&&!here(e.type)), out=[];let day='';
   for(const e of l){
     const d=e.created.slice(0,10), sub=(here(e.type)?'':nameOf(e.type)+', ')+hour(new Date(e.created))+(e.mac?', Mac':'');if(d!==day)out.push(head(dayName(day=d)));
-    // One from the Mac is only shown here: a tap opens it in full.
-    out.push(e.mac?link(e.text,()=>{more.mac=more.mac===e.id?null:e.id;past()},more.mac===e.id?'whole':'','',sub):link(e.text,()=>{hush();edit=e;note.value=e.text;bar();note.focus();post('keyboard')},'','',sub));
+    out.push(link(e.text,()=>{hush();edit=e;note.value=e.text;bar();note.focus();post('keyboard')},'','',sub));
   }
   $('saved').replaceChildren(...(out.length?out:[plain('Nothing here yet','','soft')]));
 }
@@ -285,25 +293,37 @@ function jots(){
   for(const n of rest){if(n.day!==day)out.push(head((day=n.day)===yday?'Sorted this morning':day?dayName(day):'Sorted'));out.push(row(n))}
   return out.length?out:[plain('No notes yet','','soft')];
 }
-// Where a note went, and a way to put it somewhere else.
-function openJot(id){more.jot=id;more.into=null;more.other=false;drawJot()}
-function drawJot(){
-  const n=S.jots.find(n=>n.id===more.jot);if(!n){if(more.jot)shut();return}
+// A general note opens like any other, with where it went, and a way to put it somewhere else.
+function openJot(id){
+  const n=S.jots.find(n=>n.id===id);if(!n)return;hush();
+  edit={id,n,type:'#note',text:n.text,created:n.day};more.into=null;more.other=false;note.value=n.text;bar();note.scrollTop=0;
+}
+/** was: where it went, now: what is chosen, into: the same if that is another place. */
+function sortOf(n){
   const same=(a,b)=>a.replace(/-/g,'')===b.replace(/-/g,''), p=n.to&&S.projects.find(p=>same(p.id,n.to)&&p.stage!=='idea'), was=n.type==='Task'?'task':n.type==='Idea'?'idea':n.type==='Kept'?'note':p?p.id:!n.type||asked(n)?'':'other', now=more.into??was;
-  const set=v=>()=>{more.into=v;more.other=false;drawJot()}, d=el('div','chips'), end=el('div','acts'), mine=now&&S.projects.find(p=>p.id===now);d.style.marginTop='8px';
+  return{was,now,mine:now&&S.projects.find(p=>p.id===now),into:now&&now!==was&&now!=='other'?now:''};
+}
+function drawSort(){
+  const n=edit?.n;$('sort').hidden=!n;if(!n)return;
+  const{was,now,mine}=sortOf(n), set=v=>()=>{more.into=v;more.other=false;bar()}, d=el('div','chips'), h=head(more.other?'Which project':was?'Sorted into':'Sort into');
   if(more.other)d.append(...sorted().filter(p=>!old(p)&&p.stage!=='idea').map(p=>chip(p.name,p.id===now,set(p.id))));
-  else d.append(...(was==='other'?[chip(n.type,now==='other',set('other'))]:[]),...(mine?[chip(mine.name,true,()=>{})]:[]),...(S.db.projects?[chip(mine?'Other project':'A project',false,()=>{more.other=true;drawJot()})]:[]),...(S.db.tasks?[chip('Task',now==='task',set('task'))]:[]),...(S.db.stages?.idea?[chip('Idea',now==='idea',set('idea'))]:[]),chip('Only a note',now==='note',set('note')));
-  const save=but('big','Save',()=>{
-    const t=dated(n.text), at=n.day?new Date(n.day+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-    post('add',{item:{kind:'sort',note:n.id,block:n.kind||'',time:n.time,text:n.text,was:n.type,to:n.to,into:mine?'project':now,...(mine?{project:mine.id,projectName:mine.name,when:[at,n.time].filter(Boolean).join(', ')}:{}),...(now==='task'&&t.due&&S.db.due?{short:t.text,due:t.due}:{})}});shut();hint(mine?'Moved to '+mine.name:{task:'Now a task',idea:'Now an idea',note:'Kept as a note'}[now])});
-  save.style.flex=1;save.disabled=!now||now===was||now==='other';
-  end.append(save,...(n.to?[but('big calm','Open in Notion',()=>post('see',{id:n.to}))]:[]),but('txt hot',more.del?'Tap again':'Delete',()=>{if(more.del){post('add',{item:{kind:'unjot',note:n.id}});shut();hint('Deleted')}else{more.del=true;drawJot()}}));
-  sheet([el('h1','',n.text),quiet(n.ask||[n.day?dayName(n.day):'',n.time].filter(Boolean).join(', ')),head(more.other?'Which project':was?'Sorted into':'Sort into'),d,end],n.text);
+  else d.append(...(was==='other'?[chip(n.type,now==='other',set('other'))]:[]),...(mine?[chip(mine.name,true,()=>{})]:[]),...(S.db.projects?[chip(mine?'Other project':'A project',false,()=>{more.other=true;bar()})]:[]),...(S.db.tasks?[chip('Task',now==='task',set('task'))]:[]),...(S.db.stages?.idea?[chip('Idea',now==='idea',set('idea'))]:[]),chip('Only a note',now==='note',set('note')));
+  if(n.to&&!more.other)h.append(but('','Open in Notion',()=>post('see',{id:n.to})));
+  $('sort').replaceChildren(...(n.ask?[quiet(n.ask)]:[]),h,d);
+}
+const changed=()=>{const t=note.value.trim();return!!t&&(t!==edit.text||!!sortOf(edit.n).into)};
+// Sends off what was changed of the note that is open.
+function keepEdit(text){
+  const{id,n,text:old1}=edit;if(!n){if(text!==old1)post('edit',{id,text});return}
+  const{into,mine}=sortOf(n), new1=text!==old1;if(new1){post('add',{item:{kind:'rejot',note:id,was:old1,text}});n.text=text}if(!into)return;
+  const t=dated(text), at=n.day?new Date(n.day+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+  post('add',{item:{kind:'sort',note:id,block:n.kind||'',time:n.time,text,...(new1?{said:old1}:{}),was:n.type,to:n.to,into:mine?'project':into,...(mine?{project:mine.id,projectName:mine.name,when:[at,n.time].filter(Boolean).join(', ')}:{}),...(into==='task'&&t.due&&S.db.due?{short:t.text,due:t.due}:{})}});
+  hint(mine?'Moved to '+mine.name:{task:'Now a task',idea:'Now an idea',note:'Kept as a note'}[into]);
 }
 function ask(){
-  hush();note.blur();more.del=true;const d=el('div','acts'), id=edit.id;
-  d.append(but('big red','Delete',()=>{shut();post('erase',{id});S.recent=S.recent.filter(e=>e.id!==id);leave()}),but('big calm','Keep it',()=>shut()));d.firstChild.style.flex=1;d.firstChild.id='del';
-  sheet([el('h1','','Delete this note?'),el('p','quiet','If Obsidian has it already, its copy goes too, unless you changed it there.'),d],'delete');
+  hush();note.blur();more.del=true;const d=el('div','acts'),{id,n}=edit;
+  d.append(but('big red','Delete',()=>{shut();if(n){post('add',{item:{kind:'unjot',note:id}});S.jots=S.jots.filter(j=>j.id!==id)}else{post('erase',{id});S.recent=S.recent.filter(e=>e.id!==id)}leave()}),but('big calm','Keep it',()=>shut()));d.firstChild.style.flex=1;d.firstChild.id='del';
+  sheet([el('h1','','Delete this note?'),el('p','quiet',n?'It goes from your notes page in Notion too.':'If Obsidian has it already, its copy goes too, unless you changed it there.'),d],'delete');
 }
 // ---- Sharing a note: what stands on the page, as text or as a picture ----
 const links=t=>t.match(/https?:\/\/[^\s<>"]+/g)||[], host=u=>{try{return new URL(u).host.replace(/^www\./,'')}catch(e){return''}};
@@ -342,7 +362,7 @@ function picture(text){
 // Back to a new note, with the words that were there before.
 function leave(){if(edit)note.value=localStorage.draft||'';edit=null;sharing=null;past();bar()}
 const label={waiting:'Waiting to save',failed:'Not saved'};
-const called=i=>({capture:nameOf(i.type),note:i.projectName,jot:'Note',sort:'Note',unjot:'Note',habit:'Habit',habitset:'Habit',habitgone:'Habit',tick:'Habit',task:'Task',project:i.stage==='idea'?'Idea':'Project',status:'Task',due:'Task',stage:'Project',event:'Event'})[i.kind];
+const called=i=>({capture:nameOf(i.type),note:i.projectName,jot:'Note',rejot:'Note',sort:'Note',unjot:'Note',habit:'Habit',habitset:'Habit',habitgone:'Habit',tick:'Habit',task:'Task',project:i.stage==='idea'?'Idea':'Project',status:'Task',due:'Task',stage:'Project',event:'Event'})[i.kind];
 let later;
 function list(){
   // One that is on its way for a moment is not worth a word.
@@ -378,7 +398,9 @@ function tickRow(name,on,tick,open,side,cls=''){
 // An event in the calendar that links to a task is time set aside for it: ticked by itself, and it opens the task.
 const ofE=e=>e.task?S.tasks.find(t=>t.id===e.task):null, gone=(at,end)=>Date.now()>=(end>at?end:at+18e5), endOf=t=>t.end?+new Date(t.end):0;
 // So is a sub-task with a time of its own.
-const aside=t=>{const n=iso(new Date()), on=d=>d===n||dayOf(t)!==n;return!late(t)&&(S.events.some(e=>e.task===t.id&&!e.done&&on(e.day))||S.tasks.some(c=>c.parent===t.id&&!isDone(c)&&timeOf(c)&&!late(c)&&on(dayOf(c))))};
+// A task leaves the day to its sub-tasks of that day, with a time if it has one itself. The same rule as in Day.java and on the Mac.
+const gives=t=>{const n=iso(new Date());return!isDone(t)&&S.tasks.some(c=>c.parent===t.id&&!isDone(c)&&dayOf(c)===n&&(timeOf(c)||dayOf(t)!==n||!timeOf(t)))};
+const aside=t=>{if(gives(t))return true;const n=iso(new Date()), on=d=>d===n||dayOf(t)!==n;return!late(t)&&(S.events.some(e=>e.task===t.id&&!e.done&&on(e.day))||S.tasks.some(c=>c.parent===t.id&&!isDone(c)&&timeOf(c)&&!late(c)&&on(dayOf(c))))};
 const event=(e,time=e.day===iso(new Date())?e.time:say(e.day))=>{const t=ofE(e), done=e.done||!!t&&isDone(t), miss=t&&!done&&e.at&&e.day===iso(new Date())&&timed(e)&&gone(e.at,e.end), r=tickRow(e.name,done,()=>post('attend',{event:e.id,day:e.day,done:!done}),t?()=>openPart(e):()=>post('see',{id:e.id}),miss?'Missed '+time:time);if(miss)r.lastChild.className='hot';r.dataset.id=e.id;return r};
 // Outside its project, a task also says which one it is part of. Under a heading with its day, the day is left out.
 function task(t,under=false,of='',dated=true){
@@ -406,6 +428,8 @@ function dated(words, now = new Date()) {
   const DAY = `(?:today|tonight|tomorrow|tmrw|(?:next |this |on )?(?:sunday|saturday|(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri)(?:day)?)|in \\d{1,2} (?:days?|weeks?)|next week|(?:on )?\\d{1,2}(?:st|nd|rd|th)? ${MON}(?: \\d{4})?|(?:on )?${MON} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?)`;
   const TIME = '(?:(?:at )?\\d{1,2}(?:[:.]\\d\\d)? ?[ap]\\.?m\\.?|(?:at )?\\d{1,2}:\\d\\d|at noon|noon)', PART = `(?:${DAY}(?:,? ${TIME})?|${TIME}(?:,? ${DAY})?)`;
   const m = all.match(new RegExp(`^([\\s\\S]*?\\S)[ ,]+(?:by |due )?(${PART})[.!]?$`, 'i')) || (r => r && [r[0], r[2], r[1]])(all.match(new RegExp(`^(${PART})[ ,:]+([\\s\\S]*\\S)$`, 'i')));
+  // "4th Jan to 9th is the fair" and "the fair, 4th to 9th Jan" speak of several days, and name no day to do it on.
+  if (m && (new RegExp(`^(?:to|till|until|through|[-–]) ?(?:the )?(?:\\d|${DAY}\\b)`, 'i').test(m[1]) || new RegExp(`(?:\\d(?:st|nd|rd|th)?|\\b${DAY}) ?(?:to|till|until|through|[-–])$`, 'i').test(m[1]))) return { text: all, due: '' };
   // "Buy tickets for Friday" names the day, and is not due on it.
   if (!m || /\b(for|from|since|until|till|before|after|about|of|the|next|every|last)$/i.test(m[1])) return { text: all, due: '' };
   const said = m[2].toLowerCase(), t = said.match(new RegExp(TIME, 'i'))?.[0] || '', d = said.replace(t, ' ').replace(/[ ,]+/g, ' ').replace(/^ ?on |^ ?this /, '').trim(), num = +(d.match(/\d+/) || [0])[0];
@@ -464,13 +488,14 @@ function sheet(l,name){$('sheet').replaceChildren(...l);$('sheet').setAttribute(
 function shut(){
   if($('over').hidden)return false;if(listening&&ear==='new'){hush();ear='note'}
   if(made&&$('new'))localStorage.quick=$('new').value;
-  made=null;more.task=more.del=more.sub=more.jot=more.other=more.into=more.ring=more.hab=null;if($('over').contains(document.activeElement))document.activeElement.blur();$('over').hidden=true;$('sheet').replaceChildren();document.querySelector('main').inert=false;return true;
+  made=null;more.task=more.del=more.sub=more.ring=more.hab=null;if($('over').contains(document.activeElement))document.activeElement.blur();$('over').hidden=true;$('sheet').replaceChildren();document.querySelector('main').inert=false;return true;
 }
 $('shade').onclick=()=>shut();
+// What something new can be on the page that is open.
+const offers=()=>{const v=at(), p=v.project&&S.projects.find(p=>p.id===v.project), all=others(), order=k=>k.map(x=>all.find(y=>y.k===x)).filter(Boolean);return p?p.stage==='idea'?order(['#note']):order(['#note','#task']):stack[0]==='projects'?[...order(['#project','#idea','#task','#note']),...(isOn('capture')?folders():[])]:v==='habits'&&S.kept?[{k:'#habit',t:'Habit',c:''},...(isOn('capture')?folders():[]),...order(['#note'])]:[...order(['#task','#note']),...(isOn('capture')?folders():[])]};
 // Something new, from any page. The kind that fits the page is chosen already.
 function compose(speak){
-  const v=at(), p=v.project&&S.projects.find(p=>p.id===v.project), all=others(), order=k=>k.map(x=>all.find(y=>y.k===x)).filter(Boolean);
-  const l=p?p.stage==='idea'?order(['#note']):order(['#note','#task']):stack[0]==='projects'?[...order(['#project','#idea','#task','#note']),...folders()]:v==='habits'&&S.kept?[{k:'#habit',t:'Habit',c:''},...folders(),...order(['#note'])]:[...order(['#task','#note']),...folders()];
+  const v=at(), p=v.project&&S.projects.find(p=>p.id===v.project), l=offers();
   const first=p?'#note':v==='ideas'?'#idea':stack[0]==='projects'?'#project':v==='habits'?'#habit':'#task';
   if(!l.length)return;made={list:l,kind:l.some(x=>x.k===first)?first:l[0].k,project:p?.id||'',name:p?.name||'',hand:false,day:''};
   const i=el('textarea'), lv=el('div'), d=el('div','chips small'), k=el('div'), end=el('div','end'), msg=el('p','msg');
@@ -508,7 +533,7 @@ const live1=()=>S.habits.filter(h=>h.state==='active'), today1=()=>live1().filte
 const tick=(h,day=iso(new Date()),on=!(h.today==='x'))=>post('tick',{habit:h.id,day,on});
 const spoken=h=>h.sub+(/ of /.test(h.sub)?' this week':'');
 function habitRow(h){
-  const on=h.today==='x', r=el('div','row hb'), b=but('tick',null,()=>tick(h)), n=but('n',h.name,()=>tick(h)), g=but('rb',null,()=>{shut();if(at()?.habit!==h.id){if(at()!=='habits')turn(1);push({habit:h.id})}},h.name+', '+spoken(h));
+  const on=h.today==='x', r=el('div','row hb'), b=but('tick',null,()=>tick(h)), n=but('n',h.name,()=>tick(h)), g=but('rb',null,()=>{shut();if(at()?.habit!==h.id){if(at()!=='habits')turn(sheets().indexOf('habits'));push({habit:h.id})}},h.name+', '+spoken(h));
   b.setAttribute('role','checkbox');b.setAttribute('aria-checked',on);b.setAttribute('aria-label',h.name);b.innerHTML='<i>'+icon('<path d="M4 12l6 6L20 6"/>',17,2.8)+'</i>';n.tabIndex=-1;g.innerHTML=ring(30,h.n,h.k,false,3);r.append(b,n,g);return r;
 }
 const LET=['M','T','W','T','F','S','S'], dow=()=>(new Date().getDay()+6)%7, WORD={x:'done',X:'done today',o:'not done',t:'still open today',f:'to come','.':'not planned'};
@@ -521,12 +546,12 @@ function week(h,k,label,sub,cls='',fn=null){
   return r;
 }
 function drawRing(){
-  const l=today1(), n=left1().length, b=$('ring');b.hidden=!(at()==='today'&&l.length);if(b.hidden)return;
+  const l=today1(), n=left1().length, b=$('ring');b.hidden=!(at()==='today'&&l.length&&isOn('habits'));if(b.hidden)return;
   b.innerHTML=ring(36,l.length,l.length-n,!n,3.2)+(n?`<span>${n}</span>`:'');b.setAttribute('aria-label',n?'Habits, '+n+' left today':'All habits done today');
 }
 $('ring').onclick=()=>{more.ring=true;drawHabits()};
 function drawHabits(){
-  const l=today1();if(!l.length){shut();return}const t=el('div','hd2');t.append(el('h1','','Habits'),but('','This week',()=>{shut();turn(1)}));
+  const l=today1();if(!l.length){shut();return}const t=el('div','hd2');t.append(el('h1','','Habits'),but('','This week',()=>{shut();turn(sheets().indexOf('habits'))}));
   const c=but('big calm','Close',()=>shut());c.style.cssText='width:100%;margin-top:12px';sheet([t,...l.map(habitRow),c],'Habits');
 }
 // Daily, weekdays, 3 a week, or the person's own days.
@@ -567,7 +592,7 @@ function drawTask(){
   const about=[p?.name,d?(late(t)?'overdue since ':'due ')+say(d).replace(/^T/,'t').replace(/^(tue|thu)/,m=>m[0].toUpperCase()+m.slice(1))+(at?' at '+at:''):t.doing?'in progress':''].filter(Boolean).join(', '), set=v=>{post('add',{item:{kind:'due',task:t.id,...moved(t,v)}});shut()}, sat=S.events.find(e=>e.task===t.id&&!e.done);
   const c=el('div','chips');days(c,t.due||'',set);c.style.marginTop='8px';
   const f=more.sub?form('A sub-task','Add',v=>{const no=send('#task',v,{parent:t.id,project:t.projects[0]||''});if(no)$('msg3').textContent=no;more.sub=false;drawTask()},'sub'):null, msg=el('p','msg');msg.id='msg3';
-  const end=el('div','acts'), done=but('big',isDone(t)?'Not done':'Done',()=>{post('finish',{task:t.id,done:!isDone(t)});shut()});done.style.flex=1;end.append(done,p?but('big calm','Open project',()=>{shut();toProject(p.id)}):but('big calm','Open in Notion',()=>post('see',{id:t.id})));
+  const end=el('div','acts'), done=but('big',isDone(t)?'Not done':'Done',()=>{post('finish',{task:t.id,done:!isDone(t)});shut()});done.style.flex=1;end.append(done,p&&isOn('projects')?but('big calm','Open project',()=>{shut();toProject(p.id)}):but('big calm','Open in Notion',()=>post('see',{id:t.id})));
   const y=$('sheet').scrollTop;
   sheet([el('h1','',t.name),...(about||t.minutes?[quiet((about?about[0].toUpperCase()+about.slice(1)+'. ':'')+(t.minutes?span(t.minutes)+' of focus on the Mac.':''))]:[]),
     ...(S.db.due&&!isDone(t)?[head('Due'),c]:[]),...(sat?[Object.assign(el('div'),{style:'height:10px'}),next(link('Open in calendar',()=>post('see',{id:sat.id}),'',sat.day===iso(new Date())?sat.time:say(sat.day)))]:[]),...(S.db.sub&&!t.parent||l.length?[head('Sub-tasks'),...l.map(c=>tickRow(c.name,isDone(c),()=>post('finish',{task:c.id,done:!isDone(c)}),()=>openTask(c.id),timeOf(c)||(dayOf(c)?say(dayOf(c)):'')))]:[]),
@@ -584,7 +609,7 @@ const push=v=>{shut();stack.push(v);$('msg2').textContent='';if(/^(notes|brief)$
 const missing=k=>S.notion?S.db.looked?link('Choose your '+k+' database',()=>push({pick:k}),'hotless'):plain('Loading…','','soft'):next(link('Connect Notion',()=>push('notion')));
 const project=id=>{delete notes[id];push({project:id});post('notes',{project:id})};
 const isNow=t=>dayOf(t)?dayOf(t)<=iso(new Date()):!!t.doing;
-function toProject(id){go('projects');turn(S.projects.find(p=>p.id===id)?.stage==='idea'?0:-1);project(id)}
+function toProject(id){if(!isOn('projects')){post('see',{id});return}go('projects');turn(S.projects.find(p=>p.id===id)?.stage==='idea'?0:-1);project(id)}
 // One piece of the brief. A name opens what it stands for: red if that is overdue, crossed out once it is done.
 const same=t=>t.trim().toLowerCase();
 function run(r){
@@ -603,13 +628,13 @@ const paras=()=>S.brief.paras.map(p=>{const x=el('p');x.append(...p.map(run));re
 // What a note became opens in the app if the app has it, or else in Notion.
 function openPage(id){const by=l=>l.find(x=>x.id.replace(/-/g,'')===id.replace(/-/g,'')),t=by(S.tasks),p=by(S.projects);if(t)openTask(t.id);else if(p)toProject(p.id);else post('see',{id})}
 const sorted=()=>S.projects.slice().sort((a,b)=>a.order-b.order||a.name.localeCompare(b.name)), openIn=p=>open().filter(t=>!isDone(t)&&t.projects.includes(p.id)).sort(byDay), count=p=>{const n=openIn(p).length;return n?n+(n>1?' tasks':' task'):''};
-// The one thing now: a call that is about to start, then what has a time, what is due, what is in progress, and what is overdue. "Not now" puts one behind the others until tomorrow.
+// The one thing now: a call or a task that is about to start, then what was missed today, the next one with a time, what is due, what is in progress, and what is overdue. "Not now" puts one behind the others until tomorrow.
 const atOf=e=>e.at||(m=>m?new Date().setHours(m[1]%12+(m[3]==='pm'?12:0),+m[2],0,0):0)(/^(\d+):(\d+) (am|pm)$/.exec(e.time)), timed=e=>/^\d/.test(e.time);
 const rank=t=>(m=>/urgent|immediate|critical|asap|highest|\bp0\b/.test(m)?-1:/lowest|low|minor|\bp[3-9]\b/.test(m)?3:/high|\bp1\b/.test(m)?0:/medium|normal|\bp2\b/.test(m)?1:2)((t.priority||'').toLowerCase());
 const put=()=>{try{const x=JSON.parse(localStorage.put||'{}');return x.day===iso(new Date())?x.ids:[]}catch(e){return[]}};
 // From how long before an event it comes first: a quarter of an hour, or as long as its reminder.
 const lead=()=>Math.max(15,+S.alerts.event||0), whenAt=e=>e.time+(e.place?', '+e.place:'');
-const sitting=(at,end,soon=15)=>{end=end>at?end:0;const missed=gone(at,end);return{at,end,missed,rank:missed?3:!end?1:at-Date.now()<=soon*6e4?0:6}};
+const sitting=(at,end,soon=15)=>{end=end>at?end:0;const missed=gone(at,end);return{at,end,missed,rank:missed?.5:at-Date.now()<=soon*6e4?0:1}};
 function first(){
   const now=Date.now(), today=iso(new Date()), off=put(), l=[];
   for(const e of S.events)if(e.day===today&&!e.done&&timed(e)){const at=atOf(e), m=(at-now)/6e4, t=ofE(e);if(t){if(!isDone(t))l.push({e,t,...sitting(at,e.end||0,lead()),id:e.id})}else if(m>-10)l.push({e,id:e.id,rank:m<=lead()?0:6,at})}
@@ -620,7 +645,7 @@ function notNow(id){const l=put().filter(x=>x!==id);l.push(id);localStorage.put=
 function hero(k,name,about,open,...acts){const h=el('div','hero'),t=el('h1'),a=el('div','acts');if(open)t.append(but('',name,open));else t.textContent=name;a.append(...acts);h.append(el('p','k',k),t);if(about)h.append(el('p','',about));if(acts.length)h.append(a);return h}
 function heroNow(x){
   const near=(at,soon=15)=>{const m=Math.round((at-Date.now())/6e4);return m>soon?'Next':m>0?m===60?'In an hour':'In '+m+(m>1?' minutes':' minute'):'Now'};
-  if(x.t){const t=x.t, p=S.projects.find(p=>t.projects.includes(p.id)), at=timeOf(t), h=n=>hour(new Date(n)), about=x.missed?p?'For '+p.name:'':x.end?h(x.at)+' to '+h(x.end)+(p?', for '+p.name:''):x.e?h(x.at)+(p?', for '+p.name:''):(late(t)?'Overdue since '+say(dayOf(t)):at?(new Date(t.due)<new Date()?'Was due at ':'Before ')+at:dayOf(t)?'Due today':'In progress')+(p?', for '+p.name:'');
+  if(x.t){const t=x.t, p=S.tasks.find(p=>p.id===t.parent)||S.projects.find(p=>t.projects.includes(p.id)), at=timeOf(t), h=n=>hour(new Date(n)), about=x.missed?p?'For '+p.name:'':x.end?h(x.at)+' to '+h(x.end)+(p?', for '+p.name:''):x.e?h(x.at)+(p?', for '+p.name:''):(late(t)?'Overdue since '+say(dayOf(t)):at?(new Date(t.due)<new Date()?'Was due at ':'Before ')+at:dayOf(t)?'Due today':'In progress')+(p?', for '+p.name:'');
     return hero(x.missed?'Missed at '+h(x.at):x.end?near(x.at,x.e?lead():15):'Now',(x.e||t).name,about,()=>x.e?openPart(x.e):openTask(t.id),but('big','Done',()=>x.e?post('attend',{event:x.e.id,day:x.e.day,done:true}):post('finish',{task:t.id,done:true})),but('big calm','Not now',()=>notNow(x.id)))}
   const e=x.e;
   return hero(near(atOf(e),lead()),e.name,whenAt(e),()=>post('see',{id:e.id}),but('big','Done',()=>post('attend',{event:e.id,day:e.day,done:true})),but('big calm','Not now',()=>notNow(e.id)));
@@ -633,19 +658,87 @@ function place(r){
   p.type='date';p.setAttribute('aria-label','Pick a day');p.onchange=()=>p.value&&set(p.value);b.append(p);
   c.append(chip('Today',false,()=>set(iso(now))),chip('Tomorrow',false,()=>set(plus(1))),chip(new Date(d2+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}),false,()=>set(d2)),b);w.append(r,c);return w;
 }
+const line_=()=>{const d=el('div','nowl');d.append(hour(new Date()).slice(0,-3),el('i'));return d};
+/**
+ * New times for a day after a task (id) was put before another one (before; '' for the last place). list is what has a time and is still open, in order:
+ * {id, at, end, fixed}, fixed for what can't move. The times stay where they are and the tasks change places among them, each with its own length. Nothing
+ * begins before now or during an event, and what would overlap moves on. Answers [{id, at, end}] for the ones that change. The same as on the Mac.
+ */
+function arrange(list, id, before, now = Date.now()) {
+    const STEP = 3e5, HALF = 18e5, up = n => Math.ceil(n / STEP) * STEP, soonest = up(now), i0 = list.findIndex(x => x.id === id), was = list[i0], rest = list.filter(x => x.id !== id), k = before ? rest.findIndex(x => x.id === before) : rest.length;
+    if (k < 0 || was && k === i0) return [];
+    const long = x => x.end > x.at ? x.end - x.at : HALF, me = { id, at: was ? was.at : 0, end: was ? was.end : 0 }, l = [...rest.slice(0, k), me, ...rest.slice(k)].map(x => ({ ...x, long: long(x), to: x.at })), x = l[k], tasks = l.filter(x => !x.fixed);
+    let from = k;
+    if (was) {
+      const slots = list.filter(x => !x.fixed).map(x => x.at), moved = tasks.findIndex((t, i) => t.at !== slots[i]); tasks.forEach((t, i) => { t.to = slots[i]; });
+      if (moved >= 0) from = Math.min(k, l.indexOf(tasks[moved]));
+      const a = l[k - 1], b = l[k + 1]; if (a?.fixed && x.to < a.to + a.long) x.to = a.to + a.long; if (b?.fixed && x.to + x.long > b.to) x.to = a ? a.to + a.long : b.to - x.long;
+    } else { const a = l[k - 1], b = l[k + 1]; x.to = a ? a.to + a.long : b ? b.to - x.long : soonest; }
+    // One after the other, and around the events.
+    let free = from ? l.slice(0, from).reduce((m, x) => Math.max(m, x.to + x.long), 0) : 0;
+    for (const t of l.slice(from)) {
+      if (t.fixed) { continue; }
+      if (t.to !== t.at || t === x || t.to < free) t.to = up(Math.max(t.to, free, soonest));
+      for (const e of l.filter(e => e.fixed)) if (t.to < e.at + e.long && t.to + t.long > e.at && (t.to !== t.at || t === x)) t.to = up(e.at + e.long);
+      free = Math.max(free, t.to + t.long);
+    }
+    return l.filter(t => !t.fixed && t.to !== t.at).map(t => ({ id: t.id, at: t.to, end: t.end > t.at ? t.to + t.long : 0 }));
+}
+/**
+ * Hold a task of today, then take it to another place. The others make room, and each time shows what it would become; letting go keeps that.
+ * Below the ones with a time it has none, and an event stays where it is.
+ */
+function lift(r){
+  r.addEventListener('touchstart',e=>{
+    if(drag||e.touches.length!==1||e.target.closest('.tick'))return;
+    const list=$('body'), page=$('page'), x0=e.touches[0].clientX, y0=e.touches[0].clientY, id=r.item.id, small=x=>x.querySelector(':scope>small'), open=i=>i.at>0;let g=null, y=y0, to=[], roll=0, place, b;
+    const start=()=>{
+      if(!r.isConnected||drag||!$('over').hidden){off1();return}
+      const rows=[...list.querySelectorAll('.row')].filter(x=>x.item), hero=first();if(!small(r))r.append(el('small'));
+      const was1=new Map(rows.map(x=>[x,small(x)?.textContent]));
+      const times=[...rows.filter(x=>open(x.item)).map(x=>({id:x.item.id,at:x.item.at,end:x.item.end,fixed:!!x.item.ev})),...(hero&&(hero.e||hero.end!==undefined)?[{id:hero.id,at:hero.at,end:hero.end||hero.e?.end||0,fixed:true}]:[])].sort((a,b)=>a.at-b.at);
+      // Where it would go is worked out from the places that the rows had at first, so that nothing jumps while they make room.
+      const rest=rows.filter(x=>x!==r), top=x=>x.getBoundingClientRect().top+list.scrollTop, mids=rest.map(x=>top(x)+x.offsetHeight/2), base=page.getBoundingClientRect();
+      b=r.getBoundingClientRect();const mid=top(r)+b.height/2-list.scrollTop, k0=rows.indexOf(r);drag={};from=null;post('buzz');
+      g=r.cloneNode(true);g.classList.add('lift','to');g.style.cssText=`left:${b.left-base.left}px;top:${b.top-base.top}px;width:${b.width+24}px;min-height:${b.height}px`;page.append(g);r.classList.add('held');
+      place=()=>{
+        const c=mid+y-y0+list.scrollTop, k=mids.filter(m=>m<c).length, a=rest.slice(0,k).filter(x=>!x.item.whole).pop(), z=rest.slice(k).find(x=>open(x.item));let l=[...rest.slice(0,k),r,...rest.slice(k)];
+        to=k===k0?[]:z?arrange(times,id,z.item.id):open(r.item)&&(!a||open(a.item))?arrange(times,id,''):open(r.item)?[{id,at:0,end:0}]:[];
+        const at=x=>to.find(c=>c.id===x.item.id)?.at??x.item.at;
+        if(to.length){const t=l.filter(x=>at(x)>0).sort((a,b)=>at(a)-at(b));l=l.map(x=>at(x)>0?t.shift():x)}
+        const now=[...list.querySelectorAll('.row')].filter(x=>l.includes(x));
+        if(now.some((x,i)=>x!==l[i])){now.map(x=>{const m=document.createComment('');x.before(m);return m}).forEach((m,i)=>m.replaceWith(l[i]));for(const x of l)if(x.kids?.length)x.after(...x.kids)}
+        for(const x of rows){const c=to.find(c=>c.id===x.item.id), w=c?c.at?hour(new Date(c.at)):'Any time':was1.get(x)??'';if(small(x))small(x).textContent=w;else if(c)x.append(el('small','',w));x.classList.toggle('to',!!c);if(x===r)small(g).textContent=w}
+      };
+      roll=setInterval(()=>{const q=list.getBoundingClientRect(), d=y<q.top+40?-5:y>q.bottom-70?5:0;if(d){const s=list.scrollTop;list.scrollTop+=d;if(s!==list.scrollTop)place()}},16);
+    }, wait=setTimeout(start,350);
+    const mv=e=>{const t=e.touches[0];if(!g){if(Math.hypot(t.clientX-x0,t.clientY-y0)>10)off1();return}e.preventDefault();y=t.clientY;g.style.transform=`translateY(${y-y0}px)`;place()};
+    const end=e=>{
+      off1();if(!g)return;if(e.cancelable)e.preventDefault();g.remove();drag=null;
+      if(e.type==='touchend')for(const c of to){const day=c.at?stamp(new Date(c.at)):iso(new Date()), end=c.end?stamp(new Date(c.end)):'', t=S.tasks.find(t=>t.id===c.id);post('add',{item:{kind:'due',task:c.id,day,...(end?{end}:{})}});if(t)Object.assign(t,{due:day,end})}
+      draw();
+    };
+    const off1=()=>{clearTimeout(wait);clearInterval(roll);r.removeEventListener('touchmove',mv);r.removeEventListener('touchend',end);r.removeEventListener('touchcancel',end)};
+    r.addEventListener('touchmove',mv,{passive:false});r.addEventListener('touchend',end);r.addEventListener('touchcancel',end);
+  },{passive:true});
+  return r;
+}
 const pages={
   today(){
     const setup=S.notion&&S.db.looked&&!S.db.tasks&&!S.db.projects?[next(link('Choose your databases',()=>push('notion')))]:!S.notion?[next(link('Connect Notion',()=>push('notion')))]:[];
     if(setup.length&&!S.events.length)return setup;
     if(S.notion&&!S.db.looked)return[plain('Loading…','','soft')];
     const now=iso(new Date()), x=first(), l=S.db.tasks?open().filter(t=>isNow(t)&&(isDone(t)||!aside(t))):[], over=l.filter(t=>late(t)&&t.id!==x?.id), ev=S.events.filter(e=>e.day===now), done=[...l.filter(isDone),...ev.filter(e=>e.done)];
-    const b=el('div','brief');b.append(...paras().flatMap(p=>[p,' ']));if(S.brief.paras.length){const m=but('more','More',()=>push('brief'));m.setAttribute('aria-label','The whole brief');b.append(m)}
+    const b=el('div','brief');b.append(...paras().flatMap(p=>[p,' ']));if(S.brief.paras.length&&isOn('brief')){const m=but('more','More',()=>push('brief'));m.setAttribute('aria-label','The whole brief');b.append(m)}
     // Then the rest of the day: what has a time in its order, and the others after it.
     const kids=t=>l.filter(c=>c.parent===t.id&&c.id!==t.id).flatMap(c=>[c,...kids(c)]), roots=l.filter(t=>!late(t)&&!isDone(t)&&t.id!==x?.id&&(!t.parent||!l.some(p=>p.id===t.parent)));
-    const rest=[...ev.filter(e=>!e.done&&e.id!==x?.id).map(e=>[timed(e)?atOf(e):0,[event(e)]]),...roots.map(t=>[timeOf(t)?+new Date(t.due):Infinity,tree([t,...kids(t).filter(c=>!isDone(c)&&!late(c))],true)])].sort((a,b)=>a[0]===b[0]?0:a[0]-b[0]).flatMap(r=>r[1]);
+    const mine=(r,item,move)=>{r.item=item;return move?lift(r):r}, now1=Date.now(), rest=[];let line=false;
+    const all=[...ev.filter(e=>!e.done&&e.id!==x?.id).map(e=>{const at=timed(e)?atOf(e):0;return[at,[mine(event(e),{id:e.id,at,end:e.end||0,ev:true,whole:!at})]]}),
+      ...roots.map(t=>{const at=timeOf(t)?+new Date(t.due):0, l1=tree([t,...kids(t).filter(c=>!isDone(c)&&!late(c))],true);l1[0].kids=l1.slice(1);mine(l1[0],{id:t.id,at,end:endOf(t)},S.db.due);return[at||Infinity,l1]})].sort((a,b)=>a[0]===b[0]?0:a[0]-b[0]);
+    for(const[at,l1]of all){if(!line&&at>now1&&at<Infinity){line=true;rest.push(line_())}rest.push(...l1)}
     const o=over.length?[next(link(over.length+' overdue',()=>push('all'),'hot'))]:[], gone=[...tree(done.filter(d=>'projects'in d),true),...done.filter(d=>'time'in d).map(e=>event(e))];
-    return[x?heroNow(x):hero('Now',done.length?'Nothing left today':'A clear day',done.length?done.length+' done today.':'Nothing is due.',null,but('big','See what is next',()=>turn(0))),
-      ...(S.brief.paras.length?[b]:[]),...(o.length||rest.length?[head('Then'),...o,...rest]:[]),...(done.length?[head('Done today',done.length),...gone]:[]),
+    return[x?heroNow(x):hero('Now',done.length?'Nothing left today':'A clear day',done.length?done.length+' done today.':'Nothing is due.',null,...(isOn('soon')?[but('big','See what is next',()=>turn(0))]:[])),
+      ...(S.brief.paras.length&&isOn('brief')?[b]:[]),...(o.length||rest.length?[head('Then'),...o,...rest]:[]),...(done.length?[head('Done today',done.length),...gone]:[]),
       ...setup,...(!setup.length&&(!S.calendar||!S.inbox)?[head('Quick thoughts'),next(link('Finish setting up',()=>push('first')))]:[])]},
   // All of today, with what is overdue.
   all(){
@@ -711,11 +804,17 @@ const pages={
       step(3,S.calendar,'Your calendar','Shows your events. The app only reads them.',...(S.calendar?[]:[but('txt','Show my calendar',()=>post('calendar'))])),
       step(4,S.mac==='on','The Mac app','Shows what you wrote on your Mac here too. '+(S.inbox?'Pick its file “Phone captures Mac” in the same folder.':'First choose where notes go.'),...(S.mac!=='on'&&S.inbox?[but('txt','Choose its file',()=>post('mac'))]:[]))]},
   connect(){
-    const n=S.calendars.filter(c=>c.on).length, on=['event','brief','habits','closing','nudge'].filter(k=>S.alerts[k]).length, go1=(t,to,side)=>next(link(t,typeof to==='string'?()=>push(to):to,'',side));
+    const n=S.calendars.filter(c=>c.on).length, on=['event','brief','habits','closing','nudge'].filter(k=>S.alerts[k]&&rings(k)).length, go1=(t,to,side)=>next(link(t,typeof to==='string'?()=>push(to):to,'',side));
     return[card(go1('Obsidian notes',()=>post('file'),S.inbox?'Connected':'Choose'),...(S.inbox?[go1('The Mac’s notes',()=>post('mac'),S.mac==='on'?'Connected':S.mac?'Choose again':'Choose')]:[]),go1('Notion','notion',S.notion?'Connected':'Connect'),S.calendar?go1('Calendars','calendars',n===S.calendars.length?'All':n?n+' of '+S.calendars.length:'None'):go1('Show my calendar',()=>post('calendar'))),
-      card(go1('Folders','buttons',S.buttons.join(', ')),go1('Colours','colours',covers[S.colours.cover]),go1('Notifications','alerts',on?on+' on':'Off')),
+      card(go1('Pages','parts',(n=>n?n+' off':'All on')(Object.keys(NAMED).filter(k=>(S.off||[]).includes(k)).length)),go1('Folders','buttons',S.buttons.join(', ')),go1('Colours','colours',covers[S.colours.cover]),go1('Notifications','alerts',on?on+' on':'Off')),
       ...(S.inbox&&S.mac!=='on'?[quiet('With the Mac app, pick its file “Phone captures Mac” in the same folder. Its notes then show here too.')]:[]),
       quiet('Your notes stay on this phone and in your own Drive and Notion. There is no account.')]},
+  // One page stays on. What is off is only hidden: nothing is deleted.
+  parts(){
+    const flip1=(k,...l)=>{const c=card(...[k,...isOn(k)?l:[]].map(x=>{const on=isOn(x), r=flip(NAMED[x],on,()=>{
+      if(on&&!IN[x]&&views().length<2){hint('One page stays on');return}
+      S.off=on?[...(S.off||[]),x]:(S.off||[]).filter(y=>y!==x);post('off',{off:S.off});draw();bar();past()});if(x!==k)r.classList.add('in');return r}));c.classList.add('part');return c};
+    return[flip1('capture','notes'),flip1('today','brief','soon','habits'),flip1('projects')]},
   notion(){
     if(!S.notion)return[quiet('Make a key at notion.so/my-integrations, and give it access to your databases. Then paste it here.'),keyForm()];
     const r=(t,k,v)=>next(link(t,()=>push({pick:k}),'',v));
@@ -737,13 +836,17 @@ const pages={
       but('txt','Back to the first colours',()=>{more.dot=null;set({cover:0,tasks:3,projects:2},looks.map((_,i)=>i))})])]},
   // Each notification is off until it is turned on. The first has how long before, and the two of the day have a time.
   alerts(){
+    const has=(k,l)=>rings(k)?l:[], some=(...l)=>l.length?[card(...l)]:[];
     const a=S.alerts, set=(what,at)=>{S.alerts={...a,[what]:at};post('alert',{what,at});draw()};
     const times=(k,first,t)=>{if(!a[k])return[];const d=el('div','chips small'), l=el('label','chip'), i=el('input'), own=!t.some(x=>x[1]===a[k]);l.textContent=own?clock(a[k]):'Pick';l.setAttribute('aria-pressed',own);i.type='time';i.value=a[k];i.setAttribute('aria-label','Pick a time');i.onchange=()=>i.value&&set(k,i.value);l.append(i);d.append(...t.map(([x,v])=>chip(x,a[k]===v,()=>set(k,v))),l);d.style.padding='2px 0 14px';return[d]};
     const two=(name,k,first,about,t)=>[flip(name,!!a[k],()=>set(k,a[k]?'':first),about),...times(k,first,t)];
     const m=[['10 min','10'],['30 min','30'],['1 hour','60']], c=el('div','chips small');c.style.padding='2px 0 14px';c.append(...m.map(([x,v])=>chip(x,a.event===v,()=>set('event',v))));
-    return[card(flip('Before an event',!!a.event,()=>set('event',a.event?'':'30')),...(a.event?[c]:[])),card(...two('Morning','brief','07:00',S.kept?'The brief and today’s habits':'The brief',[['6:30','06:30'],['7:00','07:00'],['8:00','08:00']]),...two('Evening, to log habits','habits','20:30','Only if something is left',[['7:30','19:30'],['8:30','20:30'],['9:30','21:30']])),
-      card(flip('Registration deadlines',!!a.closing,()=>set('closing',a.closing?'':'09:00'),'The day before one closes'),flip('Evening nudge to write',!!a.nudge,()=>set('nudge',a.nudge?'':'21:00'),'At 9:00 pm, if you wrote nothing'))]},
+    return[...some(...has('event',[flip('Before an event',!!a.event,()=>set('event',a.event?'':'30')),...(a.event?[c]:[])])),
+      ...some(...has('brief',two('Morning','brief','07:00',[isOn('brief')&&'the brief',S.kept&&isOn('habits')&&'today’s habits'].filter(Boolean).join(' and ').replace(/^t/,'T'),[['6:30','06:30'],['7:00','07:00'],['8:00','08:00']])),...has('habits',two('Evening, to log habits','habits','20:30','Only if something is left',[['7:30','19:30'],['8:30','20:30'],['9:30','21:30']]))),
+      ...some(...has('closing',[flip('Registration deadlines',!!a.closing,()=>set('closing',a.closing?'':'09:00'),'The day before one closes')]),...has('nudge',[flip('Evening nudge to write',!!a.nudge,()=>set('nudge',a.nudge?'':'21:00'),'At 9:00 pm, if you wrote nothing')]))]},
 };
+// A notification goes along with its page.
+const rings=k=>({event:['today'],brief:['brief','habits'],habits:['habits'],closing:['today'],nudge:['capture']})[k].some(isOn);
 const covers=['Blue','Forest','Plum','Ink'], shades=['Yellow','Coral','Mint','Sky','Pink','Lilac','Teal','Sand'];
 const paint=()=>document.documentElement.dataset.cover=S.colours.cover;
 // Asked once, on the Habits page.
@@ -787,8 +890,9 @@ pages.buttons=()=>{
   return[card(...S.buttons.map(one)),...(S.buttons.length<4?[form('New folder','Add',v=>{if(S.buttons.some(n=>key(n)===key(v))){$('msg2').textContent='Another folder has that name.';return}const l=looks();set([...S.buttons,v],[...l,[0,1,2,3,4,5,6,7].find(c=>!l.includes(c))])})]:[]),
     quiet('Drag the lines to change the order, and tap a name to change it. Four folders at most. Use the same names in the Obsidian add-on. The Mac app follows this list.')];
 };
-const names={brief:'The brief',buttons:'Folders',connect:'Settings',notion:'Notion',colours:'Colours',calendars:'Calendars',alerts:'Notifications'}, set1=v=>!!v.pick||/^(connect|notion|buttons|colours|calendars|alerts|first)$/.test(v);
-const sheets=()=>stack[0]==='today'?['soon','habits']:['ideas'];
+const NAMED={capture:'Capture',notes:'Notes',today:'Today',brief:'Brief',soon:'Coming up',habits:'Habits',projects:'Projects'};
+const names={parts:'Pages',brief:'The brief',buttons:'Folders',connect:'Settings',notion:'Notion',colours:'Colours',calendars:'Calendars',alerts:'Notifications'}, set1=v=>!!v.pick||/^(connect|parts|notion|buttons|colours|calendars|alerts|first)$/.test(v);
+const sheets=()=>stack[0]==='today'?['soon','habits'].filter(isOn):['ideas'];
 function draw(){
   if(drag)return;const v=at(), p=v.project&&S.projects.find(p=>p.id===v.project), name=v.pick?{tasks:'Tasks database',projects:'Projects database',events:'Events database',brief:'Daily brief',notes:'Notes page',habits:'Habits list',habitLog:'Habit log',due:'Due date',status:'Status'}[v.pick]:v.project?p?.name||'Project':v.habit?S.habits.find(h=>h.id===v.habit)?.name||'Habit':names[v];
   const f=/^new1$/.test(document.activeElement?.id)?document.activeElement:null, typed=$('new1')?.value, typedAt=$('new1')?.placeholder; // a refresh never takes away what is being typed
@@ -797,16 +901,16 @@ function draw(){
   const g=$('new1');if(typed&&g?.placeholder===typedAt)g.value=typed;if(f&&g?.placeholder===typedAt)g.focus();
   const b=$('body').querySelector('.brief');if(b&&b.clientHeight)b.lastChild.hidden=b.scrollHeight<=b.clientHeight+4;
   $('title').textContent=name||'';{const h=v.habit&&S.habits.find(h=>h.id===v.habit);$('act').hidden=!h;$('act').textContent='Change';$('act').onclick=()=>change(h)}drawRing();$('head').hidden=!name;
-  const l=sheets(), i=l.indexOf(v), home=v===stack[0]||v==='all';$('seg').hidden=!home&&i<0;
-  if(!$('seg').hidden)seg($('seg'),[stack[0]==='today'?'Now':'Projects',...(stack[0]==='today'?['Coming up','Habits']:['Ideas'])].map((t,k)=>[t,k===(i<0?0:i+1),()=>turn(k-1),stack[0]==='today'?T():P()]));
-  const can=!set1(v)&&!v.habit;$('say').hidden=!can;$('page').classList.toggle('up',can);$('plus').textContent=v.project?p?.stage==='idea'?'Add a note':'Add a note or a task':'Write or speak';$('plusMic').hidden=!canSpeak;tabsNow();
+  const l=sheets(), i=l.indexOf(v), home=v===stack[0]||v==='all';$('seg').hidden=!home&&i<0||!l.length;
+  if(!$('seg').hidden)seg($('seg'),[stack[0]==='today'?'Now':'Projects',...l.map(k=>({soon:'Coming up',habits:'Habits',ideas:'Ideas'})[k])].map((t,k)=>[t,k===(i<0?0:i+1),()=>turn(k-1),stack[0]==='today'?T():P()]));
+  const can=!set1(v)&&!v.habit&&offers().length>0;$('say').hidden=!can;$('page').classList.toggle('up',can);$('plus').textContent=v.project?p?.stage==='idea'?'Add a note':'Add a note or a task':'Write or speak';$('plusMic').hidden=!canSpeak;tabsNow();
 }
-const tabsNow=()=>{for(const k of views)$(tabOf[k]).setAttribute('aria-selected',k===view&&!(k!=='capture'&&set1(at())))};
+const tabsNow=()=>{for(const k in tabOf){$(tabOf[k]).hidden=!isOn(k);$(tabOf[k]).setAttribute('aria-selected',k===view&&!(k!=='capture'&&set1(at())))}};
 function turn(k){const l=sheets(),up=k>l.indexOf(at());shut();stack=k<0?[stack[0]]:[stack[0],l[k]];more={};$('msg2').textContent='';draw();$('body').scrollTop=0;move($('page'),up)}
-const pop=()=>{if(shut())return true;if(stack.length<2)return false;stack.pop();more={};$('msg2').textContent='';if(wasCapture&&!set1(at())){wasCapture=false;stack=[stack[0]];draw();go('capture');return true}draw();return true};
+const pop=()=>{if(shut())return true;if(stack.length<2)return false;stack.pop();more={};$('msg2').textContent='';if(wasCapture&&!set1(at())){wasCapture=false;stack=[stack[0]];draw();go(isOn('capture')?'capture':views()[0]);return true}draw();land();return true};
 
 // ---- The three views: Capture, and the page that shows Today or Projects ----
-const views=['capture','today','projects'], tabOf={capture:'tabC',today:'tabT',projects:'tabP'};
+const tabOf={capture:'tabC',today:'tabT',projects:'tabP'};
 function go(v,x=0){
   const was=view, d=v!=='capture';shut();view=v;if(document.activeElement!==document.body)document.activeElement.blur();
   if(d&&v!==stack[0]){
@@ -817,7 +921,9 @@ function go(v,x=0){
   if(!d)wasCapture=false;if(d&&was!==v)draw();
   $('slide').style.transform=d?'translateX(-100%)':'';tabsNow();$('cap').inert=d;$('day').inert=!d;$('track').scrollLeft=0;
 }
-const home=()=>{shut();wasCapture=false;stack=[stack[0]];more={};$('msg2').textContent='';draw()};
+const home=()=>{shut();wasCapture=false;stack=[stack[0]];more={};$('msg2').textContent='';draw();land()};
+// Leaves a page that is switched off for the first one that is on.
+function land(){if(isOn(view)||view!=='capture'&&set1(at()))return;const v=views()[0];if(v===view)return;if(view==='capture')leave();go(v)}
 $('set').onclick=()=>{if(view!=='capture'&&set1(at())){home();return}hush();const c=view==='capture';if(c){go(stack[0])}else home();wasCapture=c;stack=[stack[0]];push('connect')};
 $('tabC').onclick=()=>{if(view==='capture'){if(edit||sharing||cur){if(edit)note.blur();leave();enter(null)}return}if(set1(at()))home();go('capture')};
 for(const v of['today','projects'])$(tabOf[v]).onclick=()=>{if(view!=='capture'&&view===v||set1(at()))home();go(v)};
@@ -838,15 +944,15 @@ track.addEventListener('touchstart',e=>{
 track.addEventListener('touchmove',e=>{
   if(!from||from.down)return;const dx=e.touches[0].clientX-from.x,dy=e.touches[0].clientY-from.y;
   if(!from.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){from.down=true;return}if(Math.abs(dx)<12)return;if(from.keys){from=null;return}from.on=true;$('slide').style.transition='none'}
-  const w=track.clientWidth,base=view==='capture'?0:-w;from.dx=dx;
+  const w=track.clientWidth,base=view==='capture'?0:-w,l=views(),i=l.indexOf(view),to=i<0?null:l[i+(dx<0?1:-1)];from.dx=dx;from.to=to;
   // Between Today and Projects the page itself moves.
-  if(view==='projects'||view==='today'&&dx<0){$('slide').style.transform='translateX(-100%)';$('day').style.transition='none';$('day').style.transform=`translateX(${view==='projects'?Math.max(0,dx):dx}px)`;return}
-  $('day').style.transform='';$('slide').style.transform=`translateX(${Math.max(-w,Math.min(0,base+dx))}px)`;
+  if(view!=='capture'&&to!=='capture'){$('slide').style.transform='translateX(-100%)';$('day').style.transition='none';$('day').style.transform=`translateX(${to?dx:0}px)`;return}
+  $('day').style.transform='';$('slide').style.transform=`translateX(${Math.max(-w,Math.min(0,base+(to?dx:0)))}px)`;
 },{passive:true});
 track.addEventListener('scroll',()=>{track.scrollLeft=0});
 const end=e=>{
   if(!from)return;const f=from;from=null;$('slide').style.transition=$('day').style.transition='';
-  if(f.on){const v=views[Math.max(0,Math.min(2,views.indexOf(view)+(f.dx<-60?1:f.dx>60?-1:0)))], side=v!=='capture'&&view!=='capture'&&v!==view;if(!side)$('day').style.transform='';go(v,f.dx);return}
+  if(f.on){const v=f.to&&Math.abs(f.dx)>60?f.to:view, side=v!=='capture'&&view!=='capture'&&v!==view;if(!side)$('day').style.transform='';go(v,f.dx);return}
   // With the keyboard open, a slow drag selects words.
   if(!f.down||e.type==='touchcancel'||f.keys&&Date.now()-f.at>600)return;
   const dy=e.changedTouches[0].clientY-f.y;if(dy<-50&&f.end)step(1);else if(dy>50&&f.top)step(-1);
@@ -856,14 +962,15 @@ track.addEventListener('touchend',end);track.addEventListener('touchcancel',end)
 // ---- What the app tells the page ----
 const qt={
   show(s){
-    const all=()=>S.buttons+'/'+S.looks+S.notion+JSON.stringify([S.colours,S.db]),before=all();S={...S,...s};paint();
+    const all=()=>S.buttons+'/'+S.looks+S.off+S.notion+JSON.stringify([S.colours,S.db]),before=all();S={...S,...s};paint();
     if(!seen){seen=true;if(!S.inbox&&!S.notion&&!S.calendar&&!localStorage.setup&&!S.queue.length&&!(S.recent||[]).length){go('today');stack=['today','first']}else if(view==='capture'&&!cur&&!edit){note.focus();post('keyboard')}}
-    if(before!==all()||!listening)bar();draw();past();if(more.task)drawTask();else if(more.jot)drawJot();else if(more.ring)drawHabits();else if(more.hab)drawChange();else if(made)mark();
+    if(before!==all()||!listening)bar();draw();past();land();if(more.task)drawTask();else if(more.ring)drawHabits();else if(more.hab)drawChange();else if(made)mark();
     if(s.saved&&s.saved!==wasSaved)hint(s.saved);wasSaved=s.saved;
     if(view==='capture')$('msg').textContent=s.queue?.length&&!edit?s.message||'':'';
     $('msg2').textContent=s.message||'';
   },
   open(w){
+    if(/^habit/.test(w)&&!isOn('habits'))w='today';if(w==='projects'&&!isOn(w)||/^(tasks|overdue|today)$/.test(w)&&!isOn('today')){shut();leave();seen=true;wasCapture=false;go(views()[0]);return}
     shut();leave();seen=true;const n=/^button\d$/.test(w)&&S.buttons[w[6]];cur=null;kind=n?key(n):'';wasCapture=false;bar();
     if(/^(tasks|projects|overdue|today)$/.test(w)){const v=w==='projects'?w:'today';go(v);stack=[v];more={};if(w==='overdue')push('all');else draw()}
     else if(/^habits?$|^habit-/.test(w)){go('today');stack=['today','habits'];more={};if(w.startsWith('habit-'))stack.push({habit:w.slice(6)});draw()}
@@ -879,7 +986,7 @@ const qt={
   shared(t){
     hush();
     // Changes to an old note are kept, since the person may have left only to fetch this link.
-    const was=edit&&note.value.trim();if(was&&was!==edit.text)post('edit',{id:edit.id,text:was});
+    const was=edit&&note.value.trim();if(was)keepEdit(was);
     leave();seen=true;cur=null;const c=carry();if(!c.includes(t))localStorage.carry=c?c+'\n'+t:t;bar();go('capture');note.focus();post('keyboard');
   },
   // An empty final result keeps the words that were already heard. What was saved already is not added again.
@@ -890,5 +997,6 @@ const qt={
   resize(){go(view)},
   back(){if(shut())return true;if(view!=='capture'){if(at()==='first')localStorage.setup=1;if(!pop())go('capture');return true}if(cur||edit||sharing){backCapture();return true}return false},
 };
+setInterval(()=>{if(view==='today'&&at()==='today'&&!drag&&!from&&$('over').hidden&&!document.hidden)draw()},6e4); // the time line, and what is next
 bar();draw();go('capture');post('ready');
 </script></body></html>

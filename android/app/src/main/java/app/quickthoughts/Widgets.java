@@ -55,7 +55,8 @@ final class Widgets {
   private static final int KEYS = 112, NAMES = 200, TALL = 300;
   private static void draw(Context c, AppWidgetManager m, int id, Class<?> k) {
     if (k == Rings.class) { m.updateAppWidget(id, rings(c, m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 100))); return; }
-    boolean today = views(c).getBoolean("" + id, k == Today.class);
+    Core core = Core.get(c);
+    boolean today = core.on("today") && (!core.on("capture") || views(c).getBoolean("" + id, k == Today.class));
     int h = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 480);
     m.updateAppWidget(id, h >= NAMES && today ? today(c, id, h) : capture(c, id, h));
   }
@@ -88,6 +89,8 @@ final class Widgets {
     fill(v, android.R.id.background, BACK[b]);
     fill(v, R.id.page, PAGE[b]);
     ink(c, v, today ? R.id.to_capture : R.id.to_today, DIM[b]);
+    v.setViewVisibility(R.id.to_capture, today && !Core.get(c).on("capture") ? View.GONE : View.VISIBLE);
+    v.setViewVisibility(R.id.to_today, today || Core.get(c).on("today") ? View.VISIBLE : View.GONE);
     v.setOnClickPendingIntent(R.id.to_capture, tap(c, "view/" + id + "/capture"));
     v.setOnClickPendingIntent(R.id.to_today, tap(c, "view/" + id + "/today"));
   }
@@ -137,10 +140,11 @@ final class Widgets {
     v.setOnClickPendingIntent(R.id.page, open(c, "today"));
     v.setOnClickPendingIntent(R.id.tasks, open(c, "tasks"));
     v.setOnClickPendingIntent(R.id.projects, open(c, "projects"));
+    v.setViewVisibility(R.id.projects, core.on("projects") ? View.VISIBLE : View.GONE);
     v.removeAllViews(R.id.rows);
     // The names (46), the first thing (84) and the two links (46) stay; a row is 44.
     int room = Math.max(0, (height - 184) / 44), late = 0, used = 0;
-    boolean habits = room > 1 && habits(c, v, 44);
+    boolean habits = room > 1 && core.on("habits") && habits(c, v, 44);
     v.setViewVisibility(R.id.habits, habits ? View.VISIBLE : View.GONE);
     if (habits) { fill(v, R.id.habits, LINE[b]); room -= 2; }
     boolean choose = core.connected() && core.choosing();
@@ -175,10 +179,10 @@ final class Widgets {
     int b = core.colour("cover");
     RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_habits);
     fill(v, android.R.id.background, SHEET[b]);
-    boolean any = habits(c, v, height < 80 ? 40 : 48);
+    boolean on = core.on("habits"), any = on && habits(c, v, height < 80 ? 40 : 48);
     v.setViewVisibility(R.id.habits, any ? View.VISIBLE : View.GONE);
     v.setViewVisibility(R.id.first, any ? View.GONE : View.VISIBLE);
-    v.setTextViewText(R.id.first, core.habits().isEmpty() ? "Add your habits" : "No habits today");
+    v.setTextViewText(R.id.first, !on ? "Habits are switched off" : core.habits().isEmpty() ? "Add your habits" : "No habits today");
     ink(c, v, R.id.first, SOFT[b]);
     v.setOnClickPendingIntent(android.R.id.background, open(c, "habits"));
     return v;

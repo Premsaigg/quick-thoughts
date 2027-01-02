@@ -82,7 +82,7 @@ final class Door: NSView {
 /// The app's icon in the menu bar. It is there from the start, also when the page is not.
 final class Bar: NSObject, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength), menu = NSMenu()
-    var tell: (String) -> Void = { _ in }, timer = "", tasks: [(id: String, name: String)] = []
+    var tell: (String) -> Void = { _ in }, timer = "", focus = true, tasks: [(id: String, name: String)] = []
     override init() {
         super.init()
         menu.delegate = self
@@ -96,7 +96,7 @@ final class Bar: NSObject, NSMenuDelegate {
         add("Open", "press()"); add("Write", "hot(-1)"); add("Speak", "talk()")
         let short = { (s: String) in s.count > 44 ? s.prefix(43) + "…" : s }
         if !timer.isEmpty { m.addItem(.separator()); add("Stop: " + short(timer), "stop()") }
-        else {
+        else if focus {
             m.addItem(.separator())
             let h = NSMenuItem(title: "Focus on", action: nil, keyEquivalent: ""); h.isEnabled = false; m.addItem(h); add("Just focus", "focus()")
             for t in tasks { add(short(t.name), "focus(\(quoted(t.id)))") }
@@ -365,7 +365,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         case "speak":
             if on == true { asking += 1; voice.start { self.asking -= 1; if self.open { self.focus(true) } }; reply(true, nil) } else { voice.stop { reply(true, nil) } }
         case "menu":
-            bar.timer = text("timer")
+            bar.timer = text("timer"); bar.focus = a["focus"] as? Bool ?? true
             bar.tasks = (a["tasks"] as? [[String: Any]] ?? []).compactMap { t in (t["id"] as? String).map { ($0, t["name"] as? String ?? "") } }
             reply(true, nil)
         case "error": Log.once("page: " + String(text("what").prefix(200))); reply(nil, nil)

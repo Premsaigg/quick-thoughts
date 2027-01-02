@@ -297,6 +297,30 @@ final class Notion {
     String is = kind.isEmpty() ? "bulleted_list_item" : kind;
     call("PATCH", "blocks/" + block, o(is, o("rich_text", rich)));
   }
+  /** Changes the words of a general note. What stands before them, such as its time, and the link after them stay. */
+  void reword(String block, String was, String words) throws IOException, Refused, JSONException {
+    JSONObject b = call("GET", "blocks/" + block, null), body = b.optJSONObject(b.optString("type"));
+    JSONArray rich = body == null || body.optJSONArray("rich_text") == null ? new JSONArray() : body.getJSONArray("rich_text"), out = new JSONArray();
+    String all = plain(rich);
+    int at = all.lastIndexOf(was);
+    if (at < 0) { if (all.contains(words)) return; throw new Refused(400, "This note was changed in Notion, so its words there stay."); }
+    part(rich, 0, at, out); text(out, words, false); part(rich, at + was.length(), all.length(), out);
+    call("PATCH", "blocks/" + block, o(b.getString("type"), o("rich_text", out)));
+  }
+  private static void part(JSONArray rich, int from, int to, JSONArray out) throws JSONException {
+    for (int i = 0, k = 0; i < rich.length(); i++) {
+      JSONObject r = rich.getJSONObject(i);
+      String t = r.optString("plain_text"), type = r.optString("type", "text");
+      int a = Math.max(0, from - k), z = Math.min(t.length(), to - k);
+      k += t.length();
+      if (a >= z) continue;
+      JSONObject x = type.equals("text") ? o("content", t.substring(a, z)) : r.getJSONObject(type);
+      if (type.equals("text") && r.optJSONObject("text") != null && r.getJSONObject("text").optJSONObject("link") != null) x.put("link", r.getJSONObject("text").get("link"));
+      JSONObject p = o("type", type, type, x);
+      if (r.has("annotations")) p.put("annotations", r.get("annotations"));
+      out.put(p);
+    }
+  }
   void dropBlock(String block) throws IOException, Refused, JSONException { try { call("DELETE", "blocks/" + block, null); } catch (Refused e) { if (e.status != 404) throw e; } }
   /** Deletes what stands under a line, such as the daily run's question. */
   void dropUnder(String block) throws IOException, Refused, JSONException { for (JSONObject b : children(block, 20)) dropBlock(b.getString("id")); }

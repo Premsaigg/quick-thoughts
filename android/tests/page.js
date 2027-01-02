@@ -21,7 +21,7 @@ const sessions=p=>p.evaluate(({st,day,next})=>{const at=(d,h,m=0)=>+new Date(d+'
   events:[{id:'cal-1',name:'Shelf 1: cut the boards',day,time:'9:00 am',at:at(day,9),end:at(day,10),task:'k',done:false},{id:'cal-3',name:'Call with Ravi',day,time:'9:30 am',at:at(day,9,30),done:false},{id:'cal-2',name:'Shelf 2: sand and paint',day,time:'7:00 pm',at:at(day,19),end:at(day,20),task:'k',done:false},{id:'cal-4',name:'Shelf 3: put it up',day:next,time:'7:00 pm',at:at(next,19),end:at(next,20),task:'k',done:false}]})},{st,day:iso(0),next:iso(1)});
 const missed=async(p,n)=>{
   const hd=()=>p.locator('.hero').innerText().then(t=>t.split('\n').filter(Boolean).slice(0,3).join('|')), rows=()=>p.locator('#body .row').allInnerTexts().then(l=>l.map(t=>t.replace(/\s*\n\s*/g,' ').trim()).join('|'));
-  await p.clock.setFixedTime(new Date(iso(0)+'T14:10:00'));await sessions(p);await p.click('#tabT');await p.waitForTimeout(300);await p.locator('.hero').getByText('Not now').click();await shot(p,n);
+  await p.clock.setFixedTime(new Date(iso(0)+'T14:10:00'));await sessions(p);await p.click('#tabT');await p.waitForTimeout(300);await shot(p,n);
   assert.equal(await hd(),'Missed at 9:00 am|Shelf 1: cut the boards|For Home shelf');assert.equal(await rows(),'Call with Ravi 9:30 am|Paint the door 5:30 pm|Shelf 2: sand and paint 7:00 pm|Water the plants');
   // Done ticks the session alone; its name opens it, and from there the whole task and the calendar
   await p.locator('.hero').getByText('Done').click();assert.deepEqual(await last(p),{do:'attend',event:'cal-1',day:iso(0),done:true});
@@ -90,14 +90,41 @@ job('notes in Capture',async p=>{
   // what the daily run has not sorted stands first, then what it made of the others
   await p.evaluate(()=>{note.blur();enter('#note')});assert.equal(await p.locator('#folders button').allTextContents().then(l=>l.join()),'Journal,Thought,Notes');await shot(p,'notes');
   assert.equal(await p.locator('#saved .h').allTextContents().then(l=>l.join('|')),'Not sorted yetTomorrow morning|Sorted this morning|Tuesday, 23 December 2025');assert.equal(await p.locator('#saved .row').first().innerText().then(t=>t.split('\n')[0]),'Call the plumber Tuesday');assert(await row1(p,'Which shelf').getByText('For the hall or the kitchen?').isVisible());
-  // putting one somewhere else
-  await row1(p,'Order running shoes').locator('button').click();assert.equal(await p.locator('#sheet .chips [aria-pressed=true]').textContent(),'Task');assert(await p.locator('#sheet .big',{hasText:'Save'}).isDisabled());await shot(p,'sorted');await p.locator('#sheet .chip',{hasText:'Idea'}).click();await p.locator('#sheet .big',{hasText:'Save'}).click();
-  assert.deepEqual(await item(p),{kind:'sort',note:'j2',block:'bulleted_list_item',time:'10:05 am',text:'Order running shoes',was:'Task',to:'c',into:'idea'});assert(!await sheetOpen(p));
-  await row1(p,'Call the plumber').locator('button').click();await p.locator('#sheet .chip',{hasText:'A project'}).click();assert.equal(await p.locator('#sheet .chip').allTextContents().then(l=>l.join()),'Learn guitar,Trip in spring,Home shelf');await p.locator('#sheet .chip',{hasText:'Home shelf'}).click();await p.locator('#sheet .big',{hasText:'Save'}).click();assert.deepEqual(await item(p).then(i=>[i.into,i.project,i.when]),['project','p2','29 Dec 2026, 9:12 am']);
-  await row1(p,'Call the plumber').locator('button').click();await p.locator('#sheet .chip',{hasText:'Task'}).click();await p.locator('#sheet .big',{hasText:'Save'}).click();assert.deepEqual(await item(p).then(i=>[i.short,i.due.slice(0,10)]),['Call the plumber',iso(7)]);
-  await row1(p,'Dinner').locator('button').click();await p.locator('#sheet').getByText('Open in Notion').click();assert.deepEqual(await last(p),{do:'see',id:'ffff'});await p.locator('#sheet').getByText('Delete').click();await p.locator('#sheet').getByText('Tap again').click();assert.deepEqual(await item(p),{kind:'unjot',note:'j4'});
+  // one opens where it can be changed, with where it goes below it
+  const open=t=>p.locator('#saved').getByText(t).first().click(), pick=t=>p.locator('#sort .chip',{hasText:t}).click(), save=()=>p.click('#go'), since=()=>p.evaluate(()=>{window.n=sent.length}), items=()=>p.evaluate(()=>sent.slice(window.n).map(m=>m.item));
+  await open('Order running shoes');assert.equal(await p.inputValue('#note'),'Order running shoes');assert.equal(await p.locator('#sort .chips [aria-pressed=true]').textContent(),'Task');assert(await p.locator('#go').isDisabled());await shot(p,'sorted');await pick('Idea');await save();
+  assert.deepEqual(await item(p),{kind:'sort',note:'j2',block:'bulleted_list_item',time:'10:05 am',text:'Order running shoes',was:'Task',to:'c',into:'idea'});assert(await p.locator('#saved').isVisible());
+  await open('Call the plumber');await shot(p,'note');await pick('A project');assert.equal(await p.locator('#sort .chip').allTextContents().then(l=>l.join()),'Learn guitar,Trip in spring,Home shelf');await pick('Home shelf');await save();assert.deepEqual(await item(p).then(i=>[i.into,i.project,i.when]),['project','p2','29 Dec 2026, 9:12 am']);
+  await open('Call the plumber');await pick('Task');await save();assert.deepEqual(await item(p).then(i=>[i.short,i.due.slice(0,10)]),['Call the plumber',iso(7)]);
+  // other words alone, then other words and another place
+  await open('Call the plumber');await p.fill('#note','Call the plumber on Friday');await since();await save();assert.deepEqual(await items(),[{kind:'rejot',note:'j1',was:'Call the plumber Tuesday',text:'Call the plumber on Friday'}]);
+  await open('Which shelf');await p.fill('#note','Which shelf, for the hall');await pick('Idea');await since();await save();assert.deepEqual(await items().then(l=>l.map(i=>[i.kind,i.text,i.was,i.said,i.into])),[['rejot','Which shelf, for the hall','Which shelf',undefined,undefined],['sort','Which shelf, for the hall','Unsure','Which shelf','idea']]);
+  await open('Dinner');await p.locator('#sort').getByText('Open in Notion').click();assert.deepEqual(await last(p),{do:'see',id:'ffff'});await p.getByRole('button',{name:'Delete'}).click();await p.click('#del');assert.deepEqual(await item(p),{kind:'unjot',note:'j4'});
   await p.evaluate(()=>qt.show({queue:[{id:'w',kind:'jot',text:'Second',state:'waiting',at:Date.now()}]}));assert.equal(await p.locator('#saved .row').first().textContent(),'SecondWaiting to save');
   await p.click('#entry');assert.equal(await p.locator('#tool .chip[aria-pressed=true]').textContent(),'Note');
+});
+// holding a task and dragging it gives it another time, and the day makes room
+job('drag',async p=>{
+  const c=await p.context().newCDPSession(p), mid=async t=>{const b=await row(p,t).boundingBox();return{x:b.x+b.width/2,y:b.y+b.height/2}}, t=(type,o)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:o?[o]:[]});
+  const day=iso(0), at=(h,m=0)=>new Date(+new Date(day+'T00:00')+h*36e5+m*6e4).toISOString();await p.clock.setFixedTime(new Date(day+'T09:30:00'));
+  await p.evaluate(({st,l})=>qt.show({...st,brief:{paras:[]},events:[],tasks:l.map(([id,name,due,end])=>({...st.tasks[5],id,name,due,end:end||'',projects:[]}))}),{st,l:[['a','Draft the letter',at(9),at(10)],['b','Paint the door',at(11),at(12)],['c','Water the plants',at(13),at(13,30)],['d','Sort the books',day]]});
+  await p.click('#tabT');await p.waitForTimeout(300);assert.equal(await p.locator('.nowl').count(),1);await shot(p,'then');
+  const drag=async(a,b,n,dy=0)=>{const f=await mid(a), g=await mid(b);await p.evaluate(()=>{window.n=sent.length});await t('touchStart',f);await p.waitForTimeout(420);for(let i=1;i<=6;i++)await t('touchMove',{x:f.x,y:f.y+(g.y+dy-f.y)*i/6});await shot(p,n);await t('touchEnd');const l=await p.evaluate(()=>sent.slice(window.n));assert.deepEqual(l[0],{do:'buzz'});return l.slice(1).map(m=>[m.item.kind,m.item.task,new Date(m.item.day).toTimeString().slice(0,5),new Date(m.item.end).toTimeString().slice(0,5)])};
+  assert.deepEqual(await drag('Water the plants','Paint the door','held',-12),[['due','c','11:00','11:30'],['due','b','13:00','14:00']]);
+  assert.equal(await p.locator('.lift,.held').count(),0);assert.equal((await p.locator('#body .row .n').allTextContents()).slice(0,2).join(),'Water the plants,Paint the door');
+  // a short touch still opens it, and a scroll moves nothing
+  await p.evaluate(()=>{window.n=sent.length});{const f=await mid('Paint the door');await t('touchStart',f);await t('touchMove',{...f,y:f.y-40});await p.waitForTimeout(420);await t('touchEnd')}assert.equal(await p.evaluate(()=>sent.length-window.n),0);
+  await row(p,'Paint the door').locator('.n').click();assert(await sheetOpen(p));
+});
+// pages and sections can be switched off, and one page always stays
+job('switches',async p=>{
+  const off=()=>p.evaluate(()=>S.off.join()), flip=n=>p.getByRole('switch',{name:n,exact:true}).click(), tabs=()=>p.locator('#tabs button:visible, nav button:visible').count();
+  await p.click('#set');await p.waitForTimeout(300);await p.getByText('Pages',{exact:true}).click();await shot(p,'pages');
+  await flip('Habits');assert.deepEqual(await last(p),{do:'off',off:['habits']});await flip('Projects');assert.deepEqual(await last(p),{do:'off',off:['habits','projects']});await shot(p,'pagesoff');
+  assert(!await p.locator('#tabP').isVisible());await flip('Today');assert(!await p.locator('#tabT').isVisible());
+  await flip('Capture');assert((await off()).split(',').filter(k=>['capture','today','projects'].includes(k)).length===2);
+  await p.evaluate(()=>qt.open('projects'));assert.equal(await p.evaluate(()=>view),'capture');
+  await p.evaluate(()=>qt.show({off:['habits','brief']}));await p.click('#tabT');await p.waitForTimeout(300);assert.equal(await p.locator('.habits').count(),0);assert(!(await p.locator('#seg').innerText()).includes('Habits'));await shot(p,'nohabits');
 });
 job('habits',async p=>{
   const W=(a,b)=>['xx.x...','x.x.x..','.......','xxx....',a], from=[iso(-29),iso(-22),iso(-15),iso(-8),iso(-1)], H=(id,name,x={})=>({id,name,often:'Every day',self:'',state:'active',n:7,k:1,sub:'1 of 7',today:'t',weeks:W('xtfffff'),from,...x});
@@ -147,8 +174,8 @@ job('projects',async p=>{
 });
 job('what was written',async p=>{
   await p.evaluate(l=>{note.blur();qt.show({recent:l})},rec);assert.equal(await p.locator('#last').innerText().then(t=>t.replace(/\n/g,'|')),'Call the plumber Tuesday|2 today');await shot(p,'capture');await p.fill('#note','a draft');assert(!await p.locator('#last').isVisible());await p.evaluate(()=>enter('journal'));
-  // one from a folder that is gone stands in the first one; one from the Mac only opens in full
-  assert.equal(await row1(p,'Flying').locator('small').textContent(),'Dream, 10:00 am');assert.equal(await row1(p,'Written at the desk').locator('small').textContent(),'10:00 am, Mac');await p.getByText('Written at the desk').click();assert.equal(await p.locator('.whole').count(),1);assert.equal(await p.evaluate(()=>edit),null);
+  // one from a folder that is gone stands in the first one; one from the Mac can be changed here too
+  assert.equal(await row1(p,'Flying').locator('small').textContent(),'Dream, 10:00 am');assert.equal(await row1(p,'Written at the desk').locator('small').textContent(),'10:00 am, Mac');await p.getByText('Written at the desk').click();assert.equal(await p.inputValue('#note'),rec[2].text);await p.fill('#note','Changed here');await p.click('#go');assert.deepEqual(await last(p),{do:'edit',id:'m',text:'Changed here'});
   // changing one, while the draft stays
   await p.locator('#saved').getByText('Tset from phone').click();assert.equal(await p.inputValue('#note'),'Tset from phone');assert.equal(await p.locator('#date').textContent(),'Journal, 9:05 am');await p.fill('#note','Test from phone');await shot(p,'edit');await p.click('#go');assert.deepEqual(await last(p),{do:'edit',id:'r1',text:'Test from phone'});assert(await p.locator('#saved').isVisible());
   await p.locator('#saved').getByText('Tset from phone').click();assert(await p.evaluate(()=>qt.back()));assert(await p.locator('#saved').isVisible());assert(await p.evaluate(()=>qt.back()));assert.equal(await p.inputValue('#note'),'a draft');assert(!await p.evaluate(()=>qt.back()));

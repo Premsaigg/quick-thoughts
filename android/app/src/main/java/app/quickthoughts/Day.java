@@ -20,7 +20,7 @@ final class Day {
 
   /**
    * Today for the widget, in the order of the app's Today page: {kind: task or event, id, name, side, day, done, late}.
-   * The first one, if anything is left, also has now, head and about: an event that is about to start, then a task with a time, one that is due, one in progress, one that is overdue, and a later event.
+   * The first one, if anything is left, also has now, head and about: an event or a task that is about to start, then what was missed today, the next task with a time, one that is due, one in progress, one that is overdue, and a later event.
    * later: what the person put behind the others with "Not now", in that order.
    */
   static List<JSONObject> day(JSONArray tasks, List<JSONObject> events, JSONArray projects, List<String> later, long now, ZoneId z) { return day(tasks, events, projects, later, now, z, SOON); }
@@ -40,6 +40,7 @@ final class Day {
     for (int i = 0; i < tasks.length(); i++) {
       JSONObject c = tasks.optJSONObject(i), t = by.get(c.optString("parent"));
       LocalDate at = of(c.optString("due"), z), d = t == null ? null : of(t.optString("due"), z);
+      if (t != null && gives(t, c, today, z)) aside.add(t.optString("id"));
       if (t != null && c.optString("doneOn").isEmpty() && time(c.optString("due"), z) != null && !at.isBefore(today) && (d == null || !d.isBefore(today)) && (at.equals(today) || !today.equals(d))) aside.add(t.optString("id"));
     }
     for (int i = 0; i < tasks.length(); i++) if (tasks.optJSONObject(i).optString("doneOn").isEmpty() && due(tasks.optJSONObject(i), today, z) && !aside.contains(tasks.optJSONObject(i).optString("id"))) here.add(tasks.optJSONObject(i).optString("id"));
@@ -49,11 +50,11 @@ final class Day {
       ZonedDateTime at = time(t.optString("due"), z);
       boolean ticked = t.optString("doneOn").equals(today.toString()), late = d != null && d.isBefore(today);
       if (!ticked && !t.optString("doneOn").isEmpty() || !due(t, today, z) || !ticked && aside.contains(t.optString("id"))) continue;
-      String of = of(t, projects);
+      String of = of(t, by, projects);
       if (at != null && !late) { (ticked ? done : open).add(put(put(r, "kind", "task", "id", t.optString("id"), "name", t.optString("name"), "day", today.toString(), "done", ticked, "late", false, "by", rank(t), "under", here.contains(t.optString("parent"))), sitting(at.toInstant().toEpochMilli(), end(t, z), ticked, of, now, z, SOON))); continue; }
       String about = late ? "Overdue since " + d.getDayOfMonth() + " " + d.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH) : d != null ? "Due today" : "In progress";
       put(r, "kind", "task", "id", t.optString("id"), "name", t.optString("name"), "side", of, "day", today.toString(), "done", ticked, "late", late && !ticked,
-          "head", "Now", "about", of.isEmpty() ? about : about + ", for " + of, "rank", late ? 5 : d == null ? 4 : 2, "at", Long.MAX_VALUE, "by", rank(t), "under", here.contains(t.optString("parent")));
+          "head", "Now", "about", of.isEmpty() ? about : about + ", for " + of, "rank", late ? 5 : d == null ? 4 : 3, "at", Long.MAX_VALUE, "by", rank(t), "under", here.contains(t.optString("parent")));
       (ticked ? done : open).add(r);
     }
     for (JSONObject e : events) if (e.optString("day").equals(today.toString())) {
@@ -63,7 +64,7 @@ final class Day {
       JSONObject t = by.get(e.optString("task"));
       if (t != null && !whole) {
         boolean ticked = e.optBoolean("done") || !t.optString("doneOn").isEmpty();
-        (ticked ? done : open).add(put(put(r, "kind", "event", "id", e.optString("id"), "name", e.optString("name"), "day", today.toString(), "done", ticked, "late", false, "by", 0, "under", false), sitting(at, e.optLong("end"), ticked, of(t, projects), now, z, soon)));
+        (ticked ? done : open).add(put(put(r, "kind", "event", "id", e.optString("id"), "name", e.optString("name"), "day", today.toString(), "done", ticked, "late", false, "by", 0, "under", false), sitting(at, e.optLong("end"), ticked, of(t, by, projects), now, z, soon)));
         continue;
       }
       put(r, "kind", "event", "id", e.optString("id"), "name", e.optString("name"), "side", whole ? "" : e.optString("time"), "day", today.toString(), "done", e.optBoolean("done"), "late", false,
@@ -82,12 +83,18 @@ final class Day {
     boolean missed = !done && now >= over(at, end);
     JSONObject r = new JSONObject();
     put(r, "side", from, "at", at, "missed", missed, "head", missed ? "Missed at " + from : end > 0 && at > now ? "Next" : "Now",
-        "about", missed ? of.isEmpty() ? "" : "For " + of : (end > 0 ? from + " to " + clock(time(end, z)) : "Due at " + from) + (of.isEmpty() ? "" : ", for " + of), "rank", missed ? 3 : end <= 0 ? 1 : at - now <= soon ? 0 : 6);
+        "about", missed ? of.isEmpty() ? "" : "For " + of : (end > 0 ? from + " to " + clock(time(end, z)) : "Due at " + from) + (of.isEmpty() ? "" : ", for " + of), "rank", missed ? 1 : at - now <= soon ? 0 : 2);
     return r;
   }
   private static JSONObject put(JSONObject r, JSONObject more) { for (Iterator<String> k = more.keys(); k.hasNext(); ) { String n = k.next(); put(r, n, more.opt(n)); } return r; }
   static long over(long at, long end) { return end > 0 ? end : at + 30 * 60_000; }
   private static long end(JSONObject t, ZoneId z) { ZonedDateTime a = time(t.optString("due"), z), b = time(t.optString("end"), z); return a != null && b != null && b.isAfter(a) ? b.toInstant().toEpochMilli() : 0; }
+  /** Whether a task leaves the day to this sub-task: it is for that day, with a time if the task has one itself. */
+  private static boolean gives(JSONObject t, JSONObject c, LocalDate day, ZoneId z) {
+    return t.optString("doneOn").isEmpty() && c.optString("doneOn").isEmpty() && day.equals(of(c.optString("due"), z)) && (time(c.optString("due"), z) != null || !day.equals(of(t.optString("due"), z)) || time(t.optString("due"), z) == null);
+  }
+  /** What a task is for: the task it is a part of, or else its project. */
+  private static String of(JSONObject t, Map<String, JSONObject> by, JSONArray projects) { JSONObject p = by.get(t.optString("parent")); return p != null ? p.optString("name") : of(t, projects); }
   private static String of(JSONObject t, JSONArray projects) { for (int k = 0; k < projects.length(); k++) if (Schema.has(t.optJSONArray("projects"), projects.optJSONObject(k).optString("id"))) return projects.optJSONObject(k).optString("name"); return ""; }
   private static final java.util.regex.Pattern PAGE = java.util.regex.Pattern.compile("(?i)https?://(?:[\\w-]+\\.)*notion\\.(?:so|com|site)/[^\\s\"'<>]*?([0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12})(?![0-9a-f])");
   /** The Notion pages that an event's description links to. Nothing else of it is kept. */
@@ -119,6 +126,22 @@ final class Day {
     for (long t : l) if (t > now && (next == 0 || t < next)) next = t;
     for (JSONObject e : events) if (!e.optString("time").equals(WHOLE) && !e.optBoolean("done")) for (long t : new long[]{e.optLong("at") - soon, e.optLong("at") + BEGUN}) if (t > now && (next == 0 || t < next)) next = t;
     return next;
+  }
+
+  // ---- Captures in several files ----
+
+  /** The captures of this phone and of the Mac, the newest first. One that stands in both shows once, as it was changed last; one that was deleted on either is left out. */
+  static List<JSONObject> captures(JSONArray here, JSONArray mac, JSONArray gone, JSONArray macGone) {
+    Set<String> off = new HashSet<>();
+    Map<String, JSONObject> all = new LinkedHashMap<>();
+    for (JSONArray g : new JSONArray[]{gone, macGone}) for (int i = 0; g != null && i < g.length(); i++) off.add(g.optJSONObject(i) == null ? g.optString(i) : g.optJSONObject(i).optString("id"));
+    for (JSONArray l : new JSONArray[]{mac, here}) for (int i = l.length() - 1; i >= 0; i--) {
+      JSONObject e = l.optJSONObject(i), was = all.get(e.optString("id"));
+      if (!off.contains(e.optString("id")) && (was == null || was.optLong("edited") <= e.optLong("edited"))) all.put(e.optString("id"), e);
+    }
+    List<JSONObject> out = new ArrayList<>(all.values());
+    out.sort((a, b) -> b.optString("created").compareTo(a.optString("created")));
+    return out;
   }
 
   // ---- Events ----

@@ -16,8 +16,11 @@ let mode = 'closed', card = '', page = '', place = -1, edit = null, openTask = '
 const sub = { capture: 'all', today: 'day', projects: '' };
 
 // ---- The places a thought can go: the folders and Note, and what the open page adds. The daily run makes tasks and ideas of the notes ----
-const places = () => [...S.buttons.map((name, i) => ({ name, kind: 'capture', type: name.toLowerCase(), cls: 'c' + i % 2 })), { name: 'Note', kind: 'jot' },
-  ...(card === 'today' ? sub.today === 'habits' ? S.kept ? [{ name: 'Habit', kind: 'habit' }] : [] : [{ name: 'Task', kind: 'task' }] : card === 'projects' ? [{ name: 'Task', kind: 'task' }, { name: 'Idea', kind: 'idea' }, { name: 'Project', kind: 'project' }] : [])];
+const isOn = k => core.on(k), places = () => {
+  const task = isOn('today') ? [{ name: 'Task', kind: 'task' }] : [], more_ = [{ name: 'Idea', kind: 'idea' }, { name: 'Project', kind: 'project' }];
+  return [...(isOn('capture') ? S.buttons.map((name, i) => ({ name, kind: 'capture', type: name.toLowerCase(), cls: 'c' + i % 2 })) : []), ...(isOn('notes') || card === 'projects' ? [{ name: 'Note', kind: 'jot' }] : []),
+    ...(card === 'today' ? sub.today === 'habits' && S.kept ? [{ name: 'Habit', kind: 'habit' }] : sub.today === 'habits' && isOn('capture') ? [] : task : card === 'projects' ? [...task, ...more_] : isOn('capture') ? [] : task.length ? task : more_)];
+};
 /** Where the words go while no other place was picked: among one folder's notes, to that folder. */
 const placed = () => { const l = places(), i = card !== 'capture' || sub.capture === 'all' ? 0 : l.findIndex(p => sub.capture === '#note' ? p.kind === 'jot' : p.type === sub.capture); return place >= 0 && place < l.length ? place : Math.max(0, i); };
 const now = () => places()[placed()];
@@ -30,7 +33,7 @@ function item() {
   if (p.kind === 'task') { const d = S.db.due || !S.db.tasks ? dated(one) : { text: one, due: '' }; return { kind: 'task', text: d.text, day: day ?? d.due, ...(of ? { project: of.id } : {}) }; }
   if (p.kind === 'habit') { const r = Habits.routine(one); return { kind: 'habit', text: r.text.slice(0, 200), often: Habits.oftenOf(more.often || r.often) }; }
   // A day or a time in a note makes it a task at once.
-  if (p.kind === 'jot' && !of && !more.keep && S.db.tasks && S.db.due && !text.includes('\n') && text.length <= 200 && dated(text).due) { const d = dated(text); return { kind: 'task', text: d.text, day: d.due, noted: true }; }
+  if (p.kind === 'jot' && !of && !more.keep && isOn('today') && S.db.tasks && S.db.due && !text.includes('\n') && text.length <= 200 && dated(text).due) { const d = dated(text); return { kind: 'task', text: d.text, day: d.due, noted: true }; }
   if (p.kind === 'jot') return of ? { kind: 'note', project: of.id, projectName: of.name, text } : { kind: 'jot', text };
   return { kind: 'project', text: one, ...(p.kind === 'idea' ? { stage: 'idea' } : {}) };
 }
@@ -55,7 +58,7 @@ async function save() {
 let saves = 0, linked = false, day = null; // a day picked by hand for the task on the line
 const step = n => { place = (placed() + n + places().length) % places().length; typed(); };
 /** The text field shows: at home, on Capture's page, and wherever something is being written. */
-const large = () => mode === 'line' || mode === 'board' && /^(capture)?$/.test(card);
+const large = () => mode === 'line' || mode === 'board' && isOn('capture') && /^(capture)?$/.test(card);
 /** A link that comes to an empty line goes where the last one went, until a person picks another place. */
 function link(t) { if (edit || !/board|line/.test(mode) || line.value.trim() || !/^https?:\/\/\S+$/.test(t.trim())) return; linked = true; const i = places().findIndex(p => p.name === core.s.links); if (place < 0 && i >= 0) place = i; }
 function choose(i) { if (edit || !/board|line/.test(mode) || i < 0 || i >= places().length) return; place = i; if (large()) typed(); else write(); line.focus(); }
@@ -107,7 +110,7 @@ function escape() {
   if (mode === 'settings') { more.done = true; close(); return; }
   if (mode === 'board' && (more.hab || more.habit || more.st)) { if (more.hab) more.hab = null; else more.habit = more.st = ''; more.sure = false; draw(); return; }
   if (mode === 'board' && openTask) { openTask = ''; draw(); return; }
-  if (mode === 'board' && card) { go(''); return; }
+  if (mode === 'board' && card && hasHome()) { go(''); return; }
   close();
 }
 /** The mouse is over the shape, or left it. Leaving closes it, also with words on the line: they stay as a draft. */
@@ -132,6 +135,7 @@ function say(words, icon = 'ok') { const [a, side = ''] = words.split('\n'); fla
 const today = () => iso(new Date());
 /** What begins in the next half hour, for the strip: before that, the notch stays by itself. */
 function next() {
+  if (!isOn('today')) return;
   const t = Date.now(), l = [...S.tasks.filter(t => !t.doneOn && dayOf(t.due) === today() && timeOf(t.due) && !Day.gives(S.tasks, t, today())).map(t => ({ name: t.name, at: +timeOf(t.due), join: '' })), ...S.events.filter(e => e.day === today() && !e.done && e.time !== Day.WHOLE)];
   return l.filter(x => x.at >= t - 5 * MIN && x.at <= t + 30 * MIN).sort((a, b) => a.at - b.at)[0];
 }
@@ -163,10 +167,10 @@ function strip() {
   else if (timer) put(dot(), timer.name, [watch(), small(timer.since ? 'pause' : 'play', timer.since ? 'Pause' : 'Go on', pause), small('x', 'Stop the timer', stop)]);
   else if (ev) put(dot(), ev.name, [inn(ev)]);
   else if (S.wrap) put(dot(), `${S.wrap.open.length} of ${S.wrap.open.length + S.wrap.done} still open`, [el('span', '', 'Close or move')]);
-  else if (S.reminded && left_().length) put(dot(), 'Habits', [el('span', '', left_().length + ' left')]);
+  else if (S.reminded && isOn('habits') && left_().length) put(dot(), 'Habits', [el('span', '', left_().length + ' left')]);
   else if (core.s.draft) put(mark('pen', '#ffc83d'), 'Draft', n ? [el('span', '', clock(new Date(n.at)))] : []);
   else if (n) put(dot(), n.name, [el('span', '', clock(new Date(n.at)))]);
-  else if (over) { const t = S.tasks.filter(t => !t.doneOn && dayOf(t.due) && dayOf(t.due) <= today()).length; put(dot(), 'Today', [el('span', '', t === 1 ? '1 task' : t + ' tasks')]); }
+  else if (over && isOn('today')) { const t = S.tasks.filter(t => !t.doneOn && dayOf(t.due) && dayOf(t.due) <= today()).length; put(dot(), 'Today', [el('span', '', t === 1 ? '1 task' : t + ' tasks')]); }
   else { L.replaceChildren(); R.replaceChildren(); bare = true; }
   $('n').classList.toggle('bare', bare);
   // Both sides are as wide as the wider one, since the notch stands in the middle.
@@ -187,7 +191,7 @@ function reminder() {
   if (kind === 'nudge') return card_(mins() % 60 || mins() < 60 ? mins() < 60 ? many2(mins(), 'minute') : span(mins()) : many2(mins() / 60, 'hour'), timer.task ? timer.name : 'Just focus', pill('Stop', () => { close(); stop(); }, true), pill('Keep going', close));
   if (kind === 'away') return card_(`Away ${gone()} min`, timer.task ? timer.name : 'Just focus', pill('Leave it out', () => { mode = 'board'; counted(false); }, true), pill('Count it', () => { mode = 'board'; counted(true); }));
   if (kind === 'event') { const m = Math.max(0, Math.round((x.starts - Date.now()) / MIN)), e = S.events.find(e => e.id === x.id && e.join); return card_(x.name, [m ? 'In ' + many2(m, 'minute') : 'Now', x.place].filter(Boolean).join(', '), pill('Not now', close, true), ...(e ? [pill('Join', () => { native('open', { url: e.join }); close(); })] : [pill('Open', open_)])); }
-  if (kind === 'task') { const s = sits().find(s => s.id === x.id) || x; return card_(s.name, span_(s), pill('In 5 min', () => { again.push({ id: s.id, at: Date.now() + 5 * MIN }); close(); }, true), pill('Done', () => { close(); tickOff(s.t.id, true, s.e); say(s.name + '\nDone'); }, true), icon('play', 'Start the focus timer for ' + s.name, () => { close(); focusOn(s); }, 'go')); }
+  if (kind === 'task') { const s = sits().find(s => s.id === x.id) || x; return card_(s.name, span_(s), pill('In 5 min', () => { again.push({ id: s.id, at: Date.now() + 5 * MIN }); close(); }, true), pill('Done', () => { close(); tickOff(s.t.id, true, s.e); say(s.name + '\nDone'); }, true), ...(isOn('focus') ? [icon('play', 'Start the focus timer for ' + s.name, () => { close(); focusOn(s); }, 'go')] : [])); }
   const l = left_(), h = l[0]; if (!h) return [box('rem', dayRing(44, 4), box('n', el('b', '', 'All done today')))];
   const b = button('', undefined, () => { tick(h); if (!left_().length) { clearTimeout(leaving); leaving = setTimeout(close, 1400); } }); b.append(ring(44, h.n, h.k, false, 4)); b.setAttribute('aria-label', h.name + ' done');
   return [box('rem', b, box('n', el('b', '', h.name), el('small', '', many2(l.length, 'habit') + ' left today')), pill('Later', () => { core.set('again', Date.now() + 36e5); close(); }, true))];
@@ -228,6 +232,7 @@ function counted(yes) { if (yes) timer.spent += timer.away[1] - timer.away[0]; d
 function finishAt(at) { timer.spent = spent(at); timer.since = 0; timer.to = at; delete timer.away; keepTimer(timer); }
 /** x: a task, or one of its times today, which is ticked in place of the task when it is done; or nothing, for just focus. */
 function focusOn(x) {
+  if (!isOn('focus')) return;
   const t = x ? x.t || x : null, e = x?.e, own = !t ? [] : x.at ? [x] : sits().filter(s => s.t.id === t.id && !s.done), plan = own.length === 1 ? [own[0].at, own[0].end || 0] : timeOf(t?.due || '') ? [+timeOf(t.due), +timeOf(t.end || '') || 0] : null;
   if (timer) { if (!timer.to) finishAt(Date.now()); record(timer.text); }
   const at = Date.now(); left_at = ticks = 0; keepTimer({ task: t?.id || '', ...(e ? { event: { id: e.id, day: e.day } } : {}), name: x ? x.name : 'Focus', project: (t?.projects || [])[0] || '', ...(plan ? { plan } : {}), from: at, spent: 0, since: at, seen: at });
@@ -298,7 +303,7 @@ function show() {
   S = core.view();
   if (S.saved) { saves++; say(S.saved); }
   document.documentElement.dataset.cover = S.cover;
-  const { timed: a, any, late } = dayItems(), menu = { timer: timer && !timer.to ? timer.name : '', tasks: [...a, ...any, ...late].filter(i => i.x && !i.done).slice(0, 8).map(i => ({ id: i.id, name: i.name })) }, now_ = JSON.stringify(menu);
+  const { timed: a, any, late } = dayItems(), menu = { focus: isOn('focus'), timer: timer && !timer.to ? timer.name : '', tasks: [...a, ...any, ...late].filter(i => i.x && !i.done).slice(0, 8).map(i => ({ id: i.id, name: i.name })) }, now_ = JSON.stringify(menu);
   if (show.menu !== now_) { show.menu = now_; native('menu', menu); }
   if (show.theme !== S.theme) native('look', { theme: show.theme = S.theme });
   draw();
@@ -368,7 +373,7 @@ function dayItems() {
 function small(i, time = i.time) {
   const hot = i.missed || i.late, run = timer && !timer.to && i.x && timer.task === (i.x.t || i.x).id && (!timer.event || timer.event.id === i.id), r = box('it' + (i.ev ? ' ev' : '') + (i.done ? ' did' : '') + (hot ? ' hot' : ''), tickBox(i.name, i.done, () => i.tick(!i.done)), name_(i.name, i.open));
   if (i.join) r.append(button('join', 'Join', () => { native('open', { url: i.join }); close(); })); else if (run) r.append(watch()); else if (time) r.append(el('small', '', time));
-  if (i.x && !i.done) r.append(run ? icon(timer.since ? 'pause' : 'play', timer.since ? 'Pause' : 'Go on', pause, 'play') : icon('play', 'Start the focus timer for ' + i.name, () => focusOn(i.x), 'play'));
+  if (i.x && !i.done && isOn('focus')) r.append(run ? icon(timer.since ? 'pause' : 'play', timer.since ? 'Pause' : 'Go on', pause, 'play') : icon('play', 'Start the focus timer for ' + i.name, () => focusOn(i.x), 'play'));
   r.item = i; return i.x && !i.done && !i.x.e && S.db.due ? carry(r) : r;
 }
 /**
@@ -432,7 +437,9 @@ const set = to => { more.pick = ''; mode = 'settings'; page = to; draw(); }, con
 const setup = () => !S.notion ? [connect('Connect Notion')] : S.looked && !S.db.tasks ? [connect('Choose your databases')] : !S.calendar ? [connect('Show my calendar', 'calendars')] : [];
 
 // ---- Home: focus, capture, tasks and habits ----
-function home() { return [focusBar(), box('cards', box('cd hc', title_('Capture', null, flash && mode === 'board' ? el('small', '', flash.words) : null, mic()), el('div', 'n'), box('line', ...puts())), tasksCard(), habitsCard())]; }
+/** Without Capture and Today there is nothing to show at home, and Projects stands there. */
+const hasHome = () => isOn('capture') || isOn('today');
+function home() { return [isOn('focus') ? focusBar() : null, box('cards', isOn('capture') ? box('cd hc', title_('Capture', null, flash && mode === 'board' ? el('small', '', flash.words) : null, mic()), el('div', 'n'), box('line', ...puts())) : null, isOn('today') ? tasksCard() : null, isOn('habits') ? habitsCard() : null)]; }
 const mic = () => { const b = icon('mic', listening ? 'Stop listening' : 'Speak', talk, 'mc' + (listening ? ' on' : '')); return b; };
 /** One thing to begin with: a call that is about to start, or a task. It can be another one: a click on its name opens the list. */
 function focusBar() {
@@ -442,12 +449,12 @@ function focusBar() {
   return more.menu ? box('over', r, chooser(x)) : r;
 }
 /** Play, or pause while it runs. */
-function goOn(z, x) { const run = timer && !timer.to && timer.since, b = icon(run ? 'pause' : 'play', run ? 'Pause' : timer && !timer.to ? 'Go on' : 'Start', () => timer && !timer.to ? pause() : focusOn(x), 'go'); b.style.width = b.style.height = z + 'px'; return b; }
+function goOn(z, x) { if (!isOn('focus')) return null; const run = timer && !timer.to && timer.since, b = icon(run ? 'pause' : 'play', run ? 'Pause' : timer && !timer.to ? 'Go on' : 'Start', () => timer && !timer.to ? pause() : focusOn(x), 'go'); b.style.width = b.style.height = z + 'px'; return b; }
 /** The line at the time now, in a list of the day. */
 const mark = () => { const m = box('at', clock(new Date()).slice(0, -3), el('i')); m.setAttribute('role', 'img'); m.setAttribute('aria-label', 'The time now, ' + clock(new Date())); return m; };
 function tasksCard() {
   const d = dayItems(), open_ = d.timed.filter(i => !i.missed && !i.done), all = [...d.timed.filter(i => i.missed), ...open_, ...d.any.filter(i => !i.done), ...d.late, ...[...d.timed, ...d.any].filter(i => i.done)], n = all.filter(i => i.done).length, s = setup(), l = all.map(i => small(i)); if (open_.length) { const k = open_.findIndex(i => i.at > Date.now()), i = all.indexOf(open_[k < 0 ? open_.length - 1 : k]) + (k < 0); l.splice(i, 0, mark()); }
-  return box('cd', title_('Tasks', () => go('today', 'day'), all.length ? el('small', '', `${n} of ${all.length} done`) : null), box('sc list fade', ...l, ...(s.length ? s : !all.length ? [el('p', 'quiet', 'Nothing today')] : [])));
+  return box('cd tc', title_('Tasks', () => go('today', 'day'), all.length ? el('small', '', `${n} of ${all.length} done`) : null), box('sc list fade', ...l, ...(s.length ? s : !all.length ? [el('p', 'quiet', 'Nothing today')] : [])));
 }
 function habitsCard() {
   const l = planned(), n = l.length - left_().length, one = h => { const b = button('hb', undefined, () => tick(h)), on = h.today === 'x'; b.append(ring(26, h.n, h.k, on, 2.6), el('span', 'n', h.name), el('small', '', h.k + '/' + h.n)); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', on); b.setAttribute('aria-label', h.name + ', ' + spoken(h)); return b; };
@@ -491,9 +498,9 @@ function capture() {
 }
 function wrote() {
   const known = t => S.buttons.some(b => b.toLowerCase() === t), first_ = S.buttons[0].toLowerCase(), f = sub.capture;
-  const all = [...S.recent.map(e => ({ id: e.id, e, type: known(e.type) ? e.type : first_, text: e.text, kind: core.nameOf(e.type), created: e.created })), ...jots().map((n, i) => ({ id: n.id || 'w' + i, n, type: '#note', text: n.text, kind: n.type && n.type !== 'Unsure' ? n.type : n.wait || (n.type ? 'Not sorted yet' : 'Note'), created: timeKey(n) }))].sort((a, b) => a.created < b.created ? 1 : -1), l = f === 'all' ? all : all.filter(x => x.type === f), fails = refused();
+  const all = [...S.recent.map(e => ({ id: e.id, e, type: known(e.type) ? e.type : first_, text: e.text, kind: core.nameOf(e.type), created: e.created })), ...(isOn('notes') ? jots() : []).map((n, i) => ({ id: n.id || 'w' + i, n, type: '#note', text: n.text, kind: n.type && n.type !== 'Unsure' ? n.type : n.wait || (n.type ? 'Not sorted yet' : 'Note'), created: timeKey(n) }))].sort((a, b) => a.created < b.created ? 1 : -1), l = f === 'all' ? all : all.filter(x => x.type === f), fails = refused();
   const pick_ = (name, k) => { const b = button('', name, () => { sub.capture = k; place = -1; draw(); }); b.setAttribute('aria-pressed', f === k); return b; };
-  return box('wro', box('fil', pick_('All', 'all'), ...S.buttons.map(b => pick_(b, b.toLowerCase())), ...(S.db.notes || S.jots.length ? [pick_('Notes', '#note')] : [])), box('sc list fade', ...fails, ...(!S.inbox ? [connect('Choose where notes go')] : []),
+  return box('wro', box('fil', pick_('All', 'all'), ...S.buttons.map(b => pick_(b, b.toLowerCase())), ...(isOn('notes') && (S.db.notes || S.jots.length) ? [pick_('Notes', '#note')] : [])), box('sc list fade', ...fails, ...(!S.inbox ? [connect('Choose where notes go')] : []),
     ...l.map(x => { const b = button('en', undefined, x.n && !x.n.id ? () => { } : () => startEdit(x)); if (edit?.id === x.id) b.setAttribute('aria-current', 'true'); b.append(el('span', '', x.text.split('\n')[0]), el('small', '', x.kind + ', ' + (x.created.slice(0, 10) === today() ? /T00:00$/.test(x.created) ? 'today' : clock(new Date(x.created)) : near(x.created.slice(0, 10))))); if (x.n?.ask) b.append(el('small', 'ask', x.n.ask)); return b; }), ...(l.length || fails.length ? [] : [el('p', 'quiet', 'Nothing here yet')])));
 }
 const backTo = fn => icon('left', 'Back', fn, 'bk');
@@ -541,7 +548,7 @@ function day_() {
   const d = dayItems(), close_ = Day.closing(S.others, today(), today()).map(e => ({ id: e.id, name: e.name + ' sign-up closes', time: 'Today', late: true, done: false, open: () => see(e.id), tick: () => see(e.id) })), t0 = Date.now(), l = []; let marked = false;
   for (const i of d.timed) { if (!marked && i.at > t0) { marked = true; l.push(mark()); } l.push(small(i, shortTime(i))); } if (!marked && d.timed.length) l.push(mark());
   l.push(...[...close_, ...d.any.filter(i => !i.done), ...d.late, ...d.any.filter(i => i.done)].map(i => small(i, shortTime(i))), ...setup()); if (!l.length) l.push(el('p', 'quiet', 'Nothing today'));
-  return [box('cards', box('cd', box('sc fade', brief())), nowCard(), box('cd dy_', box('sc list fade', ...l), S.db.tasks ? adder('New task', newTask(today()), true) : null))];
+  return [box('cards', isOn('brief') ? box('cd', box('sc fade', brief())) : null, nowCard(), box('cd dy_', box('sc list fade', ...l), S.db.tasks ? adder('New task', newTask(today()), true) : null))];
 }
 /** The middle of the day: what runs, a call to join, or the one thing to start, which can wait or be done. */
 function nowCard() {
@@ -569,7 +576,7 @@ function partView(e, t) {
   const over_ = e.done || !!t.doneOn, x = sits().find(s => s.id === e.id), shut = () => { openTask = ''; draw(); };
   return [box('cards', box('cd col', box('line', backTo(shut), el('small', '', e.day === today() ? e.time : near(e.day) + ', ' + e.time)), el('h2', '', e.name), el('span', 'n'), box('acts', ...(over_ ? [pill('Not done', () => tickOff(t.id, false, e), true)] : [start(x || t), pill('Done', () => { openTask = ''; tickOff(t.id, true, e); }, true)]), pill('Open in Calendar', () => see(e.id), true))), box('cd col', head('Part of'), taskRow(t)))];
 }
-const start = x => { const b = pill('Focus', () => focusOn(x)); b.insertAdjacentHTML('afterbegin', ICON.play); return b; };
+const start = x => { if (!isOn('focus')) return null; const b = pill('Focus', () => focusOn(x)); b.insertAdjacentHTML('afterbegin', ICON.play); return b; };
 /** One task by itself: its day, and its sub-tasks. */
 function taskView(t) {
   const setDay = d => { openTask = ''; move(t, d); }, d = dayOf(t.due), mon = plus(today(), (8 - new Date().getDay()) % 7 || 7), days = [['Today', today()], ['Tomorrow', plus(today(), 1)], ...(mon === plus(today(), 1) ? [] : [['Monday', mon]])], kids = S.tasks.filter(c => c.parent === t.id && live(c)), set_ = S.events.find(e => e.task === t.id && !e.done) || S.events.find(e => e.task === t.id), whole = S.tasks.find(p => p.id === t.parent);
@@ -583,7 +590,7 @@ function taskRow(t, { kid = false, kids = null } = {}) {
   const r = box('tk' + (kid ? ' kid' : '') + (t.doneOn ? ' did' : ''), tickBox(t.name, t.doneOn, () => tickOff(t.id, !t.doneOn)), name_(t.name, () => { openTask = t.id; draw(); }));
   if (kids) { const [n, all, open_, fn] = kids, b = button('of', n ? `${n} of ${all}` : '' + all, fn); b.insertAdjacentHTML('beforeend', ICON[open_ ? 'down' : 'right']); b.setAttribute('aria-expanded', open_); b.setAttribute('aria-label', many2(all, 'sub-task') + ' of ' + t.name); r.append(b); }
   const s = due(t.due); r.append(el('span', 'n'), el('small', isLate(t) ? 'hot' : '', isLate(t) ? 'Overdue, ' + near(dayOf(t.due)) : s || (dayOf(t.due) === today() ? 'Today' : '')));
-  if (!t.doneOn && !kid) r.append(icon('play', 'Start the focus timer for ' + t.name, () => focusOn(t), 'play')); return r;
+  if (!t.doneOn && !kid && isOn('focus')) r.append(icon('play', 'Start the focus timer for ' + t.name, () => focusOn(t), 'play')); return r;
 }
 
 // ---- Coming up: the next days, and what has no day yet. A task can be moved with the mouse ----
@@ -659,7 +666,7 @@ function oneProject(p) {
   return box('one', top, box('sc', ...out), S.db.tasks ? adder('New task', newTask('', { project: p.id }), true) : null);
 }
 const readNotes = id => core.notes(id).then(l => { notes[id] = l; }, e => { notes[id] = e instanceof Refused ? e.message : 'Could not reach Notion.'; }).then(() => draw());
-function toProject(id) { const p = S.projects.find(p => p.id === id); grp = grpOf(p); if (grp === 'planned' && above(p) && grpOf(above(p)) === 'active') grp = 'active'; go('projects', id); }
+function toProject(id) { if (!isOn('projects')) { see(id); return; } const p = S.projects.find(p => p.id === id); grp = grpOf(p); if (grp === 'planned' && above(p) && grpOf(above(p)) === 'active') grp = 'active'; go('projects', id); }
 
 // ---- Focus: what to focus on, and how often to ask ----
 function focusPage() {
@@ -743,13 +750,17 @@ const pickOf = (l, on, fn) => chips(l.map(([n, v]) => chip(n, () => fn(v), v ===
 const seg = (l, on, fn) => box('sg', ...l.map(([n, v]) => { const b = button('', n, () => fn(v)); b.setAttribute('aria-pressed', v === on); return b; }));
 const field = (ph, btn, fn, type = 'text') => { const f = el('form', 'f'), i = el('input'); i.type = type; i.placeholder = ph; i.setAttribute('aria-label', ph); i.autocomplete = 'off'; f.append(i, el('button', '', btn)); f.onsubmit = e => { e.preventDefault(); if (i.value.trim()) fn(i.value.trim(), i); }; return f; };
 const folders = l => { more.dup = new Set(l.map(n => n.trim().toLowerCase())).size < l.length; more.dup ? draw() : core.setButtons(l); };
+const NAMES = { capture: 'Capture', notes: 'Notes', focus: 'Focus', today: 'Today', brief: 'Brief', soon: 'Coming up', habits: 'Habits', projects: 'Projects' };
+/** A page with its sections, which go with it. The last page that is on can't be switched off. */
+const part_ = (k, ...l) => [k, ...(isOn(k) ? l : [])].map(x => { const r = flip(NAMES[x], isOn(x), () => { core.turn(x); keys(); }); r.lastChild.disabled = core.lone(x); if (x !== k) r.classList.add('sub_'); return r; });
 const hour = at => { const d = new Date(); const [h, m] = at.split(':'); d.setHours(h, m); return clock(d); };
-const alerts = () => [['event', 'Before an event', '30'], ['task', 'When a task’s time comes', 'on'], ['brief', 'Morning', '07:00', S.kept ? 'the brief and today’s habits' : 'the brief'], ['habits', 'Evening, to log habits', '20:30', 'only if something is left'], ['closing', 'Registration deadlines', '09:00', 'the day before one closes'], ['nudge', 'Evening nudge to write', '21:00'], ['wrap', 'Evening wrap-up', '21:00']];
+const alerts = () => [['event', 'Before an event', '30'], ['task', 'When a task’s time comes', 'on'], ['brief', 'Morning', '07:00', [isOn('brief') && 'the brief', S.kept && isOn('habits') && 'today’s habits'].filter(Boolean).join(' and ')], ['habits', 'Evening, to log habits', '20:30', 'only if something is left'], ['closing', 'Registration deadlines', '09:00', 'the day before one closes'], ['nudge', 'Evening nudge to write', '21:00'], ['wrap', 'Evening wrap-up', '21:00']].filter(x => core.fits(x[0]));
 const setAlert = (k, at) => { core.s.rewrite = true; core.set('alerts', { ...core.s.alerts, [k]: at }); if (at && !/^(event|task)$/.test(k)) native('allow', { what: 'alerts' }); };
 const NUDGES = [['Off', 0], ['15 min', 15], ['30 min', 30], ['45 min', 45], ['1 hour', 60]];
 const pages = {
   mac: { name: 'This Mac', draw: () => [...[['Write from any app', 'hot', core.s.hot || 0], ['Speak from any app', 'talk', talkKey()]].flatMap(([n, k, on], i) => [row(n, pickOf(KEYS.map((k, i) => [k, i]), on, v => setKey(k, v))), ...(taken[i] ? [el('p', 'tip hot', 'Another app uses this one. Pick another, or change it there.')] : [])]), say2(`⌃⌥1 to ⌃⌥${places().length} open it straight in a place: ${places().map(p => p.name).join(', ')}.`),
     row('Open with', seg([['Click', false], ['Hover', true]], S.hover, v => core.set('hover', v))), flip('Show what is next beside the notch', S.next, () => core.set('next', !S.next)), flip('Open when I log in', more.login, () => native('login', { on: !more.login }).then(on => { more.login = on; draw(); })), row('Nudge during focus', seg(NUDGES.some(x => x[1] === S.nudge) ? NUDGES : [...NUDGES, [S.nudge + ' min', S.nudge]], S.nudge, v => { if (timer) { S.nudge = v; timer.nudged = nudges(); } core.set('nudge', v); })), row('Quit Quick thoughts', '', () => native('quit'), 'link')] },
+  parts: { name: 'Pages', draw: () => [box('three', box('col', ...part_('capture', 'notes'), ...part_('focus')), box('col', ...part_('today', 'brief', 'soon', 'habits')), box('col', ...part_('projects')))] },
   connect: { name: 'Connections', draw() {
     if (more.pick) return pick(more.pick);
     const p = (n, k, v) => row(n, v || 'None', () => { more.pick = k; if (/brief|notes/.test(k) && !S.db[k]) core.lookAgain(); draw(); });
@@ -778,8 +789,8 @@ const TABS = [['capture', 'Capture', 'C'], ['today', 'Today', 'T'], ['projects',
 /** The page names, left of the notch. Today opens up to hold its three parts. */
 function tabs() {
   const o = mode === 'board' && card === 'today', k = t => o ? [] : [el('i', '', t)];
-  return TABS.map(([c, name, key]) => {
-    if (c === 'today' && o) { const g = box('grp', ...DAYS_.map(([s, n]) => { const b = button('', n, () => go('today', s)); b.setAttribute('aria-pressed', sub.today === s); if (s === 'day' && sub.today === 'soon') b.dataset.day = today(); return b; })); return g; }
+  return TABS.filter(t => isOn(t[0])).map(([c, name, key]) => {
+    if (c === 'today' && o) { const g = box('grp', ...DAYS_.filter(d => d[0] === 'day' || isOn(d[0])).map(([s, n]) => { const b = button('', n, () => go('today', s)); b.setAttribute('aria-pressed', sub.today === s); if (s === 'day' && sub.today === 'soon') b.dataset.day = today(); return b; })); return g; }
     const on = mode === 'board' && card === c, b = button('', undefined, () => tab(on ? '' : c)); b.append(el('span', '', name), ...k(key)); b.setAttribute('aria-pressed', on); return b;
   });
 }
@@ -797,6 +808,7 @@ function draw(typing) {
   if (!o) { strip(); return; }
   if (mode === 'end' && !timer?.to || mode === 'left' && /nudge|away/.test(fallen?.kind) && (!timer || timer.to) || mode === 'left' && fallen?.kind === 'away' && !timer.away) turn('board');
   if (mode === 'settings') page ||= 'mac';
+  if (card && !isOn(card)) card = openTask = ''; if (!card && !hasHome()) card = 'projects'; if (sub.today !== 'day' && !isOn(sub.today)) sub.today = 'day'; if (sub.capture === '#note' && !isOn('notes')) sub.capture = 'all'; $('focus').hidden = !isOn('focus');
   if (card === 'capture' && !/^(all|#note)$/.test(sub.capture) && !S.buttons.some(b => b.toLowerCase() === sub.capture)) sub.capture = 'all';
   if (card === 'projects' && !chosen()) { const g = [grp, 'active', 'planned'].find(g => group(g).length), p = g && group(g)[0]; if (p && (g === grp || grp === 'active')) { grp = g; sub.projects = p.id; if (!notes[p.id]) readNotes(p.id); } }
   const full = /board|settings|wrap/.test(mode) || mode === 'line' && more.from, at_ = mode === 'board' ? card || 'home' : mode, w = Math.min(full ? 860 : mode === 'line' ? 560 : 460, screen.w - 40), of = chosen(), on = mode === 'line' || mode === 'end' || mode === 'board' && large();
@@ -843,7 +855,7 @@ addEventListener('keydown', e => {
   if (e.metaKey && /^[1-9]$/.test(e.key)) { e.preventDefault(); choose(e.key - 1); return; }
   // A letter goes to a page, unless something is being written.
   const c = { c: 'capture', t: 'today', p: 'projects', f: 'focus' }[e.key.toLowerCase()];
-  if (c && /board|settings/.test(mode) && !typing_() && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); if (!e.repeat) tab(c); }
+  if (c && isOn(c) && /board|settings/.test(mode) && !typing_() && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); if (!e.repeat) tab(c); }
 });
 $('gear').innerHTML = ICON.gear; $('gear').onclick = () => { if (mode === 'settings') { more.done = true; mode = 'board'; draw(); } else gearOpen(); };
 $('focus').insertAdjacentHTML('afterbegin', ICON.dial); $('focus').onclick = () => tab(mode === 'board' && card === 'focus' ? '' : 'focus');
@@ -854,7 +866,7 @@ $('mic').innerHTML = ICON.mic; $('mic').onclick = e => { e.stopPropagation(); ta
 function write() {
   if (/settings|wrap/.test(mode)) { more.done = true; mode = 'board'; }
   if (mode !== 'board' || large()) { line.focus(); return; }
-  const kind = card === 'today' ? sub.today === 'habits' ? 'habit' : 'task' : card === 'projects' ? chosen() ? 'jot' : grp === 'idea' ? 'idea' : 'project' : '';
+  const kind = card === 'today' ? sub.today === 'habits' ? 'habit' : 'task' : card === 'projects' ? chosen() ? 'jot' : grp === 'idea' ? 'idea' : 'project' : isOn('capture') ? '' : 'task';
   if (place < 0 && kind && !line.value.slice(1)) place = places().findIndex(p => p.kind === kind);
   mode = 'line'; more.from = true; draw(true); line.focus();
 }

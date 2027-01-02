@@ -23,7 +23,7 @@ class Core {
     try { raw = await this.native('load'); } catch (e) { await this.native('aside'); }
     // Never overwrite a file that can't be read: it may hold notes that are not saved yet.
     if (raw) try { s = JSON.parse(raw); } catch (e) { await this.native('aside'); }
-    this.s = Object.assign({ queue: [], entries: [], tasks: [], projects: [], bases: [], events: [], briefs: [], jots: [], notePages: [], away: [], ticks: {}, marks: {}, finished: {}, alerts: {}, picks: {}, buttons: ['Journal', 'Thought'], cover: 0, inbox: '', draft: '', next: true, hover: true, theme: '', habits: [], ticked: {}, reminded: {}, remind: 'using', again: 0 }, s);
+    this.s = Object.assign({ queue: [], entries: [], tasks: [], projects: [], bases: [], events: [], briefs: [], jots: [], notePages: [], away: [], ticks: {}, marks: {}, finished: {}, off: [], alerts: {}, picks: {}, buttons: ['Journal', 'Thought'], cover: 0, inbox: '', draft: '', next: true, hover: true, theme: '', habits: [], ticked: {}, reminded: {}, remind: 'using', again: 0 }, s);
     // Up to 2.5 a focus session had a length. Now it counts up, and asks every so many minutes whether to go on.
     this.s.nudge ??= 30; delete this.s.minutes; delete this.s.times;
     // The first version opened by a click alone.
@@ -310,7 +310,7 @@ class Core {
   }
   /** Tells the phone which of the two daily reminders come on this Mac, and which came today, so that one is not heard twice. */
   reminds() {
-    const s = this.s, what = ['brief', 'habits'].filter(k => s.alerts[k]), day = this.today();
+    const s = this.s, what = ['brief', 'habits'].filter(k => s.alerts[k] && this.fits(k)), day = this.today();
     return s.remind === 'phone' || !what.length ? '' : JSON.stringify({ remind: { on: s.remind, what, rang: what.filter(k => s.rang?.[k] === day), day } }) + '\n';
   }
   /** mac, phone, or using: on the one that is in use. */
@@ -449,6 +449,16 @@ class Core {
     this.tell();
   }
   set(k, v) { this.s[k] = v; this.keep(); this.tell(); }
+
+  // ---- Pages and sections that are switched off: capture with notes, today with brief, soon and habits, projects, and focus ----
+
+  /** A section goes with its page. Nothing is deleted: it only does not show. */
+  on(k) { const page = { notes: 'capture', brief: 'today', soon: 'today', habits: 'today' }[k]; return !this.s.off.includes(k) && (!page || this.on(page)); }
+  /** One page always stays. */
+  lone(k) { const l = ['capture', 'today', 'projects'].filter(x => this.on(x)); return l.length === 1 && l[0] === k; }
+  turn(k) { if (this.lone(k)) return; const l = this.s.off; this.s.rewrite = true; this.set('off', l.includes(k) ? l.filter(x => x !== k) : [...l, k]); this.sent(); }
+  /** Whether a notification belongs to something that is switched on. */
+  fits(what) { return ({ event: ['today'], task: ['today'], closing: ['today'], wrap: ['today'], brief: ['brief', 'habits'], habits: ['habits'], nudge: ['capture'] }[what] || []).some(k => this.on(k)); }
   mark(e) { const k = markOf(e), a = this.s.marks[k], b = this.marks[k]; return !a || b?.[1] > a[1] ? b : a; }
   /** The events that begin after a time, without those that are ticked. */
   starts(after = Date.now()) {
@@ -456,7 +466,7 @@ class Core {
     return Day.starts(this.s.events, this.mac.events.filter(e => !this.s.away.includes(e.calendar)), this.s.ticks, after).filter(e => !this.mark(e)?.[0] || status && !e.id.startsWith('cal-'));
   }
   /** How long before an event its reminder comes, or 0 while it is off. */
-  lead() { return (+this.s.alerts.event || 0) * 6e4; }
+  lead() { return this.fits('event') ? (+this.s.alerts.event || 0) * 6e4 : 0; }
   /** The events to remind of now. Each comes once, unless its time or name changes. */
   ahead(now = Date.now()) {
     const lead = this.lead(), had = this.s.reminded, l = lead ? this.starts(now).filter(e => e.starts - lead <= now && !had[e.key]) : [];
@@ -468,7 +478,7 @@ class Core {
   }
   /** The tasks whose time is now, from a list of times today. Each comes once, and up to ten minutes late. */
   onTime(l, now = Date.now()) {
-    const had = this.s.reminded, key = x => `task/${x.id}/${x.at}`, out = this.s.alerts.task ? l.filter(x => !x.done && x.at <= now && now - x.at < 6e5 && !had[key(x)]) : [];
+    const had = this.s.reminded, key = x => `task/${x.id}/${x.at}`, out = this.s.alerts.task && this.fits('task') ? l.filter(x => !x.done && x.at <= now && now - x.at < 6e5 && !had[key(x)]) : [];
     if (!out.length) return out;
     for (const x of out) had[key(x)] = x.at + 36e5;
     this.keep();
@@ -500,7 +510,7 @@ class Core {
   view() {
     const s = this.s, t = this.use('tasks'), p = this.use('projects'), name = (l, id) => l.find(x => x.id === id)?.name || '';
     return { buttons: s.buttons, queue: s.queue, recent: this.recent(), tasks: s.tasks, projects: this.projects(), events: this.events(), others: s.events, jots: s.jots, habits: this.habits(), kept: this.where(), reminded: s.rang?.habits === this.today(), remind: s.remind, brief: this.brief(), calendars: this.mac.calendars.map(c => ({ ...c, on: !s.away.includes(c.id) })), calendar: this.mac.allowed,
-      alerts: s.alerts, cover: s.cover, theme: s.theme, inbox: s.inbox, notion: this.key || !!(this.asking && s.looked), looked: !!s.looked, next: s.next, hover: s.hover, nudge: s.nudge, draft: s.draft, message: this.message, saved: this.saved, wrap: s.wrap === this.today() && this.left().open.length ? this.left() : null, led: !!s.led, focused: s.focus?.day === this.today() ? s.focus.minutes : 0, focusBy: s.focus?.day === this.today() ? s.focus.by || {} : {}, refreshing: this.refreshing,
+      alerts: s.alerts, cover: s.cover, theme: s.theme, inbox: s.inbox, notion: this.key || !!(this.asking && s.looked), looked: !!s.looked, next: s.next, hover: s.hover, nudge: s.nudge, draft: s.draft, message: this.message, saved: this.saved, off: s.off, wrap: this.on('today') && s.wrap === this.today() && this.left().open.length ? this.left() : null, led: !!s.led, focused: s.focus?.day === this.today() ? s.focus.minutes : 0, focusBy: s.focus?.day === this.today() ? s.focus.by || {} : {}, refreshing: this.refreshing,
       db: { tasks: t.name || '', projects: p.name || '', events: this.use('events').name || '', brief: name(s.briefs, s.picks.brief), notes: name(s.notePages, s.picks.notes), habits: this.use('habits').name || '', habitLog: this.use('habitLog').name || '', minutes: t.minutes || '', due: !!t.due, sub: !!t.parent, stages: p.stages || {}, briefs: s.briefs, notePages: s.notePages,
         all: s.bases.map(b => ({ id: b.id, name: b.name, tasks: Schema.forTasks(b), events: Schema.forEvents(b), projects: true, habits: true, habitLog: Schema.forLog(b) })),
         parts: t.id ? ['status', 'due'].map(part => ({ part, value: t[part], options: Schema.fit(s.bases.find(b => b.id === t.id), part).map(x => x.name) })).filter(x => x.options.length > 1) : [] } };
@@ -516,7 +526,7 @@ class Core {
     if (this.s.again && now >= this.s.again) { const same = iso(new Date(this.s.again)) === iso(now); this.s.again = 0; this.keep(); if (same && Habits.today(this.habits(), true).length) this.drop(); }
     const s = this.s, day = iso(now), min = now.getHours() * 60 + now.getMinutes(), rung = s.rung ||= {};
     for (const [what, at] of Object.entries(s.alerts)) {
-      if (!at || what === 'event' || what === 'task' || rung[what] === day) continue; // those for events and tasks have no time of day of their own
+      if (!at || !this.fits(what) || what === 'event' || what === 'task' || rung[what] === day) continue; // those for events and tasks have no time of day of their own
       const [h, m] = at.split(':').map(Number), late = min - h * 60 - m;
       if (late < 0) continue;
       rung[what] = day; this.keep();
@@ -525,11 +535,11 @@ class Core {
       // The two of the day come on one device: here always, never, or if this Mac was used in the last ten minutes.
       if (/^(brief|habits)$/.test(what)) {
         if (s.remind === 'phone' || s.remind === 'using' && await this.native('idle').catch(() => 0) > 600) continue;
-        const h = this.habits();
+        const h = this.on('habits') ? this.habits() : [];
         if (what === 'habits' && !Habits.today(h, true).length) continue;
         (s.rang ||= {})[what] = day; s.rewrite = true; this.sent();
         if (what === 'habits') { this.drop(); continue; }
-        const [title, body] = Brief.opening(this.brief()); this.native('alert', { id: what, title: title || 'Today', body: [body, Habits.morning(h)].filter(Boolean).join('\n') });
+        const [title, body] = this.on('brief') ? Brief.opening(this.brief()) : ['', '']; if (title || body || this.on('brief') || Habits.morning(h)) this.native('alert', { id: what, title: title || 'Today', body: [body, Habits.morning(h)].filter(Boolean).join('\n') });
       }
       if (what === 'closing') for (const e of Day.closing(s.events, plus(day, 1), plus(day, 1))) this.native('alert', { id: 'event-' + e.id, title: 'Sign-up for ' + e.name + ' closes tomorrow', body: 'Click to open the event.' });
       // Only on a day when more is still open than done.

@@ -147,6 +147,8 @@ public final class MainActivity extends Activity {
         case "see" -> { String e = m.getString("id"); runOnUiThread(() -> see(e)); }
         case "show" -> core.showCalendar(m.getString("calendar"), m.getBoolean("on"));
         case "colours" -> { core.colours(m.getJSONObject("colours"), m.getJSONArray("looks")); runOnUiThread(this::paint); }
+        case "off" -> core.off(m.getJSONArray("off"));
+        case "buzz" -> runOnUiThread(() -> web.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS));
         case "alert" -> {
           core.alert(m.getString("what"), m.getString("at"));
           if (!m.getString("at").isEmpty() && !Alerts.allowed(this)) runOnUiThread(() -> { if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ALERTS); else { core.message = NO_ALERTS; show(); } });

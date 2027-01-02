@@ -60,7 +60,7 @@ public final class Alerts extends BroadcastReceiver {
   private static void habits(Context c, Core core, boolean quiet) {
     List<JSONObject> view = core.habits(), left = Habits.today(view, true);
     String[] t = Habits.evening(view);
-    if (t == null) { c.getSystemService(NotificationManager.class).cancel(HABITS); return; }
+    if (t == null || !core.on("habits")) { c.getSystemService(NotificationManager.class).cancel(HABITS); return; }
     // Android has room for three buttons.
     List<Notification.Action> acts = new ArrayList<>();
     for (JSONObject h : left.subList(0, Math.min(2, left.size()))) acts.add(act(h.optString("name") + " done", Widgets.tap(c, "habit/" + Uri.encode(h.optString("id")) + "/done/" + LocalDate.now())));
@@ -101,7 +101,7 @@ public final class Alerts extends BroadcastReceiver {
   private static void show(Context c, Core core, String what) {
     if (core.alert(what.equals("again") ? "habits" : what).isEmpty()) return;
     switch (what) {
-      case "brief" -> { String[] t = Brief.opening(core.brief().optJSONArray("paras")); String h = Habits.morning(core.habits());
+      case "brief" -> { String[] t = core.on("brief") ? Brief.opening(core.brief().optJSONArray("paras")) : new String[]{"", ""}; String h = core.on("habits") ? Habits.morning(core.habits()) : "";
         if (t[0].isEmpty() && !h.isEmpty()) t = new String[]{"Today", ""};
         if (!t[0].isEmpty()) say(c, 0, 0, t[0], (t[1] + "\n" + h).trim(), MainActivity.open(c, "today"), List.of(), false); }
       case "habits", "again" -> habits(c, core, false);
