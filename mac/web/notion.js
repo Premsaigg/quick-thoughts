@@ -507,13 +507,15 @@ const Day = {
     const by = (a, b) => Schema.rank(a.priority) - Schema.rank(b.priority), open = all.filter(t => !t.doneOn);
     return [...open.filter(t => dayOf(t.due) === today).sort(by), ...open.filter(t => !dayOf(t.due) && t.doing).sort(by), ...all.filter(t => t.doneOn === today)];
   },
+  /** Whether a task leaves the day's list to its sub-tasks: one of them is for that day, with a time if the task itself has one. */
+  gives: (tasks, t, day) => !t.doneOn && tasks.some(c => c.parent === t.id && !c.doneOn && dayOf(c.due) === day && (!!timeOf(c.due) || dayOf(t.due) !== day || !timeOf(t.due))),
   /**
    * The times set aside for tasks on one day, in order: {id, t, e, name, at, end, done, missed}. One is a task with a time of its own, or an event
    * in the calendar whose description links to a task (e). Without an end, a task counts as missed half an hour after its time.
    */
   sittings(tasks, events, day, now = Date.now()) {
     const l = [];
-    for (const t of tasks) if (dayOf(t.due) === day && timeOf(t.due) && (!t.doneOn || t.doneOn === day)) { const at = +timeOf(t.due), end = +timeOf(t.end || '') || 0; l.push({ id: t.id, t, name: t.name, at, end: end > at ? end : 0, done: !!t.doneOn }); }
+    for (const t of tasks) if (dayOf(t.due) === day && timeOf(t.due) && (!t.doneOn || t.doneOn === day) && !this.gives(tasks, t, day)) { const at = +timeOf(t.due), end = +timeOf(t.end || '') || 0; l.push({ id: t.id, t, name: t.name, at, end: end > at ? end : 0, done: !!t.doneOn }); }
     for (const e of events) { const t = e.day === day && e.task && tasks.find(t => t.id === e.task); if (t) l.push({ id: e.id, t, e, name: e.name, at: e.at, end: e.end, done: e.done || !!t.doneOn }); }
     for (const x of l) x.missed = !x.done && now >= (x.end || x.at + 18e5);
     return l.sort((a, b) => a.at - b.at);

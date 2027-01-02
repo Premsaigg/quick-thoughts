@@ -28,6 +28,7 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
   }, tu, pu, eu, 1), sent = () => { const l = log; log = []; return l; };
   await n.newTask('N', '2026-12-25', 'p1', '', 1, false); eq(sent()[0][2].properties, { 'Task name': { title: [{ type: 'text', text: { content: 'N' } }] }, Status: { status: { name: 'Not started' } }, 'Due date': { date: { start: '2026-12-25' } }, Projects: { relation: [{ id: 'p1' }] } });
   found = [{ id: 'old' }]; eq(await n.newTask('N', '', '', '', 1766580000000, true), 'old'); eq(sent().length, 1); found = [];
+  await n.setDue('t', '2026-12-25T14:30:00+05:30', '2026-12-25T15:00:00+05:30'); eq(sent()[0][2], { properties: { 'Due date': { date: { start: '2026-12-25T14:30:00+05:30', end: '2026-12-25T15:00:00+05:30' } } } });
   await n.setDue('t', ''); eq(sent()[0][2], { properties: { 'Due date': { date: null } } }); await assert.rejects(n.setDue('bad', ''), e => e instanceof Refused && !e.later);
   tpl = true; kids = [head('h', 'x')]; sent(); await n.newProject('P', '💡 Ideas', 1, false, 'Asia/Kolkata'); { const l = sent(); eq([l[1][2].template.type, l[2][0], l[3][0], l[3][2].properties.Status.status.name], ['default', 'GET', 'PATCH', '💡 Ideas']); }
   // a note goes under its heading, and not twice after a lost connection
@@ -148,6 +149,9 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
   // a task with a start and an end keeps both, and an event that links to a task is one of its times
   { const T1 = c.s.tasks[0], e = { event: 'z', name: 'Bank 1', begin: +new Date(today + 'T10:00:00'), end: +new Date(today + 'T11:00:00'), calendar: 'k', pages: ['nope', T1.id.replace(/-/g, '')] }, l = Day.events([], [e, { ...e, event: 'y', name: 'Lunch', pages: [] }], {}, today); eq(l.map(x => [x.name, !!x.pages, x.end || 0]), [['Bank 1', true, e.end], ['Lunch', false, 0]]);
     const s = Day.sittings([{ id: 'q', name: 'Q', due: today + 'T12:00:00', end: today + 'T13:00:00' }, { id: 'r', name: 'R', due: today + 'T09:00:00', doneOn: today }, { id: 'n', name: 'N', due: today }], [{ ...l[0], task: 'n' }], today, +new Date(today + 'T12:30:00')); eq(s.map(x => [x.id, x.done, x.missed]), [['r', true, false], ['cal-z', false, true], ['q', false, false]]);
+    // a task leaves the day to a sub-task of that day, unless only the task has a time; a finished sub-task gives it back
+    { const at = (...l) => Day.sittings(l, [], today).map(x => x.id), t = (id, due, parent = '', doneOn = '') => ({ id, name: id, due, parent, doneOn }), P = t('P', today + 'T09:00:00');
+      eq([at(P, t('C', today + 'T12:00:00', 'P')), at(P, t('C', today, 'P')), at(P, t('C', today + 'T12:00:00', 'P', today)), at(P, t('C', '2031-01-01T12:00:00', 'P'))], [['C'], ['P'], ['P', 'C'], ['P']]); }
     eq(Day.sittings([{ id: 'q', name: 'Q', due: today + 'T12:00:00' }], [], today, +new Date(today + 'T12:29:00'))[0].missed, false); eq(Day.sittings([{ id: 'q', name: 'Q', due: today + 'T12:00:00' }], [], today, +new Date(today + 'T12:30:00'))[0].missed, true); }
   // the phone's folders lead, and a tick on a calendar event counts on every device; the latest one wins
   dentist = true; await c.calendar(); const seen = () => c.events().find(e => e.name === 'Dentist').done, k = 'cal/dentist/6:00 pm/' + today; eq(seen(), false);
