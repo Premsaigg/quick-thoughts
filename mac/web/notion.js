@@ -518,6 +518,31 @@ const Day = {
     for (const x of l) x.missed = !x.done && now >= (x.end || x.at + 18e5);
     return l.sort((a, b) => a.at - b.at);
   },
+  /**
+   * New times for a day after a task (id) was put before another one (before; '' for the last place). list is what has a time and is still open, in order:
+   * {id, at, end, fixed}, fixed for events. The times stay where they are and the tasks change places among them, each with its own length. Nothing
+   * begins before now or during an event, and what would overlap moves on. Answers [{id, at, end}] for the ones that change.
+   */
+  arrange(list, id, before, now = Date.now()) {
+    const STEP = 3e5, HALF = 18e5, up = n => Math.ceil(n / STEP) * STEP, soonest = up(now), i0 = list.findIndex(x => x.id === id), was = list[i0], rest = list.filter(x => x.id !== id), k = before ? rest.findIndex(x => x.id === before) : rest.length;
+    if (k < 0 || was && k === i0) return [];
+    const long = x => x.end > x.at ? x.end - x.at : HALF, me = { id, at: was ? was.at : 0, end: was ? was.end : 0 }, l = [...rest.slice(0, k), me, ...rest.slice(k)].map(x => ({ ...x, long: long(x), to: x.at })), x = l[k], tasks = l.filter(x => !x.fixed);
+    let from = k;
+    if (was) {
+      const slots = list.filter(x => !x.fixed).map(x => x.at), moved = tasks.findIndex((t, i) => t.at !== slots[i]); tasks.forEach((t, i) => { t.to = slots[i]; });
+      if (moved >= 0) from = Math.min(k, l.indexOf(tasks[moved]));
+      const a = l[k - 1], b = l[k + 1]; if (a?.fixed && x.to < a.to + a.long) x.to = a.to + a.long; if (b?.fixed && x.to + x.long > b.to) x.to = a ? a.to + a.long : b.to - x.long;
+    } else { const a = l[k - 1], b = l[k + 1]; x.to = a ? a.to + a.long : b ? b.to - x.long : soonest; }
+    // One after the other, and around the events.
+    let free = from ? l.slice(0, from).reduce((m, x) => Math.max(m, x.to + x.long), 0) : 0;
+    for (const t of l.slice(from)) {
+      if (t.fixed) { continue; }
+      if (t.to !== t.at || t === x || t.to < free) t.to = up(Math.max(t.to, free, soonest));
+      for (const e of l.filter(e => e.fixed)) if (t.to < e.at + e.long && t.to + t.long > e.at && (t.to !== t.at || t === x)) t.to = up(e.at + e.long);
+      free = Math.max(free, t.to + t.long);
+    }
+    return l.filter(t => !t.fixed && t.to !== t.at).map(t => ({ id: t.id, at: t.to, end: t.end > t.at ? t.to + t.long : 0 }));
+  },
   late: (t, today) => !t.doneOn && !!dayOf(t.due) && dayOf(t.due) < today,
 
   /**
@@ -538,7 +563,7 @@ const Day = {
       const first = dayOf(e.start), end = timeOf(e.end);
       if (!first || e.state === 'maybe' || e.state === 'skip') continue;
       const r = row(e.id, e.name, first, end ? iso(new Date(end - 1000)) : dayOf(e.end), timeOf(e.start), e.state === 'done');
-      if (r) { by.set(same(r), r); r.place = Day.place(e.place, e.join); if (e.join) r.join = e.join; }
+      if (r) { by.set(same(r), r); if (r.time !== Day.WHOLE && end > timeOf(e.start)) r.till = +end; r.place = Day.place(e.place, e.join); if (e.join) r.join = e.join; }
     }
     for (const e of mac) {
       const from = new Date(e.begin), r = row('cal-' + e.event, e.name, iso(from), iso(new Date(Math.max(e.begin, e.end - 1))), e.allDay ? null : from, false);
@@ -546,6 +571,7 @@ const Day = {
       seen.add(r.id);
       r.place = Day.place(e.place, e.join);
       if (e.join) r.join = e.join;
+      if (r.time !== Day.WHOLE && e.end > e.begin) r.till = e.end;
       if (e.pages?.length && !e.allDay && r.time !== Day.WHOLE) { r.pages = e.pages; r.end = e.end; }
       const twin = by.get(same(r));
       if (!twin) { by.set(same(r), r); continue; }
@@ -553,7 +579,7 @@ const Day = {
       if (twin.id.startsWith('cal-')) continue;
       if (e.join) twin.join = e.join;
       twin.place ||= r.place;
-      if (twin.time === Day.WHOLE && !e.allDay) { twin.time = r.time; twin.at = r.at; }
+      if (twin.time === Day.WHOLE && !e.allDay) { twin.time = r.time; twin.at = r.at; twin.till = r.till; }
     }
     return [...by.values()].sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.at - b.at || (a.name < b.name ? -1 : 1));
   },

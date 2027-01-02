@@ -49,6 +49,15 @@ const TODO = src('td', 'To-dos', { What: { type: 'title', title: {} }, State: { 
   // the day
   const d = '2026-12-24', day0 = +new Date(d + 'T00:00:00'), hr = 36e5;
   eq(dayOf('2026-12-23T20:00:00.000+00:00'), d);
+  { // a task taken to another place: the times stay, the tasks change places
+    const T = t => +new Date(d + 'T' + t + ':00'), f = n => n ? new Date(n).toTimeString().slice(0, 5) : '', go = (l, id, b, now) => Day.arrange(l.map(([id, at, end, fixed]) => ({ id, at: T(at), end: end ? T(end) : 0, fixed: !!fixed })), id, b, T(now)).map(x => x.id + ' ' + f(x.at) + (x.end ? '-' + f(x.end) : '')).join(', ');
+    const l = [['a', '12:00', '13:30'], ['b', '14:30', '15:00'], ['c', '17:00', '18:00']];
+    eq(go(l, 'c', 'a', '09:00'), 'c 12:00-13:00, a 14:30-16:00, b 17:00-17:30'); eq(go(l, 'a', '', '09:00'), 'b 12:00-12:30, c 14:30-15:30, a 17:00-18:30'); eq(go(l, 'b', 'c', '09:00'), ''); eq(go(l, 'b', 'a', '09:00'), 'b 12:00-12:30, a 14:30-16:00');
+    eq(go(l, 'new', 'b', '09:00'), 'new 13:30'); eq(go(l, 'new', 'a', '09:00'), 'new 11:30'); eq(go(l, 'new', 'a', '11:52'), 'new 11:55, a 12:25-13:55'); eq(go(l, 'new', '', '09:00'), 'new 18:00');
+    eq(go(l, 'c', 'a', '13:02'), 'c 13:05-14:05, a 14:30-16:00, b 17:00-17:30'); // never before now
+    eq(go([['a', '12:00', '14:00'], ['b', '12:30', '13:00'], ['c', '13:00', '14:00']], 'b', 'a', '09:00'), 'b 12:00-12:30, a 12:30-14:30, c 14:30-15:30'); // what overlaps moves on
+    const e = [['a', '12:00', '13:00'], ['e', '13:00', '14:00', 1], ['b', '15:00', '16:00']]; eq(go(e, 'a', 'b', '09:00'), 'a 14:00-15:00'); eq(go(e, 'b', 'e', '09:00'), 'b 14:00-15:00'); eq(go([['a', '11:00', '11:30'], ...e.slice(1)], 'b', 'e', '09:00'), 'b 11:30-12:30'); eq(go([['e', '12:00', '13:00', 1], ['a', '12:30'], ['b', '15:00']], 'b', 'a', '09:00'), 'b 13:00, a 15:00');
+  }
   eq(Day.tasks([{ id: '1', due: d, priority: 'Low' }, { id: '2', due: d, priority: 'High' }, { id: '3', due: '', doing: true }, { id: '4', due: '2026-12-20' }, { id: '5', due: d, doneOn: d }, { id: '7', due: '' }], d).map(t => t.id).join(''), '2135');
   const en = [{ id: 'n1', name: 'Fair', start: '2026-12-23', end: '2026-12-25', state: 'open' }, { id: 'n2', name: 'Lunch with Asha', start: d, state: 'open' }, { id: 'n3', name: 'Maybe', start: d, state: 'maybe', status: 'Interested', by: '2026-12-25' }, { id: 'n4', name: 'Seen', start: d + 'T09:00:00.000+05:30', state: 'done' }, { id: 'n5', name: 'Far', start: '2027-01-09', state: 'open' }, { id: 'n6', name: 'Late', start: d + 'T19:30:00.000+00:00', state: 'open', status: 'Registered', by: '2026-12-25' }];
   const em = [{ event: '7', name: 'lunch with Asha ', begin: day0 + 13 * hr, end: day0 + 14 * hr, join: 'https://meet.google.com/x' }, { event: '8', name: 'Standup', begin: day0 + 10.5 * hr, end: day0 + 11 * hr }, { event: '8', name: 'Standup', begin: day0 + 34 * hr, end: day0 + 35 * hr }, { event: '9', name: 'Holiday', begin: day0 + 24 * hr, end: day0 + 48 * hr - 1000, allDay: true }];

@@ -356,8 +356,8 @@ const pickedOne = auto => { if (picked === null) { const x = auto ? first() : nu
  */
 function dayItems() {
   const timed_l = [], of = t => ({ id: t.id, name: t.name, done: !!t.doneOn, x: t, tick: on => tickOff(t.id, on), open: () => showTask(t.id) });
-  for (const e of plain_()) if (e.day === today()) timed_l.push({ id: e.id, name: e.name, at: timed(e) ? e.at : 0, time: timed(e) ? e.time : 'All day', done: e.done, ev: true, join: e.join && !e.done && Date.now() > e.at - 6e5 ? e.join : '', tick: on => tickOff('', on, e), open: () => see(e.id) });
-  for (const s of sits()) timed_l.push({ id: s.id, name: s.name, at: s.at, time: clock(new Date(s.at)), done: s.done, missed: s.missed, x: s, tick: on => tickOff(s.t.id, on, s.e), open: () => s.e ? part(s.e) : showTask(s.t.id) });
+  for (const e of plain_()) if (e.day === today()) timed_l.push({ id: e.id, name: e.name, at: timed(e) ? e.at : 0, time: timed(e) ? e.time : 'All day', done: e.done, ev: true, end: e.till || 0, join: e.join && !e.done && Date.now() > e.at - 6e5 ? e.join : '', tick: on => tickOff('', on, e), open: () => see(e.id) });
+  for (const s of sits()) timed_l.push({ id: s.id, name: s.name, at: s.at, end: s.end, time: clock(new Date(s.at)), done: s.done, missed: s.missed, x: s, tick: on => tickOff(s.t.id, on, s.e), open: () => s.e ? part(s.e) : showTask(s.t.id) });
   const l = S.tasks.filter(t => live(t) && isNow(t) && !timed_(t) && !aside(t)), late = l.filter(t => !t.doneOn && isLate(t)).sort(byDay);
   return { timed: timed_l.sort((a, b) => a.at - b.at), any: l.filter(t => !late.includes(t)).sort((a, b) => !!a.doneOn - !!b.doneOn || Schema.rank(a.priority) - Schema.rank(b.priority)).map(of), late: late.map(t => ({ ...of(t), late: true, time: near(dayOf(t.due)) })) };
 }
@@ -366,6 +366,43 @@ function small(i, time = i.time) {
   const hot = i.missed || i.late, run = timer && !timer.to && i.x && timer.task === (i.x.t || i.x).id && (!timer.event || timer.event.id === i.id), r = box('it' + (i.ev ? ' ev' : '') + (i.done ? ' did' : '') + (hot ? ' hot' : ''), tickBox(i.name, i.done, () => i.tick(!i.done)), name_(i.name, i.open));
   if (i.join) r.append(button('join', 'Join', () => { native('open', { url: i.join }); close(); })); else if (run) r.append(watch()); else if (time) r.append(el('small', '', time));
   if (i.x && !i.done) r.append(run ? icon(timer.since ? 'pause' : 'play', timer.since ? 'Pause' : 'Go on', pause, 'play') : icon('play', 'Start the focus timer for ' + i.name, () => focusOn(i.x), 'play'));
+  r.item = i; return i.x && !i.done && !i.x.e && S.db.due ? carry(r) : r;
+}
+/**
+ * Lets a task of today be taken to another place in its list. The others make room, and every time shows what it would become; letting go keeps that.
+ * Below the ones with a time it has none; an event stays where it is. Escape puts it back.
+ */
+function carry(r) {
+  r.classList.add('mv'); r.querySelector('.n').onclick = clicked(r.item.open);
+  r.onpointerdown = e => {
+    if (e.button || e.target.closest('.tick,.play,.join')) return;
+    const list = r.parentNode, x0 = e.clientX, y0 = e.clientY, b = r.getBoundingClientRect(), id = r.item.id, rows = [...list.querySelectorAll('.it')].filter(x => x.item), was = new Map(rows.map(x => [x, x.querySelector('small')?.textContent]));
+    const open_ = i => i.at && !i.done && i.time !== 'All day' && !i.late, times = rows.filter(x => open_(x.item)).map(x => ({ id: x.item.id, at: x.item.at, end: x.item.end, fixed: !x.item.x || !!x.item.x.e })).sort((a, b) => a.at - b.at);
+    let g = null, y = y0, to = null, roll = 0;
+    const say = (x, words) => { const s = x.querySelector('small'); if (s && s.textContent !== words) s.textContent = words; };
+    // Where it would go is worked out from the places that the rows had at first, so that nothing jumps while they make room.
+    const first_ = rows.filter(x => !x.item.done), rest = first_.filter(x => x !== r), top = x => x.getBoundingClientRect().top + list.scrollTop, mids = rest.map(x => top(x) + x.offsetHeight / 2), mid = top(r) + b.height / 2 - list.scrollTop;
+    const place = () => {
+      const c_ = mid + y - y0 + list.scrollTop, k = mids.filter(m => m < c_).length, a = rest.slice(0, k).filter(x => x.item.time !== 'All day').pop(), z = rest.slice(k).find(x => open_(x.item)); let l = [...rest.slice(0, k), r, ...rest.slice(k)];
+      to = k === first_.indexOf(r) ? [] : z ? Day.arrange(times, id, z.item.id) : open_(r.item) && (!a || open_(a.item)) ? Day.arrange(times, id, '') : open_(r.item) || r.item.late ? [{ id, at: 0, end: 0 }] : [];
+      const at = x => to.find(c => c.id === x.item.id)?.at ?? (open_(x.item) ? x.item.at : 0);
+      if (to.length) { const t = l.filter(at).sort((a, b) => at(a) - at(b)); l = l.map(x => at(x) ? t.shift() : x); }
+      const now_ = [...list.querySelectorAll('.it')].filter(x => l.includes(x));
+      if (now_.some((x, i) => x !== l[i])) now_.map(x => { const m = document.createComment(''); x.before(m); return m; }).forEach((m, i) => m.replaceWith(l[i]));
+      for (const x of rows) { const c = to.find(c => c.id === x.item.id), w = c ? c.at ? clock(new Date(c.at)) : 'Any time' : was.get(x); if (w !== undefined) say(x, w); x.classList.toggle('new', !!c); if (x === r) say(g, w || ''); }
+    };
+    const mv = e => {
+      if (!g) { if (Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return; if (!r.querySelector('small')) { r.querySelector('.n').after(el('small')); was.set(r, ''); } g = r.cloneNode(true); { const c = getComputedStyle(r); Object.assign(g.style, { width: b.width + 'px', minHeight: b.height + 'px', padding: c.padding, gap: c.gap }); } g.classList.add('ghost', 'new'); $('clip').append(g); g.base = $('clip').getBoundingClientRect(); r.classList.add('held'); dragging = true;
+        roll = setInterval(() => { const q = list.getBoundingClientRect(), d = y < q.top + 22 ? -3 : y > q.bottom - 22 ? 3 : 0; if (d) { const s = list.scrollTop; list.scrollTop += d; if (s !== list.scrollTop) place(); } }, 16); }
+      y = e.clientY; g.style.transform = `translate(${b.left - g.base.left}px,${b.top - g.base.top + y - y0}px)`; place();
+    }, end = keep => {
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', stop_); removeEventListener('keydown', key, true); clearInterval(roll); if (!g) return;
+      g.remove(); dragging = false; drag.at = Date.now();
+      if (keep) for (const c of to || []) core.add({ kind: 'due', task: c.id, day: c.at ? stamp(new Date(c.at)) : today(), ...(c.end ? { end: stamp(new Date(c.end)) } : {}) });
+      draw();
+    }, up = () => end(true), stop_ = () => end(false), key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); } };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', stop_); addEventListener('keydown', key, true);
+  };
   return r;
 }
 /** A name that stands whole, on as many lines as it needs. */
@@ -405,7 +442,7 @@ function focusBar() {
 function goOn(z, x) { const run = timer && !timer.to && timer.since, b = icon(run ? 'pause' : 'play', run ? 'Pause' : timer && !timer.to ? 'Go on' : 'Start', () => timer && !timer.to ? pause() : focusOn(x), 'go'); b.style.width = b.style.height = z + 'px'; return b; }
 function tasksCard() {
   const d = dayItems(), all = [...d.timed.filter(i => i.missed), ...d.timed.filter(i => !i.missed && !i.done), ...d.any.filter(i => !i.done), ...d.late, ...[...d.timed, ...d.any].filter(i => i.done)], n = all.filter(i => i.done).length, s = setup();
-  return box('cd', title_('Tasks', () => go('today', 'day'), all.length ? el('small', '', `${n} of ${all.length} done`) : null), box('sc list fade', ...all.map(i => small(i)), ...(s.length ? s : !all.length ? [el('p', 'quiet', 'Nothing today')] : [])), S.db.tasks ? adder('New task', newTask(today()), true) : null);
+  return box('cd', title_('Tasks', () => go('today', 'day'), all.length ? el('small', '', `${n} of ${all.length} done`) : null), box('sc list fade', ...all.map(i => small(i)), ...(s.length ? s : !all.length ? [el('p', 'quiet', 'Nothing today')] : [])));
 }
 function habitsCard() {
   const l = planned(), n = l.length - left_().length, one = h => { const b = button('hb', undefined, () => tick(h)), on = h.today === 'x'; b.append(ring(26, h.n, h.k, on, 2.6), el('span', 'n', h.name), el('small', '', h.k + '/' + h.n)); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', on); b.setAttribute('aria-label', h.name + ', ' + spoken(h)); return b; };
