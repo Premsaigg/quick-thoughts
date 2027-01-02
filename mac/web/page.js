@@ -127,10 +127,10 @@ function go(c, s) { if (edit) { edit = null; line.value = S.draft || ''; } card 
 // ---- The strip beside the notch ----
 function say(words, icon = 'ok') { const [a, side = ''] = words.split('\n'); flash = { words: a, side, icon }; clearTimeout(say.t); say.t = setTimeout(() => { flash = null; mode === 'closed' ? strip() : large() && draw(true); }, 2600); mode === 'closed' ? strip() : large() && draw(true); }
 const today = () => iso(new Date());
-/** The next thing today that has a time. */
+/** What begins in the next half hour, for the strip: before that, the notch stays by itself. */
 function next() {
   const t = Date.now(), l = [...S.tasks.filter(t => !t.doneOn && dayOf(t.due) === today() && timeOf(t.due)).map(t => ({ name: t.name, at: +timeOf(t.due), join: '' })), ...S.events.filter(e => e.day === today() && !e.done && e.time !== Day.WHOLE)];
-  return l.filter(x => x.at >= t - 5 * 60000).sort((a, b) => a.at - b.at)[0];
+  return l.filter(x => x.at >= t - 5 * MIN && x.at <= t + 30 * MIN).sort((a, b) => a.at - b.at)[0];
 }
 
 /** The event that is about to begin, from its reminder until five minutes after it began. */

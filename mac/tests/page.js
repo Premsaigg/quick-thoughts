@@ -35,6 +35,7 @@ const STATE = { met: true, nine: true, inbox: '/x/Obsidian captures', looked: Da
   const parts = {
   async line(p) {
   // closed: the next thing with a time stands beside the notch
+  await p.evaluate(() => { window.cal_ = core.mac.events; core.mac.events = []; const t = core.s.tasks.find(t => t.id === 'a'); window.due_ = t.due; t.due = today() + 'T18:17:00'; core.tell(); }); eq(await strip(p), ''); await p.evaluate(() => { core.s.tasks.find(t => t.id === 'a').due = today() + 'T18:16:00'; core.tell(); }); eq(await strip(p), 'Call the bank 6:16 pm'); await p.evaluate(() => { core.mac.events = cal_; core.s.tasks.find(t => t.id === 'a').due = due_; core.tell(); });
   eq(await strip(p), 'Call with Ravi 5:50 pm'); await shot(p, 'closed'); { const s = await last(p, 'shape'); assert(s.w > 184 + 24 && s.w < 600 && s.h === 32, JSON.stringify(s)); }
   // from the keyboard: a small window, a place by its key, Return
   await p.evaluate(() => qt.hot(-1)); await shot(p, 'line'); await fits(p, 'line'); eq(await p.evaluate(() => [mode, document.activeElement.id]), ['line', 'line']); eq(await on(p), 'Journal'); { const s = await last(p, 'shape'); assert(s.w === 560 && s.h < 160, JSON.stringify(s)); }
