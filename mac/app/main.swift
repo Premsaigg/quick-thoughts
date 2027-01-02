@@ -82,7 +82,7 @@ final class Door: NSView {
 /// The app's icon in the menu bar. It is there from the start, also when the page is not.
 final class Bar: NSObject, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength), menu = NSMenu()
-    var tell: (String) -> Void = { _ in }, timer = "", tasks: [(id: String, name: String)] = []
+    var tell: (String) -> Void = { _ in }, timer = "", focus = true, tasks: [(id: String, name: String)] = []
     override init() {
         super.init()
         menu.delegate = self
@@ -93,12 +93,12 @@ final class Bar: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ m: NSMenu) {
         m.removeAllItems()
         let add = { (title: String, call: String) in let i = NSMenuItem(title: title, action: #selector(self.chosen), keyEquivalent: ""); i.target = self; i.representedObject = call; m.addItem(i) }
-        add("Open", "press()"); add("Write or speak", "hot(-1)")
+        add("Open", "press()"); add("Write", "hot(-1)"); add("Speak", "talk()")
         let short = { (s: String) in s.count > 44 ? s.prefix(43) + "…" : s }
         if !timer.isEmpty { m.addItem(.separator()); add("Stop: " + short(timer), "stop()") }
-        else if !tasks.isEmpty {
+        else if focus {
             m.addItem(.separator())
-            let h = NSMenuItem(title: "Focus on", action: nil, keyEquivalent: ""); h.isEnabled = false; m.addItem(h)
+            let h = NSMenuItem(title: "Focus on", action: nil, keyEquivalent: ""); h.isEnabled = false; m.addItem(h); add("Just focus", "focus()")
             for t in tasks { add(short(t.name), "focus(\(quoted(t.id)))") }
         }
         m.addItem(.separator())
@@ -219,7 +219,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
         UNUserNotificationCenter.current().delegate = self
         bar.tell = { [weak self] c in self?.tell(c) }
         NSApp.servicesProvider = self
-        keys.pressed = { [weak self] i in self?.tell("hot(\(i))") }
+        keys.pressed = { [weak self] i in self?.tell(i == Keys.talk - 1 ? "talk()" : "hot(\(i))") }
         voice.heard = { [weak self] t, end in self?.tell("heard(\(quoted(t)),\(end))") }
         voice.deaf = { [weak self] why in self?.tell("deaf(\(quoted(why)))") }
         panel.ignoresMouseEvents = true
@@ -239,9 +239,14 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
 
     // ---- Where the window stands ----
 
-    /// Finds the notch. A screen without one gets a small shape in the middle of the menu bar.
+    /// The screen with the pointer on it, and the frame of the one that the window stands on now.
+    var used: NSScreen? { NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } }
+    var stands = NSRect.zero
+    /// Finds the notch on the screen in use. A screen without one gets a small shape in the middle of the menu bar.
     func look() {
-        guard let s = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.screens.first else { return }
+        let all = NSScreen.screens
+        guard let s = (open ? all.first { $0.frame == stands } : nil) ?? used ?? all.first(where: { $0.safeAreaInsets.top > 0 }) ?? all.first else { return }
+        stands = s.frame
         var nw = 180.0, nh = max(24, s.frame.maxY - s.visibleFrame.maxY), x = s.frame.midX, real = false
         if s.safeAreaInsets.top > 0, let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea { nw = r.minX - l.maxX; nh = s.safeAreaInsets.top; x = (l.maxX + r.minX) / 2; real = true }
         middle = NSPoint(x: x, y: s.frame.maxY)
@@ -260,6 +265,7 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
     /// The mouse on the shape, or gone from it. Outside the shape, the window lets every click through.
     func mouse() {
         guard ready else { return }
+        if !open, asking == 0, let s = used, s.frame != stands { look(); return } // it follows the pointer to another screen, which brings it here again
         if asking > 0 { panel.ignoresMouseEvents = true; return } // a question of macOS stands in front
         let slack = inside ? 8.0 : 2.0
         let on = NSRect(x: middle.x - seen.width / 2, y: middle.y - seen.height, width: seen.width, height: seen.height + 4).insetBy(dx: -slack, dy: -slack).contains(NSEvent.mouseLocation)
@@ -283,9 +289,10 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
     func windowDidResignKey(_ n: Notification) { if open, asking == 0 { tell("close()") } }
 
     /// Taking the keyboard can hold up the drawing for half a second. When only the pointer came, that waits until the shape stands still.
-    func focus(_ on: Bool, soft: Bool = false) {
+    func focus(_ on: Bool, soft: Bool = false, quiet: Bool = false) {
         open = on
         defer { mouse() }
+        if on, quiet { panel.orderFrontRegardless(); return } // a reminder leaves the keyboard where it is
         if on, soft { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [self] in if open, asking == 0, !panel.isKeyWindow { focus(true) } } }
         else if on { panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(web) }
         else if panel.isKeyWindow { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [self] in // once the shape is small again, since the window is gone for a moment
@@ -328,7 +335,8 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
             if a["sound"] as? Bool == true { n.sound = .default }
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: text("id"), content: n, trigger: nil))
             reply(true, nil)
-        case "focus": focus(on ?? false, soft: a["soft"] as? Bool ?? false); reply(true, nil)
+        case "sound": NSSound(named: "Glass")?.play(); reply(true, nil)
+        case "focus": focus(on ?? false, soft: a["soft"] as? Bool ?? false, quiet: a["quiet"] as? Bool ?? false); reply(true, nil)
         case "shape":
             seen = NSSize(width: a["w"] as? Double ?? 176, height: a["h"] as? Double ?? 32)
             place(); reply(true, nil)
@@ -348,15 +356,16 @@ final class Page: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMes
                 if self.open { self.focus(true) }
                 reply(r == .OK ? p.url?.path ?? "" : "", nil)
             }
+        case "idle": reply(CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!), nil) // since the last key or click
         case "look": panel.appearance = ["light": NSAppearance.Name.aqua, "dark": .darkAqua][text("theme")].flatMap { NSAppearance(named: $0) }; reply(true, nil)
         case "login":
             if let on { do { try on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() } catch { NSLog("login item: %@", error.localizedDescription) } }
             reply(SMAppService.mainApp.status == .enabled, nil)
-        case "keys": reply(keys.set(a["hot"] as? Int ?? 0, a["places"] as? Int ?? 0), nil)
+        case "keys": reply(keys.set(a["hot"] as? Int ?? 0, a["talk"] as? Int ?? 2, a["places"] as? Int ?? 0), nil)
         case "speak":
             if on == true { asking += 1; voice.start { self.asking -= 1; if self.open { self.focus(true) } }; reply(true, nil) } else { voice.stop { reply(true, nil) } }
         case "menu":
-            bar.timer = text("timer")
+            bar.timer = text("timer"); bar.focus = a["focus"] as? Bool ?? true
             bar.tasks = (a["tasks"] as? [[String: Any]] ?? []).compactMap { t in (t["id"] as? String).map { ($0, t["name"] as? String ?? "") } }
             reply(true, nil)
         case "error": Log.once("page: " + String(text("what").prefix(200))); reply(nil, nil)
@@ -504,8 +513,13 @@ final class Days {
                 e.status != .canceled && (e.calendar.type != .birthday || Calendar.current.isDate(e.startDate, inSameDayAs: today))
             }
             reply(["allowed": true, "calendars": cals.map { ["id": $0.calendarIdentifier, "name": $0.title, "account": $0.source?.title ?? ""] },
-                "events": l.map { e in ["event": e.calendarItemIdentifier, "name": e.title ?? "", "begin": e.startDate.timeIntervalSince1970 * 1000, "end": e.endDate.timeIntervalSince1970 * 1000, "allDay": e.isAllDay, "calendar": e.calendar.calendarIdentifier, "join": Days.join([e.url?.absoluteString, e.location, e.notes])] as [String: Any] }], nil)
+                "events": l.map { e in ["event": e.calendarItemIdentifier, "name": e.title ?? "", "begin": e.startDate.timeIntervalSince1970 * 1000, "end": e.endDate.timeIntervalSince1970 * 1000, "allDay": e.isAllDay, "calendar": e.calendar.calendarIdentifier, "place": e.location ?? "", "join": Days.join([e.url?.absoluteString, e.location, e.notes]), "pages": Days.pages(e.notes)] as [String: Any] }], nil)
         }
+    }
+    /// The Notion pages that a description links to: an event that names a task there is time set aside for it. Nothing else of the description is read.
+    static func pages(_ notes: String?) -> [String] {
+        guard let n = notes, let r = try? NSRegularExpression(pattern: #"https://(?:[a-z0-9-]+\.)*notion\.(?:so|com|site)/[^\s<>"')\]]*?([0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12})"#, options: .caseInsensitive) else { return [] }
+        return r.matches(in: n, range: NSRange(n.startIndex..., in: n)).compactMap { Range($0.range(at: 1), in: n).map { n[$0].replacingOccurrences(of: "-", with: "").lowercased() } }
     }
     /// The link of a video call, from where calendars put it.
     static func join(_ places: [String?]) -> String {
@@ -574,6 +588,7 @@ final class Keys {
     var pressed: (Int) -> Void = { _ in }
     private var set: [EventHotKeyRef] = []
     static let hot = [optionKey, controlKey | optionKey, shiftKey | optionKey, optionKey | cmdKey]
+    static let talk = 100 // the number of the shortcut for speaking
     static let digits = [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9]
     init() {
         var kind = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
@@ -584,10 +599,10 @@ final class Keys {
             return noErr
         }, 1, &kind, Unmanaged.passUnretained(self).toOpaque(), nil)
     }
-    /// The main shortcut, and one for each place. False if another app has the main one.
-    func set(_ hot: Int, _ places: Int) -> Bool {
+    /// The shortcuts for writing and for speaking, and one for each place. The first two answer false if another app has them.
+    func set(_ hot: Int, _ talk: Int, _ places: Int) -> [Bool] {
         set.forEach { UnregisterEventHotKey($0) }; set = []
-        let ok = add(kVK_Space, Keys.hot[min(max(0, hot), Keys.hot.count - 1)], 0)
+        let ok = [(hot, 0), (talk, Keys.talk)].map { add(kVK_Space, Keys.hot[min(max(0, $0.0), Keys.hot.count - 1)], $0.1) }
         for (i, k) in Keys.digits.prefix(max(0, places)).enumerated() { _ = add(k, controlKey | optionKey, i + 1) }
         return ok
     }

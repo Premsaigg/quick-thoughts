@@ -141,10 +141,14 @@ public final class MainActivity extends Activity {
         case "mac" -> runOnUiThread(this::chooseMac);
         case "stage" -> core.stage(m.getString("project"), m.getString("stage"));
         case "attend" -> core.attend(m.getString("event"), m.getString("day"), m.getBoolean("done"));
+        case "tick" -> core.tick(m.getString("habit"), m.getString("day"), m.getBoolean("on"), "Phone");
+        case "habits" -> core.makeHabits();
         case "later" -> core.later(m.getJSONArray("ids"));
         case "see" -> { String e = m.getString("id"); runOnUiThread(() -> see(e)); }
         case "show" -> core.showCalendar(m.getString("calendar"), m.getBoolean("on"));
         case "colours" -> { core.colours(m.getJSONObject("colours"), m.getJSONArray("looks")); runOnUiThread(this::paint); }
+        case "off" -> core.off(m.getJSONArray("off"));
+        case "buzz" -> runOnUiThread(() -> web.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS));
         case "alert" -> {
           core.alert(m.getString("what"), m.getString("at"));
           if (!m.getString("at").isEmpty() && !Alerts.allowed(this)) runOnUiThread(() -> { if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ALERTS); else { core.message = NO_ALERTS; show(); } });
@@ -211,7 +215,7 @@ public final class MainActivity extends Activity {
   @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) {
     boolean yes = g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED;
     if (q == MIC) { if (yes) speak(); else say("Allow the microphone in your phone's settings to speak a note."); }
-    if (q == CALENDAR) { if (!yes) core.message = "Allow the calendar in your phone's settings to see your events."; show(); Widgets.update(this); }
+    if (q == CALENDAR) { if (!yes) core.message = "Allow the calendar in your phone's settings to see your events."; show(); core.calendarChanged(); }
     if (q == ALERTS && !yes) { core.message = NO_ALERTS; show(); }
   }
 
